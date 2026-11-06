@@ -92,6 +92,8 @@ def main():
     ap.add_argument("--name", default="locationaty")
     ap.add_argument("--team", default=os.environ.get("VERCEL_TEAM_ID", ""))
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--target", choices=["production", "preview"], default="production", help="preview = staging")
+    ap.add_argument("--alias", default="", help="Also serve this deploy at this *.vercel.app name (used for staging)")
     a = ap.parse_args()
 
     check_config()
@@ -117,7 +119,7 @@ def main():
 
     dep = call("POST", "/v13/deployments?skipAutoDetectionConfirmation=1", token, a.team, body={
         "name": a.name,
-        "target": "production",
+        **({"target": "production"} if a.target == "production" else {}),
         "files": [{"file": f["file"], "sha": f["sha"], "size": f["size"]} for f in files],
         "projectSettings": {"framework": None, "buildCommand": None, "outputDirectory": None, "installCommand": None},
     })
@@ -126,6 +128,9 @@ def main():
         d = call("GET", f"/v13/deployments/{dep['id']}", token, a.team)
         state = d.get("readyState")
         if state == "READY":
+            if a.alias:
+                call("POST", f"/v2/deployments/{dep['id']}/aliases", token, a.team, body={"alias": a.alias})
+                d["alias"] = [a.alias]
             urls = d.get("alias") or [d.get("url")]
             print(" ready.\n")
             for u in urls:

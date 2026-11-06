@@ -12,4 +12,4 @@ Film-location marketplace for Riyadh: public site, location library, supplier po
 - **`staging`**: every push deploys to the staging site. Try changes here first.
 - **`main`**: production (`locationaty.vercel.app`). Only merge `staging` → `main` once staging looks right.
 
-Vercel deploys both automatically from GitHub; no terminal needed.
+Deploys run on GitHub (Actions → "Deploy to Vercel") on every push to either branch, so no terminal is needed. Staging: https://locationaty-staging.vercel.app
