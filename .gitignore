@@ -1,0 +1,12 @@
+# Build outputs and local state
+*.zip
+.netlify-site.json
+.vercel/
+.DS_Store
+__pycache__/
+*.pyc
+# Local Claude/preview settings
+.claude/
+# Scraper results (can contain other companies' data)
+scraper/out/
+scraper/*.json
