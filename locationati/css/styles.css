@@ -1208,3 +1208,6 @@ body.surface-portal .seg label { border-radius: 12px; }
 .acc-copy:hover { border-color: var(--ink); }
 .acc-more { margin-top: 12px; } .acc-more summary { cursor: pointer; font-weight: 600; font-size: 14.5px; } .acc-more ul { margin: 10px 0; padding-inline-start: 18px; display: grid; gap: 6px; }
 @media (max-width: 760px) { .acc-row { grid-template-columns: 1fr 1fr; } .acc-who { grid-column: 1 / -1; } .acc-row .btn { grid-column: 1 / -1; } }
+
+/* Staging / local label in the top bar */
+.env-tag { background: #f59e0b; color: #111827; font-weight: 700; font-size: 11px; letter-spacing: .08em; padding: 2px 8px; border-radius: 4px; margin-inline-end: 10px; }

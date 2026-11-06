@@ -1690,6 +1690,11 @@ syncPublished();
 if (window.MARKET) MARKET.init({ $, $$, esc, store, toast, t, fmtSAR, fmtDate, view, setTitle, getLeads, saveLeads, shrinkImage, armed, TODAY, IMG, routes,
   go: (h) => { if (location.hash === h) route(); else location.hash = h; },
   goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });
+// Mark the staging site so it is never mistaken for production.
+if (/staging|localhost|127\.0\.0\.1/.test(location.hostname)) {
+  const bar = document.querySelector(".demo-bar");
+  if (bar) bar.insertAdjacentHTML("afterbegin", `<span class="env-tag">${/staging/.test(location.hostname) ? "STAGING" : "LOCAL"}</span>`);
+}
 if (window.ACCESS) ACCESS.init({ $, $$, view, setTitle, toast, store, routes });
 if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });
 /* Live backend: load from Supabase first. If it can't be reached, fall back to demo data. */
