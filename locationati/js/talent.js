@@ -208,7 +208,7 @@ function hub() {
         <a class="ch-card" href="#/crew/join?kind=crew" style="--acc:#9a5b13"><span class="ch-ic">◎</span><b>I'm crew</b><span>Directors, DOPs, gaffers, sound, makeup, stylists and fixers. Show your credits, kit and day rate.</span><em>Create crew profile →</em></a>
       </div>
       <ol class="ch-steps"><li><b>1</b>Create your profile</li><li><b>2</b>We check it, usually same day</li><li><b>3</b>Productions request you</li><li><b>4</b>Paid within 7 days</li></ol>
-      <p class="ch-links">${v ? "" : `Already listed? <a href="#/portal/login?next=%23%2Fportal">Sign in</a> · `}Casting agency? <a href="#/portal/signup?cat=casting">List your whole cast</a> · <a href="#/market/casting">Browse talent</a> · <a href="#/market/crew">Browse crew</a></p>
+      <p class="ch-links">${v ? "" : `Already listed? <a href="#/portal/login?next=%23%2Fportal">Sign in</a> · `}Casting agency? <a href="#/portal/signup?cat=casting">List your whole cast</a></p>
       <p class="ch-field"><a href="#/crew/field">LOCATIONATY field team → scout app</a>${live ? "" : ""}</p>
     </div>
     <div class="ch-art"><div class="ch-3d" aria-hidden="true"><span class="mq-load">Loading 3D…</span></div><p class="ch-cap">Every talent profile comes with a 3D figure built from real measurements, so producers compare like for like.</p></div>

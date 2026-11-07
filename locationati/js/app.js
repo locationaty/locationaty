@@ -304,7 +304,6 @@ function home() {
   </section>
 
   ${window.LIB ? LIB.homeSection() : ""}
-  ${window.MARKET ? MARKET.homeSection() : ""}
 
   <section class="band"><div class="wrap section split">
     <img src="${IMG("photo-1652047567284-66229598070d", 1200)}" alt="Warehouse roof structure" loading="lazy">

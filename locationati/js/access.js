@@ -58,7 +58,6 @@ function page() {
       <div class="acc-links">
         <a class="acc-link" href="#/library"><b>Location library</b><span>156 scouted locations with RN, price and availability</span></a>
         <a class="acc-link" href="#/explore"><b>Explore locations</b><span>Search with photos, rooms and rules</span></a>
-        <a class="acc-link" href="#/market"><b>Marketplace</b><span>Cameras, unit base, casting, vehicles</span></a>
         <a class="acc-link" href="#/brief"><b>Send a brief</b><span>Tell us the shoot, we shortlist</span></a>
       </div>
     </section>
@@ -84,7 +83,7 @@ function page() {
     <section class="acc-sec">
       <div class="acc-h"><span class="acc-n">4</span><div><h2>Actors, models &amp; freelance crew</h2><p class="muted">People list themselves from the Crew tab. Talent profiles include a 3D figure built from their measurements.</p></div></div>
       <div class="acc-table">${peopleRows}</div>
-      <div class="acc-links" style="margin-top:10px"><a class="acc-link" href="#/crew"><b>Crew &amp; talent hub</b><span>Where people sign up</span></a><a class="acc-link" href="#/market/casting"><b>Browse talent</b><span>Filter by height, build, look</span></a><a class="acc-link" href="#/market/crew"><b>Browse crew</b><span>DOPs, gaffers, makeup…</span></a></div>
+      <div class="acc-links" style="margin-top:10px"><a class="acc-link" href="#/crew"><b>Crew &amp; talent hub</b><span>Where people sign up</span></a></div>
     </section>
 
     <section class="acc-sec">
