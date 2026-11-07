@@ -111,7 +111,7 @@ function openSupplier(b) {
   LIVE.signIn(s.email, DEMO_PW).then((r) => { busy(b, false); if (r.error) return fail(r.error); location.hash = "#/portal"; });
 }
 const busy = (b, on) => { b.disabled = on; if (on) { b.dataset.t = b.textContent; b.textContent = "Signing in…"; } else if (b.dataset.t) b.textContent = b.dataset.t; };
-const fail = (msg) => { A.$("#accMsg").textContent = `Couldn't sign in: ${msg}. The demo logins may not be set up yet (run supabase/demo_accounts.sql).`; A.toast("Couldn't sign in", 4000); };
+const fail = (msg) => { const m = A.$("#accMsg"); if (m) m.textContent = `Couldn't sign in: ${msg}. The demo logins may not be set up yet (run supabase/demo_accounts.sql).`; A.toast("Couldn't sign in", 4000); };
 
 function init(api) { A = api; A.routes.unshift([/^\/access$/, page]); }
 return { init };

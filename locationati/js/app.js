@@ -886,7 +886,7 @@ function wireForm(form, draftKey, draftFields, build) {
     clearTimeout(saving);
     saving = setTimeout(() => {
       const f = new FormData(form); store.set(draftKey, Object.fromEntries(draftFields.map((k) => [k, f.get(k)])));
-      $("#draftNote").textContent = "Draft saved";
+      const note = $("#draftNote"); if (note) note.textContent = "Draft saved";   // the visitor may have left the page
     }, 400);
     $$(".field.invalid", form).forEach((fl) => { const i = $("input,select,textarea", fl); if (i.value.trim()) fl.classList.remove("invalid"); });
   });

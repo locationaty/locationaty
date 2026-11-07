@@ -435,7 +435,7 @@ function login(q) {
       const btn = A.$("[type=submit]", form); btn.disabled = true; btn.textContent = "Signing in…";
       LIVE.signIn(u, p).then((r) => {
         btn.disabled = false; btn.textContent = "Sign in";
-        if (r.error) { A.$("#loginErr").hidden = false; A.$("#loginErr").textContent = /confirm/i.test(r.error) ? "Please confirm your email first — check your inbox." : "That email and password don't match."; return; }
+        if (r.error) { const le = A.$("#loginErr"); if (!le) return; le.hidden = false; le.textContent = /confirm/i.test(r.error) ? "Please confirm your email first — check your inbox." : "That email and password don't match."; return; }
         A.toast("Signed in"); A.go(q.get("next") || "#/portal");
       });
       return;
@@ -1161,7 +1161,7 @@ select id from auth.users where email = '${esc(u.email)}';</pre>
         </form>`}
     </section>`;
   const f = A.$("#admForm");
-  const done = (r) => { if (r.error) { const e = A.$("#admErr"); e.hidden = false; e.textContent = r.error; return; } if (r.confirm) { const e = A.$("#admErr"); e.hidden = false; e.textContent = "Check your inbox to confirm the email, then sign in."; return; } opsMarket(main); };
+  const done = (r) => { if (!A.$("#admErr")) return; if (r.error) { const e = A.$("#admErr"); e.hidden = false; e.textContent = r.error; return; } if (r.confirm) { const e = A.$("#admErr"); e.hidden = false; e.textContent = "Check your inbox to confirm the email, then sign in."; return; } opsMarket(main); };
   if (f) {
     f.addEventListener("submit", (e) => { e.preventDefault(); LIVE.signIn(f.e.value.trim(), f.p.value).then(done); });
     A.$("#admNew").addEventListener("click", () => { if (!f.e.value.trim() || f.p.value.length < 6) { A.toast("Enter an email and a password of 6+ characters"); return; } LIVE.adminSignUp(f.e.value.trim(), f.p.value).then(done); });
