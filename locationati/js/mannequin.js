@@ -62,6 +62,8 @@ const typical = (p) => { const B = BASE[p.body], sc = p.height / (p.body === "Ma
 /* ================= Data loading ================= */
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+const ASSET_V = "2";                                                 // bump when models/ are re-baked so browsers drop old cached copies
+const asset = (path) => `models/${path}?v=${ASSET_V}`;
 const files = {};
 const fetchBin = (url) => files[url] || (files[url] = fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); }).catch((e) => { delete files[url]; throw e; }));
 const fetchJSON = (url) => files[url] || (files[url] = fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }).catch((e) => { delete files[url]; throw e; }));
@@ -79,7 +81,7 @@ const view = (buf, o0, b, n) => {
 const models = {};
 function loadModel(body) {
   const g = body === "Masculine" ? "male" : "female";
-  return models[g] || (models[g] = fetchBin(`models/human-${g}.bin`).then((buf) => {
+  return models[g] || (models[g] = fetchBin(asset(`human-${g}.bin`)).then((buf) => {
     const { h, o0 } = header(buf, "LMH2"), M = { h, n: h.n, nb: h.nBody, T: {}, gender: g };
     for (const b of h.buffers) {
       if (b.name === "pos") M.base = view(buf, o0, b, h.n * 3);
@@ -96,7 +98,7 @@ function loadModel(body) {
 }
 const proxies = {};
 function loadProxy(id) {
-  return proxies[id] || (proxies[id] = fetchBin(`models/${id}.bin`).then((buf) => {
+  return proxies[id] || (proxies[id] = fetchBin(asset(`${id}.bin`)).then((buf) => {
     const { h, o0 } = header(buf, "LMP1"), X = { h, id };
     for (const b of h.buffers) X[b.name] = view(buf, o0, b);
     X.refs = X.refs.subarray(0, h.n * 3); X.w = X.w.subarray(0, h.n * 3); X.off = X.off.subarray(0, h.n * 3);
@@ -310,7 +312,7 @@ function tintColor(target, avg) { const t = lin(target), a = lin(avg || "#808080
 function skinMaterial(p, M, skins) {
   const L = lin(p.skin), lum = .2126 * L.r + .7152 * L.g + .0722 * L.b, tone = lum > .32 ? "light" : lum > .12 ? "medium" : "dark";
   const sk = skins[`${M.gender}-${tone}`];
-  const m = new THREE.MeshPhysicalMaterial({ map: tex(`models/${sk.map}`), color: tintColor(p.skin, sk.color), roughness: .55, metalness: 0, clearcoat: .06, clearcoatRoughness: .6, envMapIntensity: .6 });
+  const m = new THREE.MeshPhysicalMaterial({ map: tex(asset(sk.map)), color: tintColor(p.skin, sk.color), roughness: .55, metalness: 0, clearcoat: .06, clearcoatRoughness: .6, envMapIntensity: .6 });
   const covered = p.hairStyle === "Hijab" ? 2 : p.hairStyle === "Ghutra" ? 3 : 0;
   // Painted per pixel: head covering (crisp face opening), a fitted base layer under the women's
   // crop top, and long sleeves with a hijab. A shell on top adds the head covering's volume.
@@ -340,9 +342,9 @@ function skinMaterial(p, M, skins) {
 }
 function hairMaterial(X, color) {
   // Recolour by brightness so blond / grey work from dark source textures; alpha-tested strands.
-  const m = new THREE.MeshStandardMaterial({ map: tex(`models/${X.h.tex.map}`), alphaTest: .42, side: THREE.DoubleSide, roughness: .78, metalness: 0, envMapIntensity: .35 });
+  const m = new THREE.MeshStandardMaterial({ map: tex(asset(X.h.tex.map)), alphaTest: .42, side: THREE.DoubleSide, roughness: .78, metalness: 0, envMapIntensity: .35 });
   const u = { uTint: { value: lin(color) }, uAvgL: { value: .2 } };
-  strandLum(`models/${X.h.tex.map}`).then((l) => { u.uAvgL.value = l; });
+  strandLum(asset(X.h.tex.map)).then((l) => { u.uAvgL.value = l; });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform float uAvgL;")
@@ -368,15 +370,15 @@ function partMaterial(X, p) {
   const k = X.h.kind, t = X.h.tex || {};
   if (k === "hair") return hairMaterial(X, p.hairColor);
   if (k === "eyebrows" || k === "eyelashes") {
-    const m = new THREE.MeshStandardMaterial({ map: t.map ? tex(`models/${t.map}`) : null, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: .8, color: k === "eyebrows" ? tintColor(p.hairStyle === "Hijab" || p.hairColor === HAIR[6][1] ? HAIR[1][1] : p.hairColor, X.h.color) : 0xffffff });
+    const m = new THREE.MeshStandardMaterial({ map: t.map ? tex(asset(t.map)) : null, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: .8, color: k === "eyebrows" ? tintColor(p.hairStyle === "Hijab" || p.hairColor === HAIR[6][1] ? HAIR[1][1] : p.hairColor, X.h.color) : 0xffffff });
     m.alphaTest = .05;
     return m;
   }
   if (k === "eyes") {
     const e = EYES.find(([, c]) => c === p.eyes) || EYES[0];
-    return new THREE.MeshPhysicalMaterial({ map: tex(`models/tex/eye-${e[2]}.png`), alphaTest: .5, roughness: .15, clearcoat: 1, clearcoatRoughness: .05 });
+    return new THREE.MeshPhysicalMaterial({ map: tex(asset(`tex/eye-${e[2]}.png`)), alphaTest: .5, roughness: .15, clearcoat: 1, clearcoatRoughness: .05 });
   }
-  return new THREE.MeshStandardMaterial({ map: t.map ? tex(`models/${t.map}`) : null, normalMap: t.normalMap ? tex(`models/${t.normalMap}`, false) : null, roughness: .82, metalness: 0, side: THREE.DoubleSide });
+  return new THREE.MeshStandardMaterial({ map: t.map ? tex(asset(t.map)) : null, normalMap: t.normalMap ? tex(asset(t.normalMap), false) : null, roughness: .82, metalness: 0, side: THREE.DoubleSide });
 }
 
 /* ================= Figure ================= */
@@ -394,7 +396,7 @@ function buildShell(P, normals, sh, thick, iters) {
   return g;
 }
 async function buildFigure(p) {
-  const M = await loadModel(p.body), skins = await fetchJSON("models/skins.json");
+  const M = await loadModel(p.body), skins = await fetchJSON(asset("skins.json"));
   const parts = await Promise.all(partsFor(p, M.gender).map(loadProxy));
   const T = THREE, g = new T.Group(), H = p.height / 100;
   const { P, rings } = shape(M, p);
