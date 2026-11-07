@@ -1376,3 +1376,5 @@ tr[data-room].on { background: #e3f3ef; }
 .fe-row:has(.fe-custom) { align-items: center; }
 .fe-built { margin: 4px 0 0; }
 @media (max-width: 560px) { .mq-bar button { padding: 6px 8px; font-size: 11.5px; } }
+.check.invalid { color: var(--red); }
+.check.invalid input { outline: 2px solid var(--red); outline-offset: 2px; }

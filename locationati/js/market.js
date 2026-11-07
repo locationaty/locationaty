@@ -261,7 +261,7 @@ function itemPage(m) {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     let bad = null;
-    A.$$("[required]", form).forEach((i) => { const b = !i.value.trim(); i.closest(".field").classList.toggle("invalid", b); if (b && !bad) bad = i; });
+    A.$$("[required]", form).forEach((i) => { const b = i.type === "checkbox" ? !i.checked : !i.value.trim(); (i.closest(".field") || i.closest(".check"))?.classList.toggle("invalid", b); if (b && !bad) bad = i; });
     if (bad) { bad.focus(); return; }
     const d = Object.fromEntries(new FormData(form).entries());
     const contact = d.contact.trim(); const isEmail = /@/.test(contact);

@@ -888,14 +888,14 @@ function wireForm(form, draftKey, draftFields, build) {
       const f = new FormData(form); store.set(draftKey, Object.fromEntries(draftFields.map((k) => [k, f.get(k)])));
       const note = $("#draftNote"); if (note) note.textContent = "Draft saved";   // the visitor may have left the page
     }, 400);
-    $$(".field.invalid", form).forEach((fl) => { const i = $("input,select,textarea", fl); if (i.value.trim()) fl.classList.remove("invalid"); });
+    $$(".field.invalid, .check.invalid", form).forEach((fl) => { const i = $("input,select,textarea", fl); if (i && (i.type === "checkbox" ? i.checked : i.value.trim())) fl.classList.remove("invalid"); });
   });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const btn = $("[type=submit]", form);
     if (btn.disabled) return;
     let firstBad = null;
-    $$("[required]", form).forEach((i) => { const bad = !i.value.trim(); i.closest(".field").classList.toggle("invalid", bad); if (bad && !firstBad) firstBad = i; });
+    $$("[required]", form).forEach((i) => { const bad = i.type === "checkbox" ? !i.checked : !i.value.trim(); (i.closest(".field") || i.closest(".check"))?.classList.toggle("invalid", bad); if (bad && !firstBad) firstBad = i; });
     const em = $("#email", form), ph = $("#phone", form);
     const contactBad = !em.value.trim() && !ph.value.trim() || (em.value && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value));
     em.closest(".field").classList.toggle("invalid", contactBad);
