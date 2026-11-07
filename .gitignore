@@ -1,6 +1,5 @@
 # Build outputs and local state
 *.zip
-.netlify-site.json
 .vercel/
 .DS_Store
 __pycache__/

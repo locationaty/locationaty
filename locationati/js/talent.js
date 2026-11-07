@@ -12,45 +12,137 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const isLive = () => !!(window.LIVE && LIVE.enabled);
 const Q = () => MANNEQUIN;
 
-/* ---------- 3D profile editor (inside the listing editor) ---------- */
+/* ---------- 3D profile editor (inside the listing editor) ----------
+   Step 1 base body · Step 2 measurements · Step 3 face photo · Step 4 look. Saved with the profile. */
 function figureEditor(el, value, onChange) {
   const MQ = Q();
   let b = MQ.normalize(value || {});
   const sw = (name, list, val) => `<div class="fe-sw" role="radiogroup">${list.map(([lb, c]) => `<label title="${esc(lb)}"><input type="radio" name="${name}" value="${c}" ${c === val ? "checked" : ""}><span style="--c:${c}"></span><em>${esc(lb)}</em></label>`).join("")}</div>`;
   const seg = (name, list, val) => `<div class="fe-seg">${list.map((o) => `<label><input type="radio" name="${name}" value="${esc(o)}" ${o === val ? "checked" : ""}><span>${esc(o)}</span></label>`).join("")}</div>`;
-  const num = (k, lb) => `<label class="fe-num"><span>${lb}</span><input type="number" inputmode="numeric" name="fe_${k}" value="${esc(b[k])}" min="40" max="200"><i>cm</i></label>`;
+  const num = (k, lb, unit = "cm", ph = "") => `<label class="fe-num"><span>${lb}</span><input type="number" inputmode="decimal" name="fe_${k}" value="${esc(b[k])}" placeholder="${esc(ph)}" min="0" max="300"><i>${unit}</i></label>`;
+  const ty = () => { const sc = b.height / (b.body === "Masculine" ? 176 : 164), m = b.body === "Masculine"; return { shoulder: Math.round((m ? 41 : 37) * sc), arm: Math.round((m ? 61 : 56) * sc), inseam: Math.round((m ? 81 : 76) * sc), neck: Math.round((m ? 38 : 32) * Math.sqrt(sc)) }; };
+  const t0 = ty();
   el.innerHTML = `<div class="fe">
-    <div class="fe-stage"><div class="fe-3d"></div><span class="fe-hint">Drag to turn</span></div>
+    <div class="fe-stage"><div class="fe-3d"><span class="mq-load">Building your 3D body double…</span></div></div>
     <div class="fe-ctl">
+      <div class="fe-step"><b>1</b><span>Base body</span></div>
       <div class="fe-row"><span class="fe-l">Body</span>${seg("fe_body", ["Feminine", "Masculine"], b.body)}</div>
-      <div class="fe-row"><span class="fe-l">Height</span><div class="fe-range"><input type="range" name="fe_height" min="120" max="210" value="${b.height}" aria-label="Height in cm"><output>${b.height} cm</output></div></div>
       <div class="fe-row"><span class="fe-l">Build</span>${seg("fe_build", MQ.BUILDS, b.build)}</div>
-      <div class="fe-row"><span class="fe-l">Measurements</span><div class="fe-nums">${num("chest", b.body === "Feminine" ? "Bust" : "Chest")}${num("waist", "Waist")}${num("hips", "Hips")}<label class="fe-num"><span>Shoe</span><input type="text" name="fe_shoe" value="${esc(b.shoe)}" placeholder="EU 40" maxlength="6"></label></div></div>
-      <div class="fe-row"><span class="fe-l">Skin tone</span>${sw("fe_skin", MQ.SKIN, b.skin)}</div>
+      <div class="fe-step"><b>2</b><span>Measurements</span><small>Leave a box empty to use what's typical for the height.</small></div>
+      <div class="fe-row"><span class="fe-l">Height</span><div class="fe-range"><input type="range" name="fe_height" min="120" max="210" value="${b.height}" aria-label="Height in cm"><output>${b.height} cm</output></div></div>
+      <div class="fe-nums">${num("weight", "Weight", "kg", "auto")}${num("chest", b.body === "Feminine" ? "Bust" : "Chest")}${num("waist", "Waist")}${num("hips", "Hips")}
+        ${num("shoulder", "Shoulders", "cm", t0.shoulder)}${num("arm", "Arm length", "cm", t0.arm)}${num("inseam", "Inseam", "cm", t0.inseam)}${num("neck", "Neck", "cm", t0.neck)}
+        <label class="fe-num"><span>Shoe (EU)</span><input type="text" name="fe_shoe" value="${esc(b.shoe)}" placeholder="40" maxlength="6"></label></div>
+      <div class="fe-step"><b>3</b><span>Face photo</span><small>Optional. Shapes the 3D face and skin tone from your proportions.</small></div>
+      <div class="fe-face">
+        <label class="btn btn-sm fe-upload"><input type="file" accept="image/jpeg,image/png,image/webp" hidden data-face-file> Upload a front-facing photo</label>
+        <button type="button" class="link small" data-face-clear ${Object.keys(b.face).length ? "" : "hidden"}>Remove face shaping</button>
+        <p class="fe-face-msg small muted" aria-live="polite">${Object.keys(b.face).length ? "Face shape applied from your photo." : "Your photo is analysed on this device and is never uploaded or stored."}</p>
+        <p class="fe-note">Matches face <b>shape</b> (width, jaw, nose, mouth, eyes) and skin tone. A photographic likeness needs a separate 3D face-reconstruction service, which isn't connected yet.</p>
+      </div>
+      <div class="fe-step"><b>4</b><span>Look</span></div>
+      <div class="fe-row"><span class="fe-l">Skin tone</span>${sw("fe_skin", MQ.SKIN, b.skin)}${MQ.SKIN.some(([, c]) => c === b.skin) ? "" : `<span class="fe-custom" style="--c:${b.skin}">From photo</span>`}</div>
       <div class="fe-row"><span class="fe-l">Hair</span>${seg("fe_hairStyle", MQ.HAIR_STYLES, b.hairStyle)}</div>
-      <div class="fe-row"><span class="fe-l">${/Hijab|Ghutra/.test(b.hairStyle) ? "Colour" : "Hair colour"}</span>${sw("fe_hairColor", MQ.HAIR, b.hairColor)}</div>
+      <div class="fe-row"><span class="fe-l" data-colour-label>${/Hijab|Ghutra/.test(b.hairStyle) ? "Colour" : "Hair colour"}</span>${sw("fe_hairColor", MQ.HAIR, b.hairColor)}</div>
       <div class="fe-row"><span class="fe-l">Eyes</span>${sw("fe_eyes", MQ.EYES, b.eyes)}</div>
+      <p class="fe-built small muted" aria-live="polite"></p>
     </div>
   </div>`;
-  let view = null, frame = 0;
-  MQ.mount(el.querySelector(".fe-3d"), b).then((v) => { view = v; }, () => { el.querySelector(".fe-stage").classList.add("fig-fail"); });
-  const val = (n) => { const x = el.querySelector(`[name="${n}"]:checked`) || el.querySelector(`[name="${n}"]`); return x ? x.value : ""; };
-  el.addEventListener("input", (e) => {
-    if (!e.target.name?.startsWith("fe_")) return;
-    e.stopPropagation(); // the listing form re-renders its preview on our change event instead
-    const k = e.target.name.slice(3);
-    const next = { body: val("fe_body"), height: +val("fe_height"), build: val("fe_build"), chest: val("fe_chest"), waist: val("fe_waist"), hips: val("fe_hips"), shoe: val("fe_shoe").trim(), skin: val("fe_skin"), hairStyle: val("fe_hairStyle"), hairColor: val("fe_hairColor"), eyes: val("fe_eyes") };
+  const stage = el.querySelector(".fe-3d");
+  let view = null, frame = 0, face = { ...b.face }, skinFromPhoto = MQ.SKIN.some(([, c]) => c === b.skin) ? "" : b.skin;
+  MQ.mount(stage, b, { controls: true, rings: true }).then((v) => { view = v; stage.classList.add("on"); built(); }, (e) => { console.error(e); stage.classList.add("fig-fail"); stage.querySelector(".mq-load").textContent = "3D preview couldn't load. Your details are still saved."; });
+  const val = (n) => { const x = el.querySelector(`[name="${n}"]:checked`) || el.querySelector(`[name="${n}"]:not([type=radio])`); return x ? x.value : ""; };
+  const read = () => ({ body: val("fe_body"), height: +val("fe_height"), build: val("fe_build"), weight: val("fe_weight"), chest: val("fe_chest"), waist: val("fe_waist"), hips: val("fe_hips"),
+    shoulder: val("fe_shoulder"), arm: val("fe_arm"), inseam: val("fe_inseam"), neck: val("fe_neck"), shoe: val("fe_shoe").trim(),
+    skin: val("fe_skin") || skinFromPhoto, hairStyle: val("fe_hairStyle"), hairColor: val("fe_hairColor"), eyes: val("fe_eyes"), face });
+  // Tell the person what the model actually measures (tape slices of the real mesh).
+  let bt = 0;
+  const built = () => { clearTimeout(bt); bt = setTimeout(() => MQ.measure(b).then((m) => { el.querySelector(".fe-built").textContent = `3D model measures: ${b.body === "Feminine" ? "bust" : "chest"} ${m.chest} · waist ${m.waist} · hips ${m.hips} cm.`; }, () => {}), 400); };
+  const apply = (k) => {
+    const next = read();
     if (k === "body" || k === "build") { delete next.chest; delete next.waist; delete next.hips; }   // fresh typical measurements
-    if (k === "body") next.hairStyle = next.body === "Masculine" ? (/Long|Bun|Hijab/.test(next.hairStyle) ? "Short" : next.hairStyle) : (/Ghutra/.test(next.hairStyle) ? "Long" : next.hairStyle);
+    if (k === "body") next.hairStyle = next.body === "Masculine" ? (/Long|Ponytail|Hijab|Bob/.test(next.hairStyle) ? "Short" : next.hairStyle) : (/Ghutra/.test(next.hairStyle) ? "Long" : next.hairStyle);
     b = MQ.normalize(next);
     if (k === "body" || k === "build") { ["chest", "waist", "hips"].forEach((m) => { el.querySelector(`[name="fe_${m}"]`).value = b[m]; }); el.querySelector('[name="fe_chest"]').previousElementSibling.textContent = b.body === "Feminine" ? "Bust" : "Chest"; }
     if (k === "body") el.querySelectorAll('[name="fe_hairStyle"]').forEach((r) => { r.checked = r.value === b.hairStyle; });
+    if (k === "body" || k === "height") { const t = ty(); ["shoulder", "arm", "inseam", "neck"].forEach((m) => { el.querySelector(`[name="fe_${m}"]`).placeholder = t[m]; }); }
     el.querySelector(".fe-range output").textContent = `${b.height} cm`;
-    el.querySelectorAll(".fe-row .fe-l")[6].textContent = /Hijab|Ghutra/.test(b.hairStyle) ? "Colour" : "Hair colour";
+    el.querySelector("[data-colour-label]").textContent = /Hijab|Ghutra/.test(b.hairStyle) ? "Colour" : "Hair colour";
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => { view?.update(b); onChange(b); });
+    frame = requestAnimationFrame(() => { view?.update(b); onChange(b); built(); });
+  };
+  el.addEventListener("input", (e) => {
+    if (!e.target.name?.startsWith("fe_")) return;
+    e.stopPropagation();                                         // the listing form refreshes its preview from onChange instead
+    if (e.target.name === "fe_skin") { skinFromPhoto = ""; el.querySelector(".fe-custom")?.remove(); }
+    apply(e.target.name.slice(3));
   });
+  // Face photo → face-shape weights + skin tone, all on this device.
+  const msg = el.querySelector(".fe-face-msg"), clearBtn = el.querySelector("[data-face-clear]");
+  el.querySelector("[data-face-file]").addEventListener("change", async (e) => {
+    const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+    if (!/^image\//.test(file.type) || file.size > 12e6) { msg.textContent = "Please choose a JPG or PNG photo under 12 MB."; return; }
+    msg.textContent = "Reading your face proportions…";
+    try {
+      const r = await analyseFace(file);
+      face = r.face; skinFromPhoto = r.skin;
+      el.querySelectorAll('[name="fe_skin"]').forEach((x) => { x.checked = false; });
+      el.querySelector(".fe-custom")?.remove();
+      el.querySelector('[name="fe_skin"]').closest(".fe-sw").insertAdjacentHTML("afterend", `<span class="fe-custom" style="--c:${r.skin}">From photo</span>`);
+      clearBtn.hidden = false;
+      msg.textContent = r.note || "Face shape and skin tone applied. Turn the model or tap Face to compare.";
+      apply("face"); view?.view("face");
+    } catch (err) { console.warn(err); msg.textContent = err.userMessage || "We couldn't find a clear face in that photo. Try a well-lit, front-facing photo."; }
+  });
+  clearBtn.addEventListener("click", () => { face = {}; skinFromPhoto = ""; el.querySelector(".fe-custom")?.remove(); const first = el.querySelector('[name="fe_skin"][value="' + MQ.SKIN[3][1] + '"]'); if (first) first.checked = true; clearBtn.hidden = true; msg.textContent = "Face shaping removed."; apply("face"); });
   onChange(b);
+}
+
+/* ---------- Face analysis (MediaPipe Face Landmarker, runs in the browser) ----------
+   Measures proportions against typical adult averages and turns the differences into face-shape
+   weights (-1…1). Not a photographic likeness: that needs a reconstruction service — set
+   window.LOC_FACE_SERVICE (see js/config.js) to an endpoint that returns { face, skin }. */
+const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const MP_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+let landmarker = null;
+async function getLandmarker() {
+  if (landmarker) return landmarker;
+  const vision = await import(`${MP}/vision_bundle.mjs`);
+  const files = await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`);
+  landmarker = await vision.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MP_MODEL }, runningMode: "IMAGE", numFaces: 1 });
+  return landmarker;
+}
+const NORMS = { faceW: [1.55, .08], jawW: [1.2, .09], headH: [2.05, .12], chinH: [.24, .025], foreheadH: [.32, .03], noseW: [.39, .045], noseL: [.28, .025], mouthW: [.56, .05], lipsH: [.36, .07], eyeSize: [.32, .025], eyeGap: [.36, .03] };
+async function analyseFace(file) {
+  const img = await createImageBitmap(file);
+  const svc = window.LOC_FACE_SERVICE;
+  if (svc) {                                                    // optional external reconstruction service
+    const fd = new FormData(); fd.append("photo", file);
+    const r = await fetch(svc, { method: "POST", body: fd }); if (!r.ok) throw new Error("face service " + r.status);
+    const j = await r.json(); if (j.face) return { face: j.face, skin: j.skin || "#c68f63", note: "Face reconstructed by the connected service." };
+  }
+  const fl = await getLandmarker();
+  const res = fl.detect(img);
+  const L = res.faceLandmarks && res.faceLandmarks[0];
+  if (!L) { const e = new Error("no face"); e.userMessage = "No face found. Use a clear, front-facing photo with the whole face visible."; throw e; }
+  const W = img.width, H = img.height, P = (i) => [L[i].x * W, L[i].y * H], d = (a, b) => Math.hypot(P(a)[0] - P(b)[0], P(a)[1] - P(b)[1]);
+  const B = d(33, 263), faceH = d(10, 152);
+  if (B < 40) { const e = new Error("small"); e.userMessage = "The face is too small in that photo. Use a closer photo (head and shoulders)."; throw e; }
+  const mid = (P(33)[0] + P(263)[0]) / 2;
+  if (Math.abs(P(1)[0] - mid) / B > .14) { const e = new Error("turned"); e.userMessage = "The face is turned to the side. Please use a straight, front-facing photo."; throw e; }
+  const r = {
+    faceW: d(234, 454) / B, jawW: d(172, 397) / B, headH: faceH / B, chinH: d(14, 152) / faceH, foreheadH: d(10, 168) / faceH,
+    noseW: d(129, 358) / B, noseL: d(168, 2) / faceH, mouthW: d(61, 291) / B, lipsH: d(0, 17) / d(61, 291),
+    eyeSize: (d(33, 133) + d(263, 362)) / 2 / B, eyeGap: d(133, 362) / B
+  };
+  const face = {};
+  for (const k in NORMS) { const [m, s] = NORMS[k], z = (r[k] - m) / s; face[k] = Math.round(Math.max(-.6, Math.min(.6, z * .35)) * 100) / 100; }
+  // Skin tone: average of small cheek and forehead patches.
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  let R = 0, G = 0, Bl = 0, n = 0;
+  for (const i of [50, 280, 151]) { const [x, y] = P(i), s = Math.max(3, Math.round(B * .05)), px = g.getImageData(Math.max(0, x - s), Math.max(0, y - s), s * 2, s * 2).data; for (let k = 0; k < px.length; k += 4) { R += px[k]; G += px[k + 1]; Bl += px[k + 2]; n++; } }
+  const hex = (v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0");
+  return { face, skin: `#${hex(R / n)}${hex(G / n)}${hex(Bl / n)}` };
 }
 
 /* ---------- Public 3D profile (item page) ---------- */
@@ -60,10 +152,10 @@ function profileBlock(body) {
   const stat = (k, v) => v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : "";
   return `<section class="block mq-block"><h2 class="label" style="margin-bottom:12px">Physical profile</h2>
     <div class="mq-wrap">
-      <div class="mq-view" data-mq="${esc(JSON.stringify(b))}"><span class="mq-load">Loading 3D figure…</span><span class="fe-hint">Drag to turn</span></div>
+      <div class="mq-view" data-mq="${esc(JSON.stringify(b))}"><span class="mq-load">Loading 3D body double…</span></div>
       <dl class="mq-stats">
-        ${stat("Height", `${b.height} cm`)}${stat(b.body === "Feminine" ? "Bust" : "Chest", `${b.chest} cm`)}${stat("Waist", `${b.waist} cm`)}${stat("Hips", `${b.hips} cm`)}${stat("Shoe (EU)", b.shoe)}${stat("Build", b.build)}
-        <div><dt>Skin</dt><dd><span class="mq-dot" style="--c:${b.skin}"></span>${esc(name(MQ.SKIN, b.skin))}</dd></div>
+        ${stat("Height", `${b.height} cm`)}${stat(b.body === "Feminine" ? "Bust" : "Chest", `${b.chest} cm`)}${stat("Waist", `${b.waist} cm`)}${stat("Hips", `${b.hips} cm`)}${stat("Shoe (EU)", b.shoe)}${stat("Build", b.build)}${stat("Weight", b.weight ? `${b.weight} kg` : "")}${stat("Shoulders", b.shoulder ? `${b.shoulder} cm` : "")}${stat("Arm length", b.arm ? `${b.arm} cm` : "")}${stat("Inseam", b.inseam ? `${b.inseam} cm` : "")}${stat("Neck", b.neck ? `${b.neck} cm` : "")}
+        <div><dt>Skin</dt><dd><span class="mq-dot" style="--c:${b.skin}"></span>${esc(name(MQ.SKIN, b.skin) || "Custom")}</dd></div>
         <div><dt>Hair</dt><dd><span class="mq-dot" style="--c:${b.hairColor}"></span>${esc(b.hairStyle)}</dd></div>
         <div><dt>Eyes</dt><dd><span class="mq-dot" style="--c:${b.eyes}"></span>${esc(name(MQ.EYES, b.eyes))}</dd></div>
       </dl>
@@ -73,7 +165,7 @@ function profileBlock(body) {
 const viewIO = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; viewIO.unobserve(e.target); startView(e.target); }), { rootMargin: "100px" }) : null;
 function startView(el) {
   let body; try { body = JSON.parse(el.dataset.mq); } catch { return; }
-  Q().mount(el, body).then(() => el.classList.add("on"), () => el.classList.add("fig-fail"));
+  Q().mount(el, body, { controls: true, rings: false }).then(() => el.classList.add("on"), (e) => { console.error(e); el.classList.add("fig-fail"); const l = el.querySelector(".mq-load"); if (l) l.textContent = "3D view couldn't load on this device."; });
 }
 let mt = 0;
 new MutationObserver(() => { clearTimeout(mt); mt = setTimeout(() => document.querySelectorAll("[data-mq]:not([data-on])").forEach((el) => { el.dataset.on = "1"; viewIO ? viewIO.observe(el) : startView(el); }), 60); }).observe(document.documentElement, { childList: true, subtree: true });

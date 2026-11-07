@@ -17,7 +17,6 @@ Then open http://localhost:8642
 
 Published on claude.ai: https://claude.ai/artifact/92RaJfP3w4MjgEzB2VECwo (private until shared from the page's Share menu).
 
-- `publish.html` is `index.html` without the `<html>/<head>/<body>` wrapper, which the host adds itself. Regenerate it after editing `index.html`.
 - Photos are bundled in `img/` because the host blocks images from other websites.
 - The host also blocks browser pop-up dialogs and file downloads, so confirmations are "click again" buttons and leads export copies CSV to the clipboard.
 

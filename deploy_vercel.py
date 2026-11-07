@@ -32,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent / "locationati"
 API = "https://api.vercel.com"
 SKIP_DIRS = {".claude", ".git", ".vercel", "node_modules"}
-SKIP_FILES = {".DS_Store", "publish.html"}
+SKIP_FILES = {".DS_Store"}
 
 
 def collect():

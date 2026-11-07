@@ -1,0 +1,8 @@
+{
+  "name": "locationaty-monkey-test",
+  "private": true,
+  "type": "module",
+  "description": "Walks through the site like a visitor and fails on any crash or console error.",
+  "scripts": { "monkey": "node monkey.mjs" },
+  "devDependencies": { "playwright": "1.47.2" }
+}

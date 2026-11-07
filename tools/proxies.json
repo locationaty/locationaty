@@ -1,0 +1,62 @@
+[
+ {
+  "kind": "clothes",
+  "name": "female_sportsuit01",
+  "tex_size": 1024,
+  "normal": true
+ },
+ {
+  "kind": "clothes",
+  "name": "male_casualsuit06",
+  "tex_size": 1024,
+  "normal": true
+ },
+ {
+  "kind": "clothes",
+  "name": "shoes05",
+  "tex_size": 512
+ },
+ {
+  "kind": "hair",
+  "name": "short02",
+  "tex_size": 1024,
+  "alpha": true
+ },
+ {
+  "kind": "hair",
+  "name": "bob01",
+  "tex_size": 1024,
+  "alpha": true
+ },
+ {
+  "kind": "hair",
+  "name": "long01",
+  "tex_size": 1024,
+  "alpha": true
+ },
+ {
+  "kind": "hair",
+  "name": "ponytail01",
+  "tex_size": 1024,
+  "alpha": true
+ },
+ {
+  "kind": "eyebrows",
+  "name": "eyebrow001",
+  "tex_size": 256,
+  "alpha": true
+ },
+ {
+  "kind": "eyelashes",
+  "name": "eyelashes01",
+  "tex_size": 256,
+  "alpha": true
+ },
+ {
+  "kind": "eyes",
+  "name": "high-poly",
+  "tex_size": 512,
+  "material": "../materials/brown.mhmat",
+  "alpha": true
+ }
+]

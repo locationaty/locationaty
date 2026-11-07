@@ -1223,7 +1223,7 @@ body.surface-portal .seg label { border-radius: 12px; }
 .fig-fail .mq-load { opacity: 1; }
 .fe-hint { position: absolute; bottom: 10px; left: 50%; translate: -50% 0; font-size: 11.5px; color: var(--muted); background: rgba(255,255,255,.75); padding: 3px 9px; border-radius: 999px; pointer-events: none; }
 
-.fe { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.fe { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .fe-stage { position: relative; aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; background: radial-gradient(110% 70% at 50% 100%, #dcebe3 0%, #f4f6f8 60%, #eceffa 100%); border: 1px solid var(--line); position: sticky; top: 16px; }
 .fe-3d { position: absolute; inset: 0; }
 .fe-ctl { display: grid; gap: 12px; }
@@ -1346,3 +1346,33 @@ tr[data-room] { transition: background .2s; }
 tr[data-room].on { background: #e3f3ef; }
 @media (max-width: 560px) { .sp { padding: 14px 12px 10px; border-radius: 14px; } }
 .sp-lead { stroke: #0f766e; stroke-width: 1; opacity: .45; vector-effect: non-scaling-stroke; }
+
+/* ---------- Digital human viewer v2: grey studio, toolbar, editor steps ---------- */
+.mq-view, .fe-stage, .ch-3d { background: radial-gradient(120% 85% at 50% 30%, #e4e6e9 0%, #cfd2d6 60%, #bfc3c8 100%) !important; }
+.mk-fig { background: radial-gradient(120% 85% at 50% 30%, #e4e6e9 0%, #cfd2d6 60%, #c2c6cb 100%); }
+.mq-view, .fe-3d { position: relative; }
+.fe-3d { position: absolute; inset: 0; }
+.mq-view .mq-load, .fe-3d .mq-load { color: #4b5563; }
+.mq-bar { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.mq-views { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; white-space: nowrap; }
+.mq-tools { position: absolute; top: 8px; left: 8px; }
+.mq-bar > div { display: flex; gap: 2px; padding: 3px; background: rgba(255, 255, 255, .78); backdrop-filter: blur(8px); border-radius: 999px; box-shadow: 0 2px 10px rgba(15, 23, 42, .12); pointer-events: auto; }
+.mq-bar button { border: 0; background: none; font: 600 12px var(--sans); color: #334155; padding: 6px 10px; border-radius: 999px; cursor: pointer; min-width: 30px; }
+.mq-bar button:hover { background: rgba(15, 23, 42, .06); }
+.mq-bar button.on { background: #1e1e4c; color: #fff; }
+.mq-bar button:focus-visible { outline: 2px solid #3ecf8e; outline-offset: 1px; }
+.mq-view { aspect-ratio: 3 / 4; }
+.fe-stage { aspect-ratio: 3 / 4.2; }
+.fe-step { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.fe-step:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.fe-step b { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: #1e1e4c; color: #3ecf8e; font-size: 12px; }
+.fe-step span { font-weight: 650; }
+.fe-step small { flex-basis: 100%; color: var(--muted); font-size: 12px; margin-inline-start: 30px; }
+.fe-face { display: grid; gap: 6px; justify-items: start; }
+.fe-upload { cursor: pointer; }
+.fe-note { margin: 0; font-size: 12px; color: var(--muted); background: var(--canvas); border-radius: 10px; padding: 8px 10px; }
+.fe-custom { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-inline-start: 8px; }
+.fe-custom::before { content: ""; width: 22px; height: 22px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1e1e4c; }
+.fe-row:has(.fe-custom) { align-items: center; }
+.fe-built { margin: 4px 0 0; }
+@media (max-width: 560px) { .mq-bar button { padding: 6px 8px; font-size: 11.5px; } }

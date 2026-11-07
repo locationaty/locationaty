@@ -1,4 +1,4 @@
-# Going live: Supabase + Netlify
+# Going live: Supabase + Vercel
 
 The site works in two modes:
 - **Demo mode** (now): no setup. Everything is saved in the visitor's own browser.
@@ -25,18 +25,13 @@ The site works in two modes:
 4. Click **Load demo data** (twice) if you want the 4 demo suppliers and their listings in the live database.
 5. **Open portal as** lets you manage any supplier's listings, including demo suppliers that have no login of their own.
 
-## 3. Netlify
-Option A, no token: run
-```bash
-python3 deploy_netlify.py --zip
-```
-then drag `locationaty-site.zip` onto https://app.netlify.com/drop. To update later: your site → **Deploys** → drag the new zip onto the page.
+## 3. Deploys (GitHub → Vercel)
+Code lives in the private repo `locationaty/locationaty`. Every push deploys automatically (GitHub Actions → "Deploy to Vercel"):
+- `staging` → https://locationaty-staging.vercel.app (Vercel sign-in required)
+- `main` → https://locationaty.vercel.app (production)
 
-Option B, one command: create a token at https://app.netlify.com/user/applications, then in Terminal:
-```bash
-cd ~/Desktop/locationaty && NETLIFY_TOKEN="paste-token" python3 deploy_netlify.py
-```
-The first run creates `locationaty.netlify.app` (or a random name if that one's taken). Later runs update the same site.
+Each deploy first runs the automated walkthrough test; if it finds an error, nothing is deployed.
+Always push to `staging`, check it, then fast-forward `main`.
 
 ## What's live vs still demo
 | Live in Supabase | Still demo (browser only) |

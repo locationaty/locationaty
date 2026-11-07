@@ -1,0 +1,26 @@
+{
+ "female-light": {
+  "map": "tex/skin-female-light.jpg",
+  "color": "#ce9e83"
+ },
+ "female-medium": {
+  "map": "tex/skin-female-medium.jpg",
+  "color": "#cf9e7e"
+ },
+ "female-dark": {
+  "map": "tex/skin-female-dark.jpg",
+  "color": "#603828"
+ },
+ "male-light": {
+  "map": "tex/skin-male-light.jpg",
+  "color": "#e0a889"
+ },
+ "male-medium": {
+  "map": "tex/skin-male-medium.jpg",
+  "color": "#c79b82"
+ },
+ "male-dark": {
+  "map": "tex/skin-male-dark.jpg",
+  "color": "#573829"
+ }
+}
