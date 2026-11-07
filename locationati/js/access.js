@@ -14,6 +14,10 @@ const SUPPLIERS = [
   { id: "V-103", email: "wajeh@demo.locationaty.com", username: "wajeh" },
   { id: "V-104", email: "desertline@demo.locationaty.com", username: "desertline" }
 ];
+const PEOPLE = [
+  { id: "V-106", email: "noura@demo.locationaty.com", username: "noura", role: "Actor (self-listed)" },
+  { id: "V-105", email: "faisaldop@demo.locationaty.com", username: "faisaldop", role: "Freelance DOP" }
+];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const isLive = () => !!(window.LIVE && LIVE.enabled);
 const copyBtn = (v, label) => `<button type="button" class="acc-copy" data-copy="${esc(v)}" title="Copy ${label}" aria-label="Copy ${label}"><span class="mono">${esc(v)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg></button>`;
@@ -34,13 +38,19 @@ function page() {
     </div>`;
   }).join("");
 
+  const peopleRows = PEOPLE.map((s) => `<div class="acc-row" style="--acc:#7a3b6b">
+      <div class="acc-who"><b>${esc((vendors.find((x) => x.id === s.id) || {}).company || s.id)}</b><small>${esc(s.role)}</small></div>
+      <div class="acc-cred"><span>${live ? "Email" : "Username"}</span>${copyBtn(live ? s.email : s.username, "login")}</div>
+      <div class="acc-cred"><span>Password</span>${copyBtn(DEMO_PW, "password")}</div>
+      <button type="button" class="btn btn-ink btn-sm" data-sup="${s.id}">Open profile</button>
+    </div>`).join("");
   const roles = (typeof TEAM_ROLES !== "undefined" ? TEAM_ROLES : []).map((r) => `<li><b>${esc(r.key)}</b> — ${esc(r.note)} <span class="muted small">Can: ${Object.entries(r.can).filter(([, ok]) => ok).map(([k]) => k).join(", ")}</span></li>`).join("");
 
   A.view.innerHTML = `<div class="wrap acc" style="padding-bottom:96px">
     <div class="page-head">
       <div class="auth-brand" style="margin-bottom:18px"><img src="img/brand/logo.svg" alt="LOCATIONATY" width="120" height="26"><small>DEMO ACCESS</small></div>
       <h1>Try every side of LOCATIONATY</h1>
-      <p>Four ways in: as a producer looking for a location, as a supplier listing gear or talent, as the LOCATIONATY team running bookings, and as a field scout. Click any button to jump straight in.</p>
+      <p>Every side of the platform: producers booking, suppliers and casting agencies listing, actors and crew listing themselves, the LOCATIONATY team running it all, and field scouts. Click any button to jump straight in.</p>
     </div>
 
     <section class="acc-sec">
@@ -72,8 +82,14 @@ function page() {
     </section>
 
     <section class="acc-sec">
-      <div class="acc-h"><span class="acc-n">4</span><div><h2>Field team (crew app)</h2><p class="muted">Scouts capture rooms, photos and checklists on site. Phone-sized; no login in the demo.</p></div></div>
-      <div class="acc-links"><a class="acc-link" href="#/crew"><b>Open the crew app</b><span>Best on a phone</span></a></div>
+      <div class="acc-h"><span class="acc-n">4</span><div><h2>Actors, models &amp; freelance crew</h2><p class="muted">People list themselves from the Crew tab. Talent profiles include a 3D figure built from their measurements.</p></div></div>
+      <div class="acc-table">${peopleRows}</div>
+      <div class="acc-links" style="margin-top:10px"><a class="acc-link" href="#/crew"><b>Crew &amp; talent hub</b><span>Where people sign up</span></a><a class="acc-link" href="#/market/casting"><b>Browse talent</b><span>Filter by height, build, look</span></a><a class="acc-link" href="#/market/crew"><b>Browse crew</b><span>DOPs, gaffers, makeup…</span></a></div>
+    </section>
+
+    <section class="acc-sec">
+      <div class="acc-h"><span class="acc-n">5</span><div><h2>Field team (scout app)</h2><p class="muted">LOCATIONATY scouts capture rooms, photos and checklists on site. Admin login on the live site.</p></div></div>
+      <div class="acc-links"><a class="acc-link" href="#/crew/field"><b>Open the scout app</b><span>Best on a phone</span></a></div>
     </section>
     <p class="muted small" id="accMsg" role="status"></p>
   </div>`;
@@ -89,7 +105,7 @@ function page() {
 }
 
 function openSupplier(b) {
-  const s = SUPPLIERS.find((x) => x.id === b.dataset.sup);
+  const s = [...SUPPLIERS, ...PEOPLE].find((x) => x.id === b.dataset.sup);
   if (!isLive()) { A.store.set("loc_mk_session", s.id); location.hash = "#/portal"; return; }
   busy(b, true);
   LIVE.signIn(s.email, DEMO_PW).then((r) => { busy(b, false); if (r.error) return fail(r.error); location.hash = "#/portal"; });

@@ -50,21 +50,37 @@ const MARKET_CATS = {
     fields: [
       { k: "age", label: "Age", type: "number", req: true },
       { k: "playing", label: "Playing age", type: "text", ph: "e.g. 25–32" },
-      { k: "height", label: "Height (cm)", type: "number", opt: true },
       { k: "look", label: "Look", type: "chips", options: LIST("Saudi|Gulf|Levantine|Egyptian|North African|South Asian|East Asian|Filipino|African|European|Mixed") },
       { k: "languages", label: "Languages", type: "chips", options: LIST("Arabic|English|French|Urdu|Hindi|Tagalog|Turkish") },
       { k: "dialects", label: "Arabic dialects", type: "chips", options: LIST("Najdi|Hejazi|Gulf|Egyptian|Levantine|Classical (Fusha)") },
       { k: "experience", label: "Experience", type: "select", options: LIST("New face|Featured extra|Commercial actor|Lead / series actor|Model") },
       { k: "skills", label: "Skills", type: "chips", options: LIST("Driving licence|Horse riding|Camel riding|Swimming|Football|Dancing|Martial arts|Singing|Instrument|Cooking|Voice-over") },
-      { k: "hair", label: "Hair", type: "text", ph: "e.g. Black, short", opt: true },
-      { k: "build", label: "Build", type: "select", options: LIST("Slim|Average|Athletic|Heavy-set"), opt: true },
+      { k: "body", label: "Physical profile", type: "figure" },
       { k: "headcount", label: "People in group", type: "number", opt: true, hint: "Extras / crowd groups only" },
       { k: "reel", label: "Showreel link", type: "url", opt: true, ph: "https://" },
       { k: "consent", label: "Talent has agreed to be listed on LOCATIONATI", type: "toggle", req: true },
       { k: "guardian", label: "Parent / guardian name", type: "text", minorOnly: true, req: true },
       { k: "guardianOk", label: "Guardian has signed the consent form", type: "toggle", minorOnly: true, req: true }
     ],
-    facts: (f) => [f.headcount ? `${f.headcount} people` : f.age ? `Age ${f.age}` : "", f.playing ? `Plays ${f.playing}` : "", f.height ? `${f.height} cm` : "", (f.look || []).slice(0, 2).join(" / ")]
+    facts: (f) => [f.headcount ? `${f.headcount} people` : f.age ? `Age ${f.age}` : "", f.playing ? `Plays ${f.playing}` : "", (f.body?.height || f.height) ? `${f.body?.height || f.height} cm` : "", f.body?.build || "", (f.look || []).slice(0, 2).join(" / ")]
+  },
+  crew: {
+    label: "Freelance crew", supplier: "Freelance crew", noun: "crew profile", nounPl: "crew", accent: "#9a5b13", person: true,
+    blurb: "Directors, DOPs, gaffers, sound, makeup and fixers who list themselves. Checked by LOCATIONATY before they go live.",
+    subtypes: LIST("Director|DOP / Cinematographer|Camera operator|Focus puller / AC|Gaffer|Grip|Sound recordist|Makeup artist|Hair stylist|Wardrobe stylist|Art director|Production assistant|Location manager|Fixer / translator|Driver"),
+    minors: [],
+    units: LIST("day|half day|hour|project"),
+    titleLabel: "Name shown to clients", titleHint: "First name and initial, e.g. Faisal M.",
+    fields: [
+      { k: "years", label: "Years in the industry", type: "number", req: true },
+      { k: "languages", label: "Languages", type: "chips", options: LIST("Arabic|English|French|Urdu|Hindi|Tagalog|Turkish") },
+      { k: "credits", label: "Recent credits", type: "textarea", ph: "e.g. STC Ramadan ad (2025), 2nd unit DOP" },
+      { k: "kit", label: "Own kit", type: "textarea", opt: true, ph: "e.g. Sony FX6 package, 3 primes, gimbal" },
+      { k: "travel", label: "Can travel outside Riyadh", type: "toggle" },
+      { k: "reel", label: "Showreel / portfolio link", type: "url", opt: true, ph: "https://" },
+      { k: "consent", label: "I agree to be listed on LOCATIONATY", type: "toggle", req: true }
+    ],
+    facts: (f) => [f.years ? `${f.years} yrs` : "", (f.languages || []).slice(0, 2).join(" / "), f.travel ? "Travels" : ""]
   },
   vehicles: {
     label: "Vehicles & caravans", supplier: "Vehicles & caravans", noun: "vehicle", nounPl: "vehicles", accent: "#2f5d8a",
@@ -90,9 +106,9 @@ const MARKET_CATS = {
 /* Default commission settings. Ops can change them in Ops → Marketplace. */
 const MARKET_DEFAULT_SETTINGS = {
   markupOn: true,
-  markup: { cameras: 10, production: 10, casting: 15, vehicles: 10 },
+  markup: { cameras: 10, production: 10, casting: 15, crew: 10, vehicles: 10 },
   round: 10,
-  review: { cameras: false, production: false, casting: true, vehicles: false }
+  review: { cameras: false, production: false, casting: true, crew: true, vehicles: false }
 };
 
 /* Demo supplier accounts. Passwords are demo values for the prototype only. */
@@ -100,7 +116,9 @@ const SEED_VENDORS = [
   { id: "V-101", cat: "cameras", company: "Najd Camera House", contact: "Turki Al-Harbi", username: "najdcamera", password: "demo1234", phone: "+966 50 000 1101", email: "rentals@najdcamera.example", website: "https://najdcamera.example", city: "Riyadh — Al Olaya", about: "Cinema camera and lighting rental since 2014. Prepped kits, 24/7 support on set.", verified: true, markup: null, created: "2026-09-02" },
   { id: "V-102", cat: "production", company: "Riyadh Unit Base Services", contact: "Majed Al-Otaibi", username: "unitbase", password: "demo1234", phone: "+966 50 000 1102", email: "ops@unitbase.example", website: "https://unitbase.example", city: "Riyadh — Al Sulay", about: "Catering, tents, generators and toilets for film units. One call, everything on site by call time.", verified: true, markup: null, created: "2026-09-18" },
   { id: "V-103", cat: "casting", company: "Wajeh Casting Agency", contact: "Hessa Al-Qahtani", username: "wajeh", password: "demo1234", phone: "+966 50 000 1103", email: "casting@wajeh.example", website: "https://wajehcasting.example", city: "Riyadh — Hittin", about: "Licensed casting agency: actors, models, children and crowd. Chaperones provided for all minors.", verified: true, markup: null, created: "2026-10-04" },
-  { id: "V-104", cat: "vehicles", company: "Desert Line Vehicles", contact: "Saad Al-Dosari", username: "desertline", password: "demo1234", phone: "+966 50 000 1104", email: "book@desertline.example", website: "https://desertline.example", city: "Riyadh — Exit 18", about: "Vanity caravans, crew transport and 4×4s for desert shoots. Experienced film drivers.", verified: true, markup: null, created: "2026-10-11" }
+  { id: "V-104", cat: "vehicles", company: "Desert Line Vehicles", contact: "Saad Al-Dosari", username: "desertline", password: "demo1234", phone: "+966 50 000 1104", email: "book@desertline.example", website: "https://desertline.example", city: "Riyadh — Exit 18", about: "Vanity caravans, crew transport and 4×4s for desert shoots. Experienced film drivers.", verified: true, markup: null, created: "2026-10-11" },
+  { id: "V-105", cat: "crew", individual: true, company: "Faisal Al-Mutairi", contact: "Faisal Al-Mutairi", username: "faisaldop", password: "demo1234", phone: "+966 50 000 1105", email: "faisal@crew.example", city: "Riyadh — Al Malqa", about: "Freelance DOP. Commercials and documentary, 9 years.", verified: true, markup: null, created: "2026-10-18" },
+  { id: "V-106", cat: "casting", individual: true, company: "Noura Al-Saud", contact: "Noura Al-Saud", username: "noura", password: "demo1234", phone: "+966 50 000 1106", email: "noura@talent.example", city: "Riyadh — Hittin", about: "Self-represented actor and presenter.", verified: true, markup: null, created: "2026-10-22" },
 ];
 
 const _i = (id, vendor, cat, title, subtype, price, unit, f, extra = {}) => ({ id, vendor, cat, title, subtype, price, unit, qty: extra.qty || 1, desc: extra.desc || "", photos: [], f, status: extra.status || "live", source: extra.source || "manual", created: extra.created || "2026-10-20", views: extra.views || 0 });
@@ -127,14 +145,14 @@ const SEED_ITEMS = [
   _i("ITM-2007", "V-102", "production", "Evaporative air coolers (×6)", "Air cooling", 700, "day", { capacity: "6 coolers, 18,000 m³/h each", includes: "Delivery, water refills", lead: "24 hours", areaServed: "Riyadh only" }, { views: 22 }),
 
   /* Casting — Wajeh Casting Agency */
-  _i("ITM-3001", "V-103", "casting", "Lama A.", "Women", 2500, "day", { age: 27, playing: "23–30", height: 165, look: ["Saudi", "Gulf"], languages: ["Arabic", "English"], dialects: ["Najdi", "Hejazi"], experience: "Commercial actor", skills: ["Driving licence", "Voice-over"], hair: "Dark brown, long", build: "Slim", consent: true }, { views: 160 }),
-  _i("ITM-3002", "V-103", "casting", "Fahad R.", "Men", 3000, "day", { age: 34, playing: "30–40", height: 180, look: ["Saudi"], languages: ["Arabic", "English"], dialects: ["Najdi", "Gulf"], experience: "Lead / series actor", skills: ["Horse riding", "Driving licence", "Martial arts"], hair: "Black, short, beard", build: "Athletic", consent: true }, { views: 201 }),
-  _i("ITM-3003", "V-103", "casting", "Yazeed T.", "Men", 1500, "day", { age: 22, playing: "18–25", height: 176, look: ["Saudi", "Gulf"], languages: ["Arabic", "English"], dialects: ["Najdi"], experience: "Featured extra", skills: ["Football", "Driving licence"], hair: "Black, curly", build: "Athletic", consent: true }, { views: 84 }),
-  _i("ITM-3004", "V-103", "casting", "Maria S.", "Women", 1800, "day", { age: 31, playing: "26–34", height: 160, look: ["Filipino", "East Asian"], languages: ["English", "Tagalog"], experience: "Model", skills: ["Dancing", "Singing"], hair: "Black, shoulder length", build: "Slim", consent: true }, { views: 58 }),
-  _i("ITM-3005", "V-103", "casting", "Daniel W.", "Men", 2000, "day", { age: 45, playing: "40–50", height: 185, look: ["European"], languages: ["English", "French"], experience: "Commercial actor", skills: ["Driving licence", "Voice-over"], hair: "Grey, short", build: "Average", consent: true }, { views: 49 }),
-  _i("ITM-3006", "V-103", "casting", "Saleh K.", "Seniors (60+)", 1800, "day", { age: 67, playing: "60–75", height: 172, look: ["Saudi"], languages: ["Arabic"], dialects: ["Najdi"], experience: "Commercial actor", skills: ["Camel riding"], hair: "White, beard", build: "Average", consent: true }, { views: 77 }),
-  _i("ITM-3007", "V-103", "casting", "Jana", "Girls (8–17)", 1200, "day", { age: 11, playing: "9–12", height: 142, look: ["Saudi", "Gulf"], languages: ["Arabic", "English"], dialects: ["Najdi"], experience: "Commercial actor", skills: ["Swimming", "Singing"], consent: true, guardian: "Mother — on file with agency", guardianOk: true }, { views: 65 }),
-  _i("ITM-3008", "V-103", "casting", "Rakan", "Boys (8–17)", 1200, "day", { age: 9, playing: "8–10", height: 133, look: ["Saudi"], languages: ["Arabic"], dialects: ["Najdi"], experience: "New face", skills: ["Football"], consent: true, guardian: "Father — on file with agency", guardianOk: true }, { views: 39 }),
+  _i("ITM-3001", "V-103", "casting", "Lama A.", "Women", 2500, "day", { body: { body: "Feminine", height: 165, build: "Slim", skin: "#c68f63", hairColor: "#1b1714", hairStyle: "Hijab", eyes: "#2b1a10", shoe: "38" }, age: 27, playing: "23–30", height: 165, look: ["Saudi", "Gulf"], languages: ["Arabic", "English"], dialects: ["Najdi", "Hejazi"], experience: "Commercial actor", skills: ["Driving licence", "Voice-over"], hair: "Dark brown, long", build: "Slim", consent: true }, { views: 160 }),
+  _i("ITM-3002", "V-103", "casting", "Fahad R.", "Men", 3000, "day", { body: { body: "Masculine", height: 180, build: "Athletic", skin: "#a8714a", hairColor: "#1b1714", hairStyle: "Ghutra", eyes: "#2b1a10", shoe: "44" }, age: 34, playing: "30–40", height: 180, look: ["Saudi"], languages: ["Arabic", "English"], dialects: ["Najdi", "Gulf"], experience: "Lead / series actor", skills: ["Horse riding", "Driving licence", "Martial arts"], hair: "Black, short, beard", build: "Athletic", consent: true }, { views: 201 }),
+  _i("ITM-3003", "V-103", "casting", "Yazeed T.", "Men", 1500, "day", { body: { body: "Masculine", height: 176, build: "Slim", skin: "#a8714a", hairColor: "#1b1714", hairStyle: "Short", eyes: "#5a3518", shoe: "42" }, age: 22, playing: "18–25", height: 176, look: ["Saudi", "Gulf"], languages: ["Arabic", "English"], dialects: ["Najdi"], experience: "Featured extra", skills: ["Football", "Driving licence"], hair: "Black, curly", build: "Athletic", consent: true }, { views: 84 }),
+  _i("ITM-3004", "V-103", "casting", "Maria S.", "Women", 1800, "day", { body: { body: "Feminine", height: 160, build: "Slim", skin: "#d9a882", hairColor: "#1b1714", hairStyle: "Long", eyes: "#2b1a10", shoe: "37" }, age: 31, playing: "26–34", height: 160, look: ["Filipino", "East Asian"], languages: ["English", "Tagalog"], experience: "Model", skills: ["Dancing", "Singing"], hair: "Black, shoulder length", build: "Slim", consent: true }, { views: 58 }),
+  _i("ITM-3005", "V-103", "casting", "Daniel W.", "Men", 2000, "day", { body: { body: "Masculine", height: 185, build: "Average", skin: "#e8c3a6", hairColor: "#9a9a98", hairStyle: "Short", eyes: "#3b6ea5", shoe: "45" }, age: 45, playing: "40–50", height: 185, look: ["European"], languages: ["English", "French"], experience: "Commercial actor", skills: ["Driving licence", "Voice-over"], hair: "Grey, short", build: "Average", consent: true }, { views: 49 }),
+  _i("ITM-3006", "V-103", "casting", "Saleh K.", "Seniors (60+)", 1800, "day", { body: { body: "Masculine", height: 172, build: "Heavy-set", skin: "#8a5636", hairColor: "#ecebe6", hairStyle: "Ghutra", eyes: "#2b1a10", shoe: "42" }, age: 67, playing: "60–75", height: 172, look: ["Saudi"], languages: ["Arabic"], dialects: ["Najdi"], experience: "Commercial actor", skills: ["Camel riding"], hair: "White, beard", build: "Average", consent: true }, { views: 77 }),
+  _i("ITM-3007", "V-103", "casting", "Jana", "Girls (8–17)", 1200, "day", { body: { body: "Feminine", height: 142, build: "Slim", skin: "#c68f63", hairColor: "#3b2618", hairStyle: "Bun", eyes: "#5a3518", shoe: "34" }, age: 11, playing: "9–12", height: 142, look: ["Saudi", "Gulf"], languages: ["Arabic", "English"], dialects: ["Najdi"], experience: "Commercial actor", skills: ["Swimming", "Singing"], consent: true, guardian: "Mother — on file with agency", guardianOk: true }, { views: 65 }),
+  _i("ITM-3008", "V-103", "casting", "Rakan", "Boys (8–17)", 1200, "day", { body: { body: "Masculine", height: 133, build: "Slim", skin: "#a8714a", hairColor: "#1b1714", hairStyle: "Curly", eyes: "#2b1a10", shoe: "32" }, age: 9, playing: "8–10", height: 133, look: ["Saudi"], languages: ["Arabic"], dialects: ["Najdi"], experience: "New face", skills: ["Football"], consent: true, guardian: "Father — on file with agency", guardianOk: true }, { views: 39 }),
   _i("ITM-3009", "V-103", "casting", "Toleen", "Kids (0–7)", 900, "half day", { age: 5, playing: "4–6", look: ["Saudi", "Levantine"], languages: ["Arabic"], experience: "New face", consent: true, guardian: "Mother — on file with agency", guardianOk: true }, { views: 42 }),
   _i("ITM-3010", "V-103", "casting", "Riyadh crowd pool — 40 people", "Extras / crowd group", 350, "person", { age: 18, playing: "18–60 mixed", look: ["Saudi", "Gulf", "South Asian", "Egyptian", "Mixed"], languages: ["Arabic", "English"], experience: "Featured extra", headcount: 40, consent: true }, { desc: "Mixed men and women, ages 18–60. Wardrobe brief followed; coordinator on set. Price is per person per day.", views: 110 }),
 
@@ -145,7 +163,10 @@ const SEED_ITEMS = [
   _i("ITM-4004", "V-104", "vehicles", "Toyota Hiace crew van (14 seats)", "Crew van / minibus", 650, "day", { make: "Toyota", model: "Hiace", year: 2023, colour: "White", seats: 14, driver: "With driver", fuel: true, km: "250 km / day" }, { views: 63 }),
   _i("ITM-4005", "V-104", "vehicles", "1986 Chevrolet Caprice — picture car", "Picture car (on camera)", 1500, "day", { make: "Chevrolet", model: "Caprice Classic", year: 1986, colour: "Two-tone brown", seats: 5, driver: "Either", onCamera: true, fuel: false, features: "Original interior, period-correct plates available\nGreat for 80s/90s Riyadh scenes" }, { views: 155 }),
   _i("ITM-4006", "V-104", "vehicles", "GMC Yukon Denali — black", "Picture car (on camera)", 1100, "day", { make: "GMC", model: "Yukon Denali", year: 2024, colour: "Black", seats: 7, driver: "With driver", onCamera: true, fuel: true }, { views: 70 }),
-  _i("ITM-4007", "V-104", "vehicles", "5-ton grip & lighting truck", "Grip & lighting truck", 1300, "day", { make: "Isuzu", model: "NPR 5-ton", year: 2021, seats: 3, driver: "With driver", fuel: true, features: "Tail lift, shelving, tie-downs\nGood for full lighting package" }, { views: 31 })
+  _i("ITM-4007", "V-104", "vehicles", "5-ton grip & lighting truck", "Grip & lighting truck", 1300, "day", { make: "Isuzu", model: "NPR 5-ton", year: 2021, seats: 3, driver: "With driver", fuel: true, features: "Tail lift, shelving, tie-downs\nGood for full lighting package" }, { views: 31 }),
+  /* Self-listed */
+  _i("ITM-6001", "V-105", "crew", "Faisal M.", "DOP / Cinematographer", 3500, "day", { years: 9, languages: ["Arabic", "English"], credits: "Almarai Ramadan ad (2025), DOP\nSaudi Tourism docu-series, 2nd unit\nMusic video, Mohammed Abdu tribute", kit: "Sony FX6 package, Sigma cine primes, DJI RS3 Pro", travel: true, reel: "https://vimeo.com/", consent: true }, { views: 64, desc: "Calm, fast DOP for commercials and documentary. Arabic and English on set." }),
+  _i("ITM-6002", "V-106", "casting", "Noura S.", "Women", 2000, "day", { age: 26, playing: "22–30", look: ["Saudi", "Gulf"], languages: ["Arabic", "English"], dialects: ["Najdi", "Gulf"], experience: "Commercial actor", skills: ["Driving licence", "Voice-over"], consent: true, body: { body: "Feminine", height: 168, build: "Average", skin: "#c68f63", hairColor: "#3b2618", hairStyle: "Long", eyes: "#5a3518", shoe: "39" } }, { views: 41, desc: "Presenter and actor. Comfortable with long dialogue and live-to-camera." })
 ];
 
 /* What the demo "website scan" finds for each kind of supplier.
@@ -244,6 +265,14 @@ const MARKET_FLOWS = {
     { who: "producer", t: "Shoot day", d: "Talent arrives with the agency coordinator. Children always with a guardian." },
     { who: "ops", t: "Pays out", d: "Agency is paid; usage period is recorded so renewals are tracked." }
   ],
+  crew: [
+    { who: "producer", t: "Finds crew", d: "Filters by role, experience, languages and day rate, and checks the reel." },
+    { who: "ops", t: "Checks the request", d: "Confirms dates, call time and budget with the producer." },
+    { who: "supplier", t: "Accepts the job", d: "One tap in the portal. The dates are blocked in your calendar." },
+    { who: "producer", t: "Confirms the booking", d: "Call sheet, location pin and contact go to the crew member." },
+    { who: "supplier", t: "Works the shoot", d: "Arrives on time, works the agreed hours. Overtime is logged on the day." },
+    { who: "ops", t: "Pays out", d: "Paid your day rate within 7 days of the shoot." }
+  ],
   vehicles: [
     { who: "producer", t: "Requests the vehicle", d: "Caravans, crew vans, 4×4s or picture cars — with dates, location and driver needs." },
     { who: "ops", t: "Checks the route", d: "Confirms access for large vehicles and any on-camera use." },
@@ -291,6 +320,12 @@ const MARKET_ONBOARD = {
       { title: "Crowd / extras group", subtype: "Extras / crowd group", unit: "person", f: { headcount: 20 } }
     ],
     tips: ["Clients see first name and initial only. Children: first name only.", "Headshot first, full-length second, plain background.", "Every profile is checked by our team before it goes live."]
+  },
+  crew: {
+    pitch: "List yourself once. Productions find you by role, experience and languages, and book you through LOCATIONATY.",
+    docs: [["National ID or Iqama", "Required"], ["CV or credits list", "Recommended"], ["Showreel or portfolio", "Recommended"]],
+    starters: [],
+    tips: ["Use a clear, friendly headshot.", "List your three best recent credits first.", "Profiles are checked by our team before they go live."]
   },
   vehicles: {
     pitch: "Caravans, crew vans and picture cars are booked with almost every shoot day.",

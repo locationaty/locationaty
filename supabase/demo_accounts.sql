@@ -8,6 +8,8 @@
 --   supplier  unitbase@demo.locationaty.com    → Riyadh Unit Base Services (V-102)
 --   supplier  wajeh@demo.locationaty.com       → Wajeh Casting Agency (V-103)
 --   supplier  desertline@demo.locationaty.com  → Desert Line Vehicles (V-104)
+--   crew      faisaldop@demo.locationaty.com   → Faisal Al-Mutairi, freelance DOP (V-105)
+--   talent    noura@demo.locationaty.com       → Noura Al-Saud, self-listed actor (V-106)
 -- The demo suppliers are linked to their logins as soon as an admin clicks
 -- "Load demo data" in Ops → Marketplace (or straight away if already loaded).
 
@@ -18,7 +20,9 @@ insert into public.demo_logins (vendor_id, email) values
   ('V-101', 'najdcamera@demo.locationaty.com'),
   ('V-102', 'unitbase@demo.locationaty.com'),
   ('V-103', 'wajeh@demo.locationaty.com'),
-  ('V-104', 'desertline@demo.locationaty.com')
+  ('V-104', 'desertline@demo.locationaty.com'),
+  ('V-105', 'faisaldop@demo.locationaty.com'),
+  ('V-106', 'noura@demo.locationaty.com')
 on conflict (vendor_id) do update set email = excluded.email;
 
 -- Link a demo supplier to its login when it is created.

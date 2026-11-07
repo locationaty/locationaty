@@ -11,7 +11,7 @@ create table if not exists public.admins (
 create table if not exists public.vendors (
   id text primary key,                        -- e.g. V-1712345678
   user_id uuid references auth.users (id) on delete set null, -- account owner (null = demo supplier)
-  cat text not null check (cat in ('cameras', 'production', 'casting', 'vehicles')),
+  cat text not null check (cat in ('cameras', 'production', 'casting', 'crew', 'vehicles')),
   company text not null,
   status text not null default 'Active' check (status in ('Active', 'Paused')),
   verified boolean not null default false,
@@ -50,7 +50,7 @@ create table if not exists public.settings (
   id integer primary key default 1 check (id = 1),
   data jsonb not null
 );
-insert into public.settings (id, data) values (1, '{"markupOn": true, "markup": {"cameras": 10, "production": 10, "casting": 15, "vehicles": 10}, "round": 10, "review": {"cameras": false, "production": false, "casting": true, "vehicles": false}, "showSupplierClientPrice": false}')
+insert into public.settings (id, data) values (1, '{"markupOn": true, "markup": {"cameras": 10, "production": 10, "casting": 15, "crew": 10, "vehicles": 10}, "round": 10, "review": {"cameras": false, "production": false, "casting": true, "crew": true, "vehicles": false}, "showSupplierClientPrice": false}')
 on conflict (id) do nothing;
 
 -- ---------- Helpers ----------
@@ -151,7 +151,8 @@ where i.status = 'live' and v.status = 'Active';
 drop view if exists public.public_vendors;
 create view public.public_vendors as
 select id, cat, company, status, verified, created_at,
-       jsonb_build_object('about', data ->> 'about', 'city', data ->> 'city', 'website', data ->> 'website') as data
+       jsonb_build_object('about', data ->> 'about', 'city', data ->> 'city', 'website', data ->> 'website',
+                          'individual', coalesce((data ->> 'individual')::boolean, false)) as data
 from public.vendors
 where status = 'Active';
 

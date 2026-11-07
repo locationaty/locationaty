@@ -105,11 +105,12 @@ const SUB_ICON = {
   "Women": "person", "Men": "person", "Seniors (60+)": "person", "Girls (8–17)": "child", "Boys (8–17)": "child", "Kids (0–7)": "child", "Extras / crowd group": "group",
   "Vanity caravan": "caravan", "Makeup / wardrobe caravan": "caravan", "Toilet trailer": "caravan", "Crew van / minibus": "van", "Picture car (on camera)": "car", "4×4 / desert vehicle": "jeep", "Grip & lighting truck": "truck", "Camera / tracking car": "car", "Bus": "bus", "Motorbike": "bike"
 };
-const CAT_ICON = { cameras: "camera", production: "tent", casting: "person", vehicles: "caravan" };
+const CAT_ICON = { cameras: "camera", production: "tent", casting: "person", crew: "camera", vehicles: "caravan" };
 function thumb(item, opts = {}) {
   const ph = item.photos && item.photos[0];
   if (ph) return `<img src="${esc(A.IMG(ph))}" alt="${esc(item.title)}" loading="lazy">`;
   const cat = MARKET_CATS[item.cat] || MARKET_CATS.cameras;
+  if (item.f?.body && window.MANNEQUIN) return `<div class="mk-fig"><img data-fig="${esc(JSON.stringify(item.f.body))}" alt="${esc(item.title)}: physical profile"></div>`;
   return `<div class="mk-ph" style="--acc:${cat.accent}">${ICONS[SUB_ICON[item.subtype] || CAT_ICON[item.cat] || "box"]}${opts.small ? "" : `<span>${esc(cat.person ? "Photo on request" : item.subtype || cat.label)}</span>`}</div>`;
 }
 
@@ -118,7 +119,7 @@ function mkCard(item, mode) {
   const cat = MARKET_CATS[item.cat]; const v = vendorOf(item.vendor);
   const facts = cat.facts(item.f || {}).filter(Boolean).slice(0, 3);
   const minor = isMinor(item.cat, item.subtype, item.f?.age);
-  const tag = item.cat === "casting" && minor ? `<span class="badge flat">Guardian consent</span>` : item.f?.onCamera ? `<span class="badge flat">On camera</span>` : item.f?.operator ? `<span class="badge flat">Operator available</span>` : "";
+  const tag = item.cat === "casting" && minor ? `<span class="badge flat">Guardian consent</span>` : v?.individual ? `<span class="badge flat">Self-listed</span>` : item.f?.onCamera ? `<span class="badge flat">On camera</span>` : item.f?.operator ? `<span class="badge flat">Operator available</span>` : "";
   const href = mode === "preview" ? "" : ` href="#/item/${item.id}"`;
   return `<a class="mk-card"${href}>
     <div class="mk-media ${cat.person ? "tall" : ""}">${thumb(item)}<div class="card-badges">${tag}</div></div>
@@ -141,12 +142,13 @@ function homeSection() {
 }
 
 /* ---------- Public: marketplace ---------- */
+const HEIGHTS = [["0-149", "Under 150 cm"], ["150-164", "150–164 cm"], ["165-179", "165–179 cm"], ["180-250", "180 cm +"]];
 const AGE_BANDS = [["", "Any age"], ["0-7", "0–7"], ["8-12", "8–12"], ["13-17", "13–17"], ["18-30", "18–30"], ["31-45", "31–45"], ["46-60", "46–60"], ["60-120", "60+"]];
 function market(m, q) {
   const catKey = m[1] && MARKET_CATS[m[1]] ? m[1] : "";
   const cat = catKey && MARKET_CATS[catKey];
   A.setTitle(cat ? cat.label : "Marketplace");
-  const s = { q: q.get("q") || "", sub: q.get("sub") || "", sort: q.get("sort") || "popular", age: q.get("age") || "", look: q.get("look") || "" };
+  const s = { q: q.get("q") || "", sub: q.get("sub") || "", sort: q.get("sort") || "popular", age: q.get("age") || "", look: q.get("look") || "", ht: q.get("ht") || "", build: q.get("build") || "" };
   const all = getItems().filter(isPublic);
   const tabs = `<nav class="mk-tabs" aria-label="Marketplace categories"><a href="#/market" class="${!catKey ? "on" : ""}">All</a>${CAT_KEYS.map((k) => `<a href="#/market/${k}" class="${catKey === k ? "on" : ""}">${MARKET_CATS[k].label} <span class="mono muted">${all.filter((i) => i.cat === k).length}</span></a>`).join("")}</nav>`;
   const head = `<div class="page-head"><span class="label">Production marketplace</span><h1 style="margin-top:6px">${cat ? esc(cat.label) : "Gear, services, talent and vehicles"}</h1><p>${cat ? esc(cat.blurb) : "Book everything around the location from suppliers LOCATIONATI works with. Prices are per day unless shown otherwise; our team confirms availability with the supplier."}</p>${tabs}</div>`;
@@ -163,6 +165,8 @@ function market(m, q) {
   if (s.q) { const w = s.q.toLowerCase().split(/\s+/).filter(Boolean); list = list.filter((i) => { const hay = [i.title, i.subtype, i.desc, vendorOf(i.vendor)?.company, ...Object.values(i.f || {}).flat()].join(" ").toLowerCase(); return w.every((x) => hay.includes(x)); }); }
   if (s.age) { const [lo, hi] = s.age.split("-").map(Number); list = list.filter((i) => +i.f?.age >= lo && +i.f?.age <= hi); }
   if (s.look) list = list.filter((i) => (i.f?.look || []).includes(s.look));
+  if (s.ht) { const [lo, hi] = s.ht.split("-").map(Number); list = list.filter((i) => { const h = +(i.f?.body?.height || i.f?.height); return h >= lo && h <= hi; }); }
+  if (s.build) list = list.filter((i) => i.f?.body?.build === s.build);
   if (s.sort === "low") list.sort((a, b) => (clientPrice(a) || 1e9) - (clientPrice(b) || 1e9));
   else if (s.sort === "high") list.sort((a, b) => (clientPrice(b) || 0) - (clientPrice(a) || 0));
   else if (s.sort === "new") list.sort((a, b) => String(b.created).localeCompare(String(a.created)));
@@ -175,6 +179,8 @@ function market(m, q) {
       <input name="q" value="${esc(s.q)}" placeholder="${cat.person ? "Search: Najdi dialect, horse riding, 25…" : catKey === "cameras" ? "Search: Alexa, anamorphic, drone…" : catKey === "vehicles" ? "Search: caravan, 4×4, 1980s…" : "Search: catering, tent, generator…"}" aria-label="Search ${esc(cat.label)}">
       ${cat.person ? `<select name="age" aria-label="Age">${AGE_BANDS.map(([v, l]) => `<option value="${v}" ${s.age === v ? "selected" : ""}>${l}</option>`).join("")}</select>
       <select name="look" aria-label="Look"><option value="">Any look</option>${lookOpts.map((o) => `<option ${s.look === o ? "selected" : ""}>${o}</option>`).join("")}</select>` : ""}
+      ${catKey === "casting" ? `<select name="ht" aria-label="Height"><option value="">Any height</option>${HEIGHTS.map(([v, l]) => `<option value="${v}" ${s.ht === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <select name="build" aria-label="Build"><option value="">Any build</option>${["Slim", "Average", "Athletic", "Heavy-set"].map((o) => `<option ${s.build === o ? "selected" : ""}>${o}</option>`).join("")}</select>` : ""}
       <select name="sort" aria-label="Sort"><option value="popular">Most viewed</option><option value="low" ${s.sort === "low" ? "selected" : ""}>Price: low to high</option><option value="high" ${s.sort === "high" ? "selected" : ""}>Price: high to low</option><option value="new" ${s.sort === "new" ? "selected" : ""}>Newest</option></select>
       <button class="btn btn-sm btn-ink" type="submit">Search</button>
     </form>
@@ -206,7 +212,7 @@ function itemPage(m) {
   const cat = MARKET_CATS[item.cat]; const v = vendorOf(item.vendor); const f = item.f || {};
   const minor = isMinor(item.cat, item.subtype, f.age);
   A.setTitle(item.title);
-  const specs = cat.fields.filter((x) => !["includes", "features", "consent", "guardian", "guardianOk", "reel"].includes(x.k)).map((x) => {
+  const specs = cat.fields.filter((x) => !["includes", "features", "consent", "guardian", "guardianOk", "reel", "body"].includes(x.k)).map((x) => {
     let val = f[x.k];
     if (x.type === "toggle") val = val ? "Yes" : "";
     else if (Array.isArray(val)) val = val.join(", ");
@@ -226,6 +232,7 @@ function itemPage(m) {
         <h1 style="font-family:var(--serif);font-size:38px;line-height:1.15;margin-top:24px">${esc(item.title)}</h1>
         <div class="detail-sub"><span class="tag">${esc(item.subtype)}</span><span>by <a href="#/supplier/${v.id}">${esc(v.company)}</a>${v.verified ? ` <span class="badge flat b-VERIFIED">Verified supplier</span>` : ""}</span><span class="mono">${item.id}</span></div>
         ${item.desc ? `<p style="font-size:17px;max-width:68ch">${esc(item.desc)}</p>` : ""}
+        ${f.body && window.TALENT ? TALENT.profileBlock(f.body) : ""}
         ${specs ? `<section class="block"><h2 class="label" style="margin-bottom:12px">Details</h2><dl class="mk-dl">${specs}</dl></section>` : ""}
         ${list.length ? `<section class="block"><h2 class="label" style="margin-bottom:12px">${f.includes ? "What's included" : "Features"}</h2><ul class="mk-list">${list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
         ${minor ? `<section class="block banner teal">Child talent: booked through ${esc(v.company)} with the guardian's signed consent. A guardian is on set at all times, and working hours follow the agency's child-welfare rules.</section>` : ""}
@@ -234,7 +241,7 @@ function itemPage(m) {
       <aside><div class="panel" id="reqPanel">
         <div style="font-size:24px;font-weight:500">${priceHTML(item)}</div>
         ${f.week ? `<div class="muted small">${A.fmtSAR(clientPriceFor(item, f.week))} / week</div>` : ""}
-        <p class="muted small" style="margin:8px 0 18px">${cat.person ? "Rate set by the agency. Usage rights for ads are quoted separately." : `${qtyMax > 1 ? `${qtyMax} available. ` : ""}LOCATIONATI confirms availability with the supplier, usually within 2 working hours.`}</p>
+        <p class="muted small" style="margin:8px 0 18px">${cat.person ? `Rate set by ${v.individual ? "them" : "the agency"}. Usage rights for ads are quoted separately.` : `${qtyMax > 1 ? `${qtyMax} available. ` : ""}LOCATIONATI confirms availability with the supplier, usually within 2 working hours.`}</p>
         <form class="form" id="reqForm" novalidate style="gap:14px">
           <div class="row2"><div class="field"><label for="rf">From</label><input type="date" id="rf" name="from" min="${A.TODAY}" required><span class="err">Pick a date.</span></div><div class="field"><label for="rt">To</label><input type="date" id="rt" name="to" min="${A.TODAY}"></div></div>
           ${qtyMax > 1 || item.unit === "person" ? `<div class="field"><label for="rq">${item.unit === "person" ? "People" : "Quantity"}</label><input type="number" id="rq" name="qty" min="1" ${qtyMax > 1 && item.unit !== "person" ? `max="${qtyMax}"` : ""} value="1"></div>` : ""}
@@ -354,12 +361,12 @@ function portal(m, q) {
   const mine = getItems().filter((i) => i.vendor === v.id);
   const newReqs = getReqs().filter((r) => r.vendor === v.id && r.status === "New").length;
   const pct = obPct(v);
-  const nav = [...(pct < 100 ? [["setup", "Setup guide", "flag", `${pct}%`]] : []), ["", "Overview", "home", null], ["items", cat.person ? "My talent" : `My ${cat.nounPl}`, "box", mine.length], ["new", cat.person ? "Add talent" : `Add ${cat.noun}`, "plus", null], ["import", "Import from website", "globe", null], ["requests", "Requests", "inbox", newReqs], ["team", "Team & roles", "users", (v.team || []).length || null], ["profile", "Profile", "user", null]];
+  const nav = v.individual ? [["", "Overview", "home", null], ["items", "My profile", "user", null], ...(mine.length ? [] : [["new", "Create profile", "plus", null]]), ["requests", "Requests", "inbox", newReqs], ["profile", "Account", "box", null]] : [...(pct < 100 ? [["setup", "Setup guide", "flag", `${pct}%`]] : []), ["", "Overview", "home", null], ["items", cat.person ? "My talent" : `My ${cat.nounPl}`, "box", mine.length], ["new", cat.person ? "Add talent" : `Add ${cat.noun}`, "plus", null], ["import", v.cat === "casting" ? "Upload cast" : "Import from website", "globe", null], ["requests", "Requests", "inbox", newReqs], ["team", "Team & roles", "users", (v.team || []).length || null], ["profile", "Profile", "user", null]];
   const active = sec === "item" ? (m[2] === "new" ? "new" : "items") : sec;
   const first = (v.contact || v.company).split(" ")[0];
   view(`<div class="pt" style="--acc:${cat.accent}">
     <aside class="pt-side" aria-label="Supplier portal">
-      <a class="pt-brand" href="#/portal"><span class="pt-logo has-mark"><img src="img/brand/mark.svg" alt=""></span><span>LOCATIONATY<small>Supplier studio</small></span></a>
+      <a class="pt-brand" href="#/portal"><span class="pt-logo has-mark"><img src="img/brand/mark.svg" alt=""></span><span>LOCATIONATY<small>${v.individual ? (v.cat === "crew" ? "Crew profile" : "Talent profile") : "Supplier studio"}</small></span></a>
       <div class="pt-co"><span class="pt-co-ic">${ICONS[CAT_ICON[v.cat]]}</span><span><b>${esc(v.company)}</b><small>${esc(cat.supplier)}</small></span></div>
       <nav class="pt-nav">${nav.map(([k, lb, ic, n]) => `<a href="#/portal${k === "new" ? "/item/new" : k ? "/" + k : ""}" class="${active === k ? "on" : ""}">${UI[ic]}<span>${lb}</span>${n ? `<em>${n}</em>` : ""}</a>`).join("")}</nav>
       <div class="pt-side-foot">
@@ -654,6 +661,7 @@ function fieldHTML(fd, val) {
   const wrap = (inner, cls = "") => `<div class="field ${cls}"${fd.minorOnly ? " data-minor" : ""}${fd.k === "headcount" ? " data-group" : ""}>${inner}${fd.hint ? `<span class="hint">${esc(fd.hint)}</span>` : ""}<span class="err">${fd.type === "toggle" ? "Required." : "Please fill this in."}</span></div>`;
   const lab = `<label for="${id}">${esc(fd.label)}${fd.opt ? ' <span class="opt">(optional)</span>' : ""}</label>`;
   const rq = fd.req ? " data-req" : "";
+  if (fd.type === "figure") return `<div class="field fig-field" data-group-hide><span class="flabel">${esc(fd.label)}</span><p class="hint" style="margin:0 0 10px">Set height, build and measurements. Producers see this 3D figure next to the photos, so every profile compares the same way.</p><div class="fig-editor" data-fig-editor></div><input type="hidden" name="${fd.k}" value="${esc(JSON.stringify(val || {}))}"></div>`;
   if (fd.type === "toggle") return wrap(`<label class="check"><input type="checkbox" name="${fd.k}" id="${id}" ${val ? "checked" : ""}${rq}> ${esc(fd.label)}</label>`);
   if (fd.type === "chips") return wrap(`<span class="flabel">${esc(fd.label)}</span><div class="seg seg-sm">${fd.options.map((o) => `<label><input type="checkbox" name="${fd.k}" value="${esc(o)}" ${(val || []).includes(o) ? "checked" : ""}> ${esc(o)}</label>`).join("")}</div>`);
   if (fd.type === "select") return wrap(`${lab}<select id="${id}" name="${fd.k}"${rq}><option value="">Choose…</option>${fd.options.map((o) => `<option ${val === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`);
@@ -663,7 +671,8 @@ function fieldHTML(fd, val) {
 function readFields(form, cat) {
   const fd = new FormData(form); const f = {};
   for (const x of cat.fields) {
-    if (x.type === "chips") f[x.k] = fd.getAll(x.k);
+    if (x.type === "figure") { try { f[x.k] = JSON.parse(fd.get(x.k) || "null"); } catch { f[x.k] = null; } }
+    else if (x.type === "chips") f[x.k] = fd.getAll(x.k);
     else if (x.type === "toggle") f[x.k] = !!form.elements[x.k]?.checked;
     else if (x.type === "number") { const s = fd.get(x.k); f[x.k] = s === "" || s == null ? "" : +s; }
     else f[x.k] = String(fd.get(x.k) || "").trim();
@@ -688,7 +697,7 @@ function pEditor(main, v, id) {
       <form class="form wiz-card" id="itemForm" novalidate>
         <fieldset><legend>${cat.person ? "Who is it" : "What is it"}</legend>
           <div class="field"><label for="f_title">${esc(cat.titleLabel || "Title")}</label><input id="f_title" name="title" value="${esc(it.title)}" required placeholder="${cat.person ? "e.g. Lama A." : v.cat === "cameras" ? "e.g. ARRI Alexa Mini LF package" : v.cat === "vehicles" ? "e.g. Star vanity caravan — 2 rooms" : "e.g. Catering truck — hot lunch for 80"}"><span class="hint">${esc(cat.titleHint || "What a producer would search for. Brand and model work best.")}</span><span class="err">Give it a name.</span></div>
-          <div class="field"><span class="flabel">${cat.person ? "Category" : "Type"}</span><div class="seg seg-sm" id="subSeg">${cat.subtypes.map((s) => `<label><input type="radio" name="subtype" value="${esc(s)}" ${it.subtype === s ? "checked" : ""}> ${esc(s)}</label>`).join("")}</div><span class="err">Choose one.</span></div>
+          <div class="field"><span class="flabel">${cat.person ? "Category" : "Type"}</span><div class="seg seg-sm" id="subSeg">${cat.subtypes.filter((s) => !(v.individual && (cat.minors || []).includes(s)) && !(v.individual && s === "Extras / crowd group")).map((s) => `<label><input type="radio" name="subtype" value="${esc(s)}" ${it.subtype === s ? "checked" : ""}> ${esc(s)}</label>`).join("")}</div><span class="err">Choose one.</span></div>
           <div class="field"><label for="f_desc">Description <span class="opt">(optional)</span></label><textarea id="f_desc" name="desc" style="min-height:80px" placeholder="${cat.person ? "Short bio: past work, strengths, what roles they suit." : "Condition, what it's good for, anything a producer should know."}">${esc(it.desc)}</textarea></div>
         </fieldset>
         <fieldset><legend>Details</legend><div class="mk-fields">${cat.fields.map((x) => fieldHTML(x, it.f[x.k])).join("")}</div></fieldset>
@@ -721,6 +730,7 @@ function pEditor(main, v, id) {
     const c = current(); const minor = isMinor(v.cat, c.subtype, c.f.age);
     A.$$("[data-minor]", form).forEach((el) => { el.hidden = !minor; });
     A.$$("[data-group]", form).forEach((el) => { el.hidden = c.subtype !== "Extras / crowd group"; });
+    A.$$("[data-group-hide]", form).forEach((el) => { el.hidden = c.subtype === "Extras / crowd group"; });
     A.$("#pvCard").innerHTML = mkCard({ ...c, id: c.id || "NEW", title: c.title || (cat.person ? "Name" : "Your item"), subtype: c.subtype || cat.subtypes[0] }, seeClient ? "preview" : "supplier");
     A.$("#pvCard a").removeAttribute("href");
   };
@@ -740,6 +750,8 @@ function pEditor(main, v, id) {
     renderPhotos(); syncConditional();
   });
   renderPhotos(); syncConditional();
+  const figEl = A.$("[data-fig-editor]", form);
+  if (figEl && window.TALENT) TALENT.figureEditor(figEl, it.f.body, (b) => { form.elements.body.value = JSON.stringify(b); syncConditional(); });
   form.addEventListener("input", () => { A.$$(".field.invalid", form).forEach((x) => x.classList.remove("invalid")); A.$("#formErr").hidden = true; syncConditional(); });
   form.addEventListener("change", syncConditional);
 
@@ -783,7 +795,23 @@ const guessSub = (catKey, title, given) => {
   const hit = (SUB_GUESS[catKey] || []).find(([re]) => re.test(title || ""));
   return hit ? hit[1] : subs[subs.length > 1 && catKey === "cameras" ? 1 : 0];
 };
-function parseImportFile(text, name) {
+const listCell = (x) => String(x || "").split(/[;|]/).map((t) => t.trim()).filter(Boolean);
+function profileFrom(r, catKey) {
+  const f = {};
+  if (catKey !== "casting") return f;
+  ["age", "playing", "experience", "reel"].forEach((k) => { if (r[k]) f[k] = k === "age" ? +r[k] : r[k]; });
+  ["look", "languages", "dialects", "skills"].forEach((k) => { if (r[k]) f[k] = listCell(r[k]); });
+  const b = {};
+  [["height", "height"], ["chest", "chest"], ["bust", "chest"], ["waist", "waist"], ["hips", "hips"]].forEach(([c, k]) => { if (+r[c]) b[k] = +r[c]; });
+  if (r.shoe) b.shoe = r.shoe;
+  if (r.build) b.build = r.build[0].toUpperCase() + r.build.slice(1).toLowerCase();
+  if (/^(f|female|woman|women|feminine)$/i.test(r.gender || r.body || "")) b.body = "Feminine";
+  if (/^(m|male|man|men|masculine)$/i.test(r.gender || r.body || "")) b.body = "Masculine";
+  if (Object.keys(b).length) f.body = b;
+  return f;
+}
+const CAST_TEMPLATE = "title,subtype,price,unit,gender,age,playing,height,chest,waist,hips,shoe,build,look,languages,dialects,skills,experience\nLama A.,Women,2500,day,female,27,23–30,165,86,68,94,38,Slim,Saudi;Gulf,Arabic;English,Najdi,Driving licence,Commercial actor\nFahad R.,Men,3000,day,male,34,30–40,180,102,86,100,44,Athletic,Saudi,Arabic;English,Najdi;Gulf,Horse riding,Lead / series actor\n";
+function parseImportFile(text, name, catKey) {
   let rows = [];
   if (/\.csv$/i.test(name)) {
     const lines = text.split(/\r?\n/).filter((l) => l.trim());
@@ -794,7 +822,7 @@ function parseImportFile(text, name) {
     const j = JSON.parse(text);
     rows = Array.isArray(j) ? j : j.items || j.products || [];
   }
-  return rows.map((r) => ({ title: r.title || r.name || "", price: Math.round(parseFloat(String(r.price ?? "").replace(/[^\d.]/g, ""))) || "", unit: r.unit || "day", subtype: r.subtype || r.category || "", url: r.url || r.link || "", image: r.image || r.image_url || "", desc: r.description || "" })).filter((r) => r.title);
+  return rows.map((r) => ({ title: r.title || r.name || "", price: Math.round(parseFloat(String(r.price ?? "").replace(/[^\d.]/g, ""))) || "", unit: r.unit || "day", subtype: r.subtype || r.category || "", url: r.url || r.link || "", image: r.image || r.image_url || "", desc: r.description || "", f: profileFrom(r, catKey) })).filter((r) => r.title);
 }
 
 function pImport(main, v) {
@@ -811,7 +839,7 @@ function pImport(main, v) {
       </section>
       <section class="box"><div class="box-h"><h2>Or upload a file</h2></div>
         <div style="padding:16px;font-size:13.5px">
-          <p class="muted">A spreadsheet saved as CSV with columns <span class="mono">title, price, unit, subtype, image</span>, or the JSON file from the LOCATIONATI site scanner.</p>
+          ${v.cat === "casting" ? `<p><b>Upload your whole cast.</b> One row per person: name, category, rate, age, height, measurements, look and languages. Each profile gets a 3D figure and goes to review.</p><p><a class="link" download="locationaty-cast-template.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(CAST_TEMPLATE)}">Download the cast template (CSV)</a></p>` : `<p class="muted">A spreadsheet saved as CSV with columns <span class="mono">title, price, unit, subtype, image</span>, or the JSON file from the LOCATIONATI site scanner.</p>`}
           <label class="btn btn-sm" style="cursor:pointer">Choose file<input type="file" id="impFile" accept=".json,.csv" hidden></label>
         </div>
       </section>
@@ -838,7 +866,7 @@ function pImport(main, v) {
   A.$("#impFile").addEventListener("change", (e) => {
     const file = e.target.files[0]; if (!file) return;
     const r = new FileReader();
-    r.onload = () => { try { const rows = parseImportFile(String(r.result), file.name); if (!rows.length) throw new Error("empty"); review(rows, file.name); } catch { A.toast("Couldn't read that file. Use CSV with a title column, or the scanner's JSON.", 4000); } };
+    r.onload = () => { try { const rows = parseImportFile(String(r.result), file.name, v.cat); if (!rows.length) throw new Error("empty"); review(rows, file.name); } catch { A.toast("Couldn't read that file. Use CSV with a title column, or the scanner's JSON.", 4000); } };
     r.readAsText(file);
   });
 
@@ -940,7 +968,7 @@ function obState(v) {
     listings: mine.length > 0, team: !!ob.team, payout: !!v.payout?.iban, live: mine.some((i) => i.status === "live")
   };
 }
-const obPct = (v) => { const s = obState(v); return Math.round((ONBOARD_STEPS.filter((x) => s[x.k]).length / ONBOARD_STEPS.length) * 100); };
+const obPct = (v) => { if (v.individual) return 100; const s = obState(v); return Math.round((ONBOARD_STEPS.filter((x) => s[x.k]).length / ONBOARD_STEPS.length) * 100); };
 
 /* Booking timeline. `role` highlights one role's steps. */
 function flowHTML(catKey, role) {
@@ -1238,5 +1266,5 @@ function init(api) {
     [/^\/portal(?:\/(\w+))?(?:\/([\w-]+))?$/, portal]
   );
 }
-return { init, homeSection, opsMarket, pendingCount };
+return { init, homeSection, opsMarket, pendingCount, api: { getVendors, saveVendors, getItems, saveItems, signIn, nextId, me } };
 })();

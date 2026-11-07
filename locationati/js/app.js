@@ -208,7 +208,7 @@ const routes = [
   [/^\/sent$/, (p, q) => sent(q)],
   [/^\/how$/, how],
   [/^\/ops(?:\/(\w+))?$/, ops],
-  [/^\/crew$/, crew]
+  [/^\/crew\/field$/, (m, q) => { if (!(window.TALENT && TALENT.fieldGate())) crew(m, q); }]
 ];
 
 function route() {
@@ -534,7 +534,7 @@ function detail(m, override) {
 
         <section class="block"><h2>${t("Rooms and measurements")}</h2><p class="note">Measured by the LOCATIONATI field team, ${fmtDate(l.verified)}. Laser measure, ±2 cm.</p>
           <table class="table"><thead><tr><th>Space</th><th class="num">L × W (m)</th><th class="num">Area</th><th class="num">Ceiling</th><th>Doors / access</th></tr></thead>
-          <tbody>${l.rooms.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${r.l > 999 ? (r.l / 1000) + " km" : r.l.toFixed(1)} × ${r.w.toFixed(1)}</td><td class="num">${r.l > 999 ? "—" : Math.round(area(r)).toLocaleString("en-US") + " m²"}</td><td class="num">${r.h ? r.h.toFixed(1) + " m" : "open"}</td><td>${esc(r.doors)}</td></tr>`).join("")}</tbody></table>
+          <tbody>${l.rooms.map((r, i) => `<tr data-room="${i}"><td>${esc(r.name)}</td><td class="num">${r.l > 999 ? (r.l / 1000) + " km" : r.l.toFixed(1)} × ${r.w.toFixed(1)}</td><td class="num">${r.l > 999 ? "—" : Math.round(area(r)).toLocaleString("en-US") + " m²"}</td><td class="num">${r.h ? r.h.toFixed(1) + " m" : "open"}</td><td>${esc(r.doors)}</td></tr>`).join("")}</tbody></table>
           ${roomPlan(l)}
         </section>
 
@@ -604,19 +604,94 @@ function detail(m, override) {
   lightbox(l);
 }
 
+/* Space visualiser: rooms in 3D (true length, width and ceiling height) or as a floor plan,
+   with a 1.75 m person and a 4.5 m car for scale. Hover or tap a room for what fits. */
 function roomPlan(l) {
-  const rooms = l.rooms.filter((r) => r.l < 100);
-  if (rooms.length < 2) return "";
-  const W = 680, gap = 18, maxH = 150;
-  const sumL = rooms.reduce((s, r) => s + r.l, 0);
-  const s = Math.min((W - gap * (rooms.length - 1)) / sumL, maxH / Math.max(...rooms.map((r) => r.w)));
-  let x = 0;
-  const rects = rooms.map((r) => {
-    const w = r.l * s, h = r.w * s;
-    const g = `<g><rect x="${x}" y="${maxH - h + 4}" width="${w}" height="${h}"/><text x="${x}" y="${maxH + 22}">${esc(r.name)}</text><text class="dim" x="${x}" y="${maxH + 37}">${r.l}×${r.w} m</text></g>`;
-    x += w + gap; return g;
+  const rooms = l.rooms.map((r, i) => ({ ...r, i })).filter((r) => r.l < 100);
+  if (!rooms.length) return "";
+  wireSpace();
+  const C = Math.cos(Math.PI / 6), S = .5, GAP = 2.2, f2 = (v) => v.toFixed(2);
+  const big = rooms.reduce((a, r) => (r.l * r.w > a.l * a.w ? r : a), rooms[0]);
+  const fs = Math.max(.42, Math.min(1.1, Math.max(...rooms.map((r) => r.l + r.w)) / 34));   // same label size in every tile
+  // One tile per room, all drawn at the same metres-to-pixels scale (sized in the browser).
+  const tiles = rooms.map((r, k) => {
+    const { l: L, w: W } = r, H = r.h || 0;
+    const iso = (x, y, z) => [(x - z) * C, (x + z) * S - y];
+    const P = (arr) => arr.map((q) => iso(...q).map(f2).join(",")).join(" ");
+    const ln = (p1, p2, cls) => { const [a1, b1] = iso(...p1), [a2, b2] = iso(...p2); return `<line class="${cls}" x1="${f2(a1)}" y1="${f2(b1)}" x2="${f2(a2)}" y2="${f2(b2)}"/>`; };
+    const tx = (p, txt, dx, dy) => { const [x, y] = iso(...p); return `<text class="sp-dim" x="${f2(x + dx)}" y="${f2(y + dy)}">${txt}</text>`; };
+    let grid = ""; for (let i = 1; i < L; i++) grid += ln([i, 0, 0], [i, 0, W], ""); for (let i = 1; i < W; i++) grid += ln([0, 0, i], [L, 0, i], "");
+    const walls = H ? `<polygon class="sp-wall-b" points="${P([[0, 0, 0], [L, 0, 0], [L, H, 0], [0, H, 0]])}"/><polygon class="sp-wall-l" points="${P([[0, 0, 0], [0, 0, W], [0, H, W], [0, H, 0]])}"/>` : "";
+    const ceil = H ? `<polyline class="sp-ceil" points="${P([[0, H, W], [L, H, W], [L, H, 0]])}"/>${ln([L, 0, W], [L, H, W], "sp-ceil")}${ln([0, 0, W], [0, H, W], "sp-ceil")}${ln([L, 0, 0], [L, H, 0], "sp-ceil")}${tx([L, H / 2, W], `${H} m`, fs * 1.6, 0)}` : "";
+    let person = "";
+    if (k === 0) { const px = Math.min(1.3, L / 2), pz = Math.max(.7, W - .9), [bx, by] = iso(px, 0, pz), [, ty] = iso(px, 1.75, pz), u = (by - ty) / 10;
+      person = `<g class="sp-person" transform="translate(${f2(bx)},${f2(ty)})"><circle cx="0" cy="${f2(u * .9)}" r="${f2(u * .85)}"/><path d="M${f2(-u * 1.5)} ${f2(u * 2.2)}h${f2(u * 3)}l${f2(u * .7)} ${f2(u * 3.4)}h${f2(-u * .9)}l${f2(-u * .4)} ${f2(-u * 2)}v${f2(u * 6.2)}h${f2(-u * 1.1)}v${f2(-u * 3.6)}h${f2(-u * .2)}v${f2(u * 3.6)}h${f2(-u * 1.1)}v${f2(-u * 6.2)}l${f2(-u * .4)} ${f2(u * 2)}h${f2(-u * .9)}z"/></g>`; }
+    const ext = [[0, 0, 0], [L, 0, 0], [0, 0, W], [L, 0, W], [0, H, 0], [L, H, 0], [0, H, W]].map((q) => iso(...q));
+    const xs = ext.map((q) => q[0]), ys = ext.map((q) => q[1]), pad = fs * 1.2;
+    const vx = Math.min(...xs) - pad, vy = Math.min(...ys) - pad, vw = Math.max(...xs) - vx + pad + (H ? fs * 3.2 : 0), vh = Math.max(...ys) - vy + pad + fs * 1.6;
+    return `<figure class="sp-cell" data-bw="${f2(vw)}"><svg viewBox="${f2(vx)} ${f2(vy)} ${f2(vw)} ${f2(vh)}" style="font-size:${fs}px" role="img" aria-label="${esc(r.name)} in 3D">
+      <g class="sp-room" data-room="${r.i}" tabindex="0" role="button" aria-label="${esc(r.name)}">${walls}<polygon class="sp-floor" points="${P([[0, 0, 0], [L, 0, 0], [L, 0, W], [0, 0, W]])}"/><g class="sp-grid">${grid}</g>${ceil}${person}
+      ${tx([L / 2, 0, W], `${L} m`, 0, fs * 1.5)}${tx([L, 0, W / 2], `${W} m`, fs * 1.4, fs * 1.0)}</g></svg>
+      <figcaption data-room="${r.i}"><b>${esc(r.name)}</b><span>${L}×${W} m · ${Math.round(area(r))} m²${H ? "" : " · open air"}</span></figcaption></figure>`;
   }).join("");
-  return `<div class="plan" style="margin-top:20px"><div class="label" style="margin-bottom:10px">Footprints to scale</div><svg viewBox="0 0 ${Math.max(x - gap, 1)} ${maxH + 44}" role="img" aria-label="Room footprints drawn to the same scale">${rects}</svg></div>`;
+  const isoSVG = `<div class="sp-iso">${tiles}</div>`;
+
+  // Floor plan: top-down on a 1 m grid, with a car for scale.
+  let px = 0; const plan = rooms.map((r) => { const o = px; px += r.l + GAP; return { ...r, ox: o }; });
+  const maxW = Math.max(...rooms.map((r) => r.w)), pw = Math.max(px - GAP, 6);
+  const pfs = Math.max(.45, Math.min(1.3, pw / 46)), fits = (r) => r.name.length * pfs * .56 < r.l * .92;
+  const below = plan.filter((r) => !fits(r)).length, carY = maxW + pfs * (below ? 4.2 : 1.6) + .6, ph = carY + 3.2;
+  let pgrid = ""; for (let x = 0; x <= Math.ceil(pw); x++) pgrid += `<line class="${x % 5 ? "" : "maj"}" x1="${x}" y1="-1" x2="${x}" y2="${ph}"/>`; for (let y = -1; y <= Math.ceil(ph); y++) pgrid += `<line class="${y % 5 ? "" : "maj"}" x1="-1" y1="${y}" x2="${pw + 1}" y2="${y}"/>`;
+  let alt = 0;
+  const planRooms = plan.map((r) => {
+    const cx = r.ox + r.l / 2, inside = fits(r), row = inside ? 0 : alt++ % 2;
+    const label = inside ? `<text class="sp-name" x="${cx}" y="${r.w / 2 - pfs * .15}">${esc(r.name)}</text><text class="sp-sub" x="${cx}" y="${r.w / 2 + pfs * 1.05}">${r.l}×${r.w} m · ${Math.round(area(r))} m²</text>`
+      : `<text class="sp-sub" x="${cx}" y="${r.w / 2 + pfs * .35}">${Math.round(area(r))} m²</text><line class="sp-lead" x1="${cx}" y1="${r.w}" x2="${cx}" y2="${maxW + pfs * (1 + row * 1.3)}"/><text class="sp-name" x="${cx}" y="${maxW + pfs * (1.9 + row * 1.3)}">${esc(r.name)}</text>`;
+    return `<g class="sp-room" data-room="${r.i}" tabindex="0" role="button" aria-label="${esc(r.name)}"><rect class="sp-floor" x="${r.ox}" y="0" width="${r.l}" height="${r.w}" rx=".15"/>${label}<text class="sp-dim" x="${cx}" y="${-pfs * .5}">${r.l} m</text></g>`;
+  }).join("");
+  const car = `<g class="sp-car" transform="translate(0,${carY})"><rect width="4.5" height="1.8" rx=".45"/><rect class="w" x="2.9" y=".22" width=".75" height="1.36" rx=".18"/><rect class="w" x=".55" y=".3" width=".55" height="1.2" rx=".15"/><text class="sp-dim" x="5.1" y="1.15" style="text-anchor:start">Car, 4.5 m</text></g>`;
+  const planSVG = `<svg class="sp-plan" viewBox="${-1.2} ${-pfs * 2.2} ${pw + 6} ${ph + pfs * 2.6}" role="img" aria-label="Floor plan drawn to scale" style="font-size:${pfs}px"><g class="sp-pgrid">${pgrid}</g>${planRooms}${car}</svg>`;
+
+  const info = rooms.map((r) => { const a = area(r); return { i: r.i, name: r.name, area: Math.round(a), crew: Math.max(2, Math.floor(a / 2.5)), h: r.h, doors: r.doors || "" }; });
+  return `<div class="sp" data-view="iso" data-rooms="${esc(JSON.stringify(info))}" data-active="${big.i}">
+    <div class="sp-head"><div><span class="label">Space to scale</span><p class="muted small" style="margin:4px 0 0">Every room at true size. Hover or tap a room to see what fits.</p></div>
+      <div class="sp-tabs" role="tablist"><button type="button" class="on" data-sp-view="iso" role="tab" aria-selected="true">3D view</button><button type="button" data-sp-view="plan" role="tab" aria-selected="false">Floor plan</button></div></div>
+    <div class="sp-stage">${isoSVG}${planSVG}</div>
+    <div class="sp-info" aria-live="polite"></div>
+  </div>`;
+}
+let spWired = false;
+function wireSpace() {
+  if (spWired) return; spWired = true;
+  const activate = (sp, i) => {
+    const info = JSON.parse(sp.dataset.rooms || "[]").find((r) => String(r.i) === String(i)); if (!info) return;
+    sp.dataset.active = i;
+    const page = sp.closest(".block") || document;
+    page.querySelectorAll("[data-room]").forEach((el) => el.classList.toggle("on", el.dataset.room === String(i)));
+    const clear = info.h ? `${info.h} m ceiling · ${Math.max(0, info.h - .8).toFixed(1)} m clear above a 2 m crew` : "Open air · no height limit for cranes or drones";
+    sp.querySelector(".sp-info").innerHTML = `<b>${esc(info.name)}</b><span><i>${info.area.toLocaleString("en-US")} m²</i>floor area</span><span><i>≈ ${info.crew}</i>crew with kit</span><span><i>${esc(clear.split(" · ")[0])}</i>${esc(clear.split(" · ")[1] || "")}</span>${info.doors ? `<span><i>${esc(info.doors)}</i>door / access</span>` : ""}`;
+  };
+  const pick = (e) => {
+    const el = e.target.closest?.("[data-room]"); if (!el) return;
+    const sp = el.closest(".sp") || el.closest(".block")?.querySelector(".sp"); if (sp) activate(sp, el.dataset.room);
+  };
+  document.addEventListener("pointerover", pick); document.addEventListener("focusin", pick); document.addEventListener("click", (e) => {
+    pick(e);
+    const b = e.target.closest?.("[data-sp-view]"); if (!b) return;
+    const sp = b.closest(".sp"); sp.dataset.view = b.dataset.spView;
+    sp.querySelectorAll("[data-sp-view]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+  });
+  // Same scale for every tile: rows of up to 3 rooms, the widest row fills the box.
+  const fit = (sp) => {
+    const box = sp.querySelector(".sp-iso"); if (!box) return;
+    const cells = [...box.querySelectorAll(".sp-cell")], W = box.clientWidth - 2, gap = 14, per = cells.length > 4 ? 3 : cells.length;
+    let k = Infinity;
+    for (let i = 0; i < cells.length; i += per) { const row = cells.slice(i, i + per), sum = row.reduce((a, c) => a + +c.dataset.bw, 0); k = Math.min(k, (W - gap * (row.length - 1)) / sum); }
+    k = Math.min(k, 26);                                    // don't blow tiny rooms up past ~26 px per metre
+    cells.forEach((c) => { c.style.width = `${Math.max(60, +c.dataset.bw * k)}px`; });
+  };
+  const ro = new ResizeObserver((es) => es.forEach((e) => fit(e.target.closest(".sp"))));
+  new MutationObserver(() => document.querySelectorAll(".sp:not([data-init])").forEach((sp) => { sp.dataset.init = "1"; fit(sp); ro.observe(sp.querySelector(".sp-stage")); activate(sp, sp.dataset.active); })).observe(document.body, { childList: true, subtree: true });
 }
 
 function lightbox(l) {
@@ -951,7 +1026,7 @@ function ops(m, q, listingId) {
       <a class="brand-logo" href="#/ops"><img src="img/brand/logo-white.svg" alt="LOCATIONATY" width="93" height="20"><small>OPS</small></a>
       ${nav.map(([k, lb, n]) => `<a href="#/ops/${k}" class="${tab === k ? "on" : ""}">${lb}${n ? `<span class="n">${n}</span>` : ""}</a>`).join("")}
       <div class="sep"></div>
-      <a href="#/crew">Crew app</a><a href="#/portal">Supplier portal</a><a href="#/">Public site</a>
+      <a href="#/crew/field">Scout app</a><a href="#/crew">Crew &amp; talent</a><a href="#/portal">Supplier portal</a><a href="#/">Public site</a>
       <div class="me">Signed in as Abdullah · Admin</div>
     </nav>
     <div class="ops-main" id="opsMain"></div>
@@ -1135,7 +1210,7 @@ function opsInventory(main, inv) {
           <td><span class="bar"><i class="${r.completeness < 80 ? "lo" : ""}" style="width:${r.completeness}%"></i></span><span class="mono">${r.completeness}%</span></td>
           <td>${r.verified ? fmtDate(r.verified) + (age > 180 ? ` <span class="tag red">expired</span>` : "") : `<span class="muted">—</span>`}</td>
           <td class="small" style="white-space:normal;min-width:180px">${r.missing.length ? r.missing.slice(0, 3).map(esc).join(", ") + (r.missing.length > 3 ? ` +${r.missing.length - 3} more` : "") : `<span class="muted">—</span>`}</td>
-          <td>${[r.status === "Published" || r.live ? `<a class="small" href="#/location/${r.id}">View live</a>` : "", r.draft ? `<a class="small" href="#/ops/listing/${r.id}">${r.status === "In review" ? "Review" : "Edit"}</a>` : "", r.status === "Needs evidence" ? `<a class="small" href="#/crew">Field task</a>` : ""].filter(Boolean).join(" · ")}</td></tr>`;
+          <td>${[r.status === "Published" || r.live ? `<a class="small" href="#/location/${r.id}">View live</a>` : "", r.draft ? `<a class="small" href="#/ops/listing/${r.id}">${r.status === "In review" ? "Review" : "Edit"}</a>` : "", r.status === "Needs evidence" ? `<a class="small" href="#/crew/field">Field task</a>` : ""].filter(Boolean).join(" · ")}</td></tr>`;
         }).join("")}
       </tbody></table></div>`;
   };
@@ -1695,6 +1770,7 @@ if (/staging|localhost|127\.0\.0\.1/.test(location.hostname)) {
   const bar = document.querySelector(".demo-bar");
   if (bar) bar.insertAdjacentHTML("afterbegin", `<span class="env-tag">${/staging/.test(location.hostname) ? "STAGING" : "LOCAL"}</span>`);
 }
+if (window.TALENT) TALENT.init({ $, $$, view, setTitle, toast, TODAY, routes, go: (h) => { if (location.hash === h) route(); else location.hash = h; } });
 if (window.ACCESS) ACCESS.init({ $, $$, view, setTitle, toast, store, routes });
 if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });
 /* Live backend: load from Supabase first. If it can't be reached, fall back to demo data. */
