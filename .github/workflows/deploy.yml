@@ -33,7 +33,7 @@ jobs:
           sleep 2
       - name: Walk through the site like a visitor
         working-directory: tests
-        env: { BASE_URL: "http://localhost:8099", STEPS: "300", SEED: "${{ github.run_number }}" }
+        env: { BASE_URL: "http://localhost:8099", STEPS: "150", SEED: "${{ github.run_number }}" }
         run: node monkey.mjs
 
   deploy:

@@ -230,7 +230,7 @@ function itemPage(m) {
         <div class="mk-hero ${cat.person ? "tall" : ""}">${thumb(item)}</div>
         ${photos.length > 1 ? `<div class="mk-strip">${photos.map((p, i) => `<button type="button" data-ph="${i}" aria-label="Photo ${i + 1}"><img src="${esc(A.IMG(p))}" alt=""></button>`).join("")}</div>` : ""}
         <h1 style="font-family:var(--serif);font-size:38px;line-height:1.15;margin-top:24px">${esc(item.title)}</h1>
-        <div class="detail-sub"><span class="tag">${esc(item.subtype)}</span><span>by <a href="#/supplier/${v.id}">${esc(v.company)}</a>${v.verified ? ` <span class="badge flat b-VERIFIED">Verified supplier</span>` : ""}</span><span class="mono">${item.id}</span></div>
+        <div class="detail-sub"><span class="tag">${esc(item.subtype)}</span><span>by <a href="#/supplier/${v.id}">${esc(v.company)}</a>${v.verified ? ` <span class="badge flat b-VERIFIED">${v.individual ? "Verified" : "Verified supplier"}</span>` : ""}</span><span class="mono">${item.id}</span></div>
         ${item.desc ? `<p style="font-size:17px;max-width:68ch">${esc(item.desc)}</p>` : ""}
         ${f.body && window.TALENT ? TALENT.profileBlock(f.body) : ""}
         ${specs ? `<section class="block"><h2 class="label" style="margin-bottom:12px">Details</h2><dl class="mk-dl">${specs}</dl></section>` : ""}

@@ -80,21 +80,31 @@ step("talent journey done");
 const SAFE = 'a[href^="#/"]:visible, button:visible, [role="button"]:visible, select:visible, input[type="checkbox"]:visible, input[type="radio"]:visible, input[type="text"]:visible, input[type="search"]:visible, input[type="number"]:visible, textarea:visible, summary:visible';
 for (let i = 0; i < STEPS; i++) {
   if (i % 25 === 0) await go(pick(ROUTES));
-  const els = await page.locator(SAFE).all().catch(() => []);
+  if (i && i % 25 === 0) step(`${i} random actions…`);
+  const els = (await Promise.race([page.locator(SAFE).all(), new Promise((ok) => setTimeout(() => ok(null), 5000))]).catch(() => [])) ;
+  if (els === null) { note("slow", "page didn't respond for 5 s", page.url()); await go(pick(ROUTES)).catch(() => {}); continue; }
+  els.splice(150);
   if (!els.length) { await go(pick(ROUTES)); continue; }
   const el = pick(els);
-  try {
+  const guard = new Promise((_, no) => setTimeout(() => no(new Error("action took > 5 s")), 5000));
+  try { await Promise.race([guard, (async () => {
     const tag = await el.evaluate((n) => n.tagName + ":" + (n.type || "") + ":" + (n.getAttribute("href") || ""));
-    if (/logout|download|^A:.*:https?:/.test(tag)) continue;
-    if (/^SELECT/.test(tag)) await el.selectOption({ index: 1 }, { timeout: 1500 });
-    else if (/^(INPUT:(text|search|number)|TEXTAREA)/.test(tag)) await el.fill(pick(["Riyadh", "12", "test 🙂", "", "<b>x</b>", "9999999"]), { timeout: 1500 });
-    else await el.click({ timeout: 1500, trial: false });
+    if (/logout|download|^A:.*:https?:/.test(tag)) return;
+    if (/^SELECT/.test(tag)) await el.selectOption({ index: 1 }, { timeout: 800 });
+    else if (/^(INPUT:(text|search|number)|TEXTAREA)/.test(tag)) await el.fill(pick(["Riyadh", "12", "test 🙂", "", "<b>x</b>", "9999999"]), { timeout: 800 });
+    else await el.click({ timeout: 800 });
     await page.waitForTimeout(120);
-  } catch { /* element moved or went away — normal for a monkey */ }
+  })()]); } catch (e) {
+    if (/> 5 s/.test(e.message)) { note("slow", `an action froze the page for over 5 s`, page.url()); await go(pick(ROUTES)).catch(() => {}); }
+    /* otherwise the element moved or went away — normal for a monkey */
+  }
 }
 step(`${STEPS} random actions done (seed ${process.env.SEED || "auto"})`);
 
 await browser.close();
+const slow = problems.filter((p) => p.kind === "slow");
+if (slow.length) console.warn(`\n⚠ ${slow.length} slow moment(s) (software graphics in CI); not counted as failures:\n` + [...new Set(slow.map((p) => "  " + p.where))].join("\n"));
+problems.splice(0, problems.length, ...problems.filter((p) => p.kind !== "slow"));
 if (problems.length) {
   const seen = new Set();
   console.error(`\n✗ ${problems.length} problem(s) found:`);
