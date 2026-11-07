@@ -478,9 +478,11 @@ function studioEnv(renderer) {
   pm.dispose(); envs.set(renderer, t);
   return t;
 }
+const LITE = !!navigator.webdriver;                                 // automated test browsers (software graphics): lighter rendering
 function setupRenderer(r) {
+  if (LITE) r.setPixelRatio(1);
   r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
-  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  r.shadowMap.enabled = !LITE; r.shadowMap.type = THREE.PCFSoftShadowMap;
 }
 function decor(H) {
   const T = THREE, g = new T.Group();
@@ -525,13 +527,14 @@ async function mount(el, body, opts = {}) {
   el.appendChild(r.domElement); r.domElement.className = "mq-canvas";
   const cam = new T.PerspectiveCamera(20, 1, .05, 50);
   // Camera state eases towards its target each frame (smooth transitions).
+  let dirty = true;                                                  // redraw needed
   const st = { rot: opts.angle ?? -.35, rotT: opts.angle ?? -.35, zoom: 1, zoomT: 1, focus: "full", fy: 0, fyT: 0, dist: 0, distT: 0, vel: 0 };
   const aim = () => {
     const H = p.height / 100, aspect = cam.aspect;
-    if (st.focus === "face") { st.fyT = H * .92; st.distT = .55 / Math.tan(10 * Math.PI / 180) / Math.min(1, aspect / .8); }
+    if (st.focus === "face") { st.fyT = H * .925; st.distT = .36 / Math.tan(10 * Math.PI / 180) / Math.min(1, aspect / .8); }
     else { st.fyT = H * .5; st.distT = Math.max(H * 1.12, .9) / 2 / Math.tan(10 * Math.PI / 180) / Math.min(1, aspect / .62); }
   };
-  const size = () => { const w = el.clientWidth || 300, h = el.clientHeight || 400; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); aim(); if (!st.dist) { st.dist = st.distT; st.fy = st.fyT; } };
+  const size = () => { const w = el.clientWidth || 300, h = el.clientHeight || 400; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); aim(); if (!st.dist) { st.dist = st.distT; st.fy = st.fyT; } dirty = true; };
   const ro = new ResizeObserver(size); ro.observe(el); size();
   // Drag / touch to turn, wheel / pinch to zoom.
   const ptrs = new Map(); let lastX = null, pinch = 0, idle = 0;
@@ -553,21 +556,25 @@ async function mount(el, body, opts = {}) {
     raf = requestAnimationFrame(tick);
     if (!el.isConnected) { api.destroy(); return; }
     if (!visible || document.hidden) return;
-    if (!ptrs.size) { st.vel *= .92; st.rotT += st.vel; if (spin && ++idle > 240 && !reduce) st.rotT += .003; }
+    if (!ptrs.size) { st.vel *= .92; st.rotT += st.vel; if (spin && ++idle > 240 && !reduce && !LITE) st.rotT += .003; }
+    const moving = Math.abs(st.rot - st.rotT) + Math.abs(st.zoom - st.zoomT) + Math.abs(st.fy - st.fyT) + Math.abs(st.dist - st.distT) > 1e-4;
+    if (!moving && !dirty) return;                                   // nothing changed: don't redraw (saves battery)
+    dirty = false;
     st.rot = ease(st.rot, st.rotT, .14); st.zoom = ease(st.zoom, st.zoomT, .14); st.fy = ease(st.fy, st.fyT, .12); st.dist = ease(st.dist, st.distT, .12);
     fig.rotation.y = st.rot;
     const d = st.dist * st.zoom; cam.position.set(0, st.fy + (st.focus === "face" ? .02 : .06 * p.height / 100), d); cam.lookAt(0, st.fy, 0);
     r.render(scene, cam);
   };
   raf = requestAnimationFrame(tick);
+  texturesReady().then(() => { dirty = true; });                      // redraw once skin / hair textures arrive
   const api = {
     update(b) {
       const next = normalize(b), v = ++ver; p = next;
-      return makeScene(next, r, { rings: rings ? true : opts.rings }).then((x) => { if (v !== ver || !alive) { disposeAll(x.scene); return; } disposeAll(scene); ({ scene, fig, rings } = x); aim(); });
+      return makeScene(next, r, { rings: rings ? true : opts.rings }).then((x) => { if (v !== ver || !alive) { disposeAll(x.scene); return; } disposeAll(scene); ({ scene, fig, rings } = x); aim(); dirty = true; texturesReady().then(() => { dirty = true; }); });
     },
     view(name) { const v = VIEWS[name]; if (!v) return; if (v.rot != null) st.rotT = st.rot + ((v.rot - st.rot) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI; st.focus = v.focus; if (name === "reset" || name === "full" || name === "face") st.zoomT = 1; spin = name === "reset"; idle = 0; aim(); },
     zoom(f) { st.zoomT = clamp(st.zoomT * f, .35, 1.6); },
-    rings(on) { if (on && !rings) { rings = ringsGroup(fig, p); fig.add(rings); } else if (!on && rings) { fig.remove(rings); disposeAll(rings); rings = null; } return !!rings; },
+    rings(on) { if (on && !rings) { rings = ringsGroup(fig, p); fig.add(rings); } else if (!on && rings) { fig.remove(rings); disposeAll(rings); rings = null; } dirty = true; return !!rings; },
     async exportGLB() {
       if (!THREE.GLTFExporter) await script(EXPORTER_URL);
       const out = fig.clone(); if (rings) out.remove(out.children.find((c) => c.type === "Group"));
@@ -612,7 +619,7 @@ async function snapshot(body, w = 300, h = 400) {
   const { scene, fig, deco } = await makeScene(p, shared);
   deco.children.slice(2).forEach((c) => (c.visible = false));          // no height marker on cards
   await texturesReady();
-  shared.setPixelRatio(Math.min(2, devicePixelRatio || 1)); shared.setSize(w, h, false);
+  shared.setPixelRatio(LITE ? 1 : Math.min(2, devicePixelRatio || 1)); shared.setSize(w, h, false);
   fig.rotation.y = -.3;
   const cam = new THREE.PerspectiveCamera(20, w / h, .1, 50); cam.position.set(0, 1.0, 6.4); cam.lookAt(0, .97, 0);   // one frame for all cards: heights compare
   shared.render(scene, cam);

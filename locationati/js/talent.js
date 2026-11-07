@@ -184,7 +184,13 @@ function showcase(el) {
   let i = 0;
   Q().mount(el, SHOWCASE[0], { angle: -.6 }).then((v) => {
     el.classList.add("on");
-    showTimer = setInterval(() => { if (!el.isConnected) { clearInterval(showTimer); return; } i = (i + 1) % SHOWCASE.length; v.update(SHOWCASE[i]); }, 3200);
+    if (navigator.webdriver) return;                                  // automated test browsers: keep one figure
+    let seen = true; const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }); io.observe(el);
+    showTimer = setInterval(() => {
+      if (!el.isConnected) { clearInterval(showTimer); io.disconnect(); return; }
+      if (!seen || document.hidden) return;                          // only change while someone can see it
+      i = (i + 1) % SHOWCASE.length; v.update(SHOWCASE[i]);
+    }, 6000);
   }, () => el.classList.add("fig-fail"));
 }
 
