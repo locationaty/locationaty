@@ -30,7 +30,7 @@ const LOCATIONS = [
     },
     badges: [
       { code: "VERIFIED", evidence: "Field visit and measurements, 14 Oct 2026" },
-      { code: "NEVER_FILMED", evidence: "No known commercial booking through LOCATIONATI; owner-declared" },
+      { code: "NEVER_FILMED", evidence: "No known commercial booking through LOCATIONATY; owner-declared" },
       { code: "360", evidence: "360 capture, 14 Oct 2026" }
     ],
     verified: "2026-10-14", map: { x: 420, y: 150 }, filmedCount: 0, cancellation: "Free cancellation up to 72 h before the shoot day; 50% after."
@@ -78,7 +78,7 @@ const LOCATIONS = [
       onRequest: ["Fake blood / SFX", "Signage changes"],
       notAllowed: ["Real medical gas", "Open flame"]
     },
-    badges: [{ code: "VERIFIED", evidence: "Field visit and measurements, 21 Sep 2026" }, { code: "360", evidence: "360 capture, 21 Sep 2026" }, { code: "RECENTLY_USED", evidence: "Booked through LOCATIONATI, Oct 2026" }],
+    badges: [{ code: "VERIFIED", evidence: "Field visit and measurements, 21 Sep 2026" }, { code: "360", evidence: "360 capture, 21 Sep 2026" }, { code: "RECENTLY_USED", evidence: "Booked through LOCATIONATY, Oct 2026" }],
     verified: "2026-09-21", map: { x: 520, y: 330 }, filmedCount: 4, cancellation: "Free cancellation up to 5 days before."
   },
   {
@@ -169,7 +169,7 @@ const LOCATIONS = [
       onRequest: ["Night shoots until 23:00", "Haze (low density)"],
       notAllowed: ["Fixing anything to walls", "Vehicles in courtyard", "Food indoors"]
     },
-    badges: [{ code: "VERIFIED", evidence: "Field visit, 30 Sep 2026" }, { code: "NEVER_FILMED", evidence: "No known commercial booking through LOCATIONATI; owner-declared" }],
+    badges: [{ code: "VERIFIED", evidence: "Field visit, 30 Sep 2026" }, { code: "NEVER_FILMED", evidence: "No known commercial booking through LOCATIONATY; owner-declared" }],
     verified: "2026-09-30", map: { x: 640, y: 330 }, filmedCount: 0, cancellation: "Free cancellation up to 7 days before."
   },
   {
@@ -283,7 +283,7 @@ const BADGES = {
 
 const COLLECTIONS = [
   { slug: "night-shoots", title: "Riyadh night shoots", note: "Places that allow work after dark.", ids: ["LOC-0178", "LOC-0171", "LOC-0163", "LOC-0209", "LOC-0214"] },
-  { slug: "untouched", title: "Never filmed", note: "No known commercial booking through LOCATIONATI.", ids: ["LOC-0142", "LOC-0190", "LOC-0203"] },
+  { slug: "untouched", title: "Never filmed", note: "No known commercial booking through LOCATIONATY.", ids: ["LOC-0142", "LOC-0190", "LOC-0203"] },
   { slug: "kitchens", title: "Commercial-ready kitchens & homes", note: "Food, appliance and family spots.", ids: ["LOC-0185", "LOC-0142", "LOC-0203"] },
   { slug: "period", title: "Period & heritage", note: "Pre-2000 interiors and traditional architecture.", ids: ["LOC-0190", "LOC-0142", "LOC-0157", "LOC-0209"] }
 ];

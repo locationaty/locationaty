@@ -1,0 +1,193 @@
+Account created	تم إنشاء الحساب
+Add severity and a description	أضف درجة الخطورة ووصفاً
+Can't publish	لا يمكن النشر
+this listing still has missing items	ما زالت هناك عناصر ناقصة في هذا الإعلان
+Copied	تم النسخ
+Copy this link:	انسخ هذا الرابط:
+Couldn't reach the database	تعذّر الوصول إلى قاعدة البيانات
+showing demo data	يتم عرض بيانات تجريبية
+Couldn't read one of the photos	تعذّرت قراءة إحدى الصور
+Couldn't read that file. Use CSV with a title column, or the scanner's JSON.	تعذّرت قراءة الملف. استخدم CSV بعمود للعنوان، أو ملف JSON من أداة الفحص.
+Couldn't sign in	تعذّر تسجيل الدخول
+Deleted	تم الحذف
+Enter an email and a password of 6+ characters	أدخل بريداً إلكترونياً وكلمة مرور من 6 أحرف أو أكثر
+Leads copied as CSV	تم نسخ العملاء المحتملين بصيغة CSV
+paste into Excel or Google Sheets	الصقها في Excel أو Google Sheets
+Marketplace demo reset	تمت إعادة ضبط السوق التجريبي
+No measurements in the field capture yet	لا توجد قياسات في التوثيق الميداني بعد
+fill some in the Crew app first	أدخل بعضها في تطبيق الطاقم أولاً
+Please accept the supplier terms	يرجى قبول شروط الموردين
+Please confirm you're #+ and agree to be listed	يرجى تأكيد أن عمرك # وأنك توافق على عرض ملفك
+Please confirm you're authorised to offer the property	يرجى تأكيد أنك مفوَّض بعرض العقار
+Profile created. Add your details	تم إنشاء الملف. أضف بياناتك
+Profile saved	تم حفظ الملف
+Published	تم النشر
+now live on the site	أصبح منشوراً على الموقع
+Quote approved and marked sent	تمت الموافقة على عرض السعر وتعليمه كمُرسل
+Quote marked sent	تم تعليم عرض السعر كمُرسل
+Removed from team	أُزيل من الفريق
+Request sent to the LOCATIONATY team	أُرسل الطلب إلى فريق LOCATIONATY
+Restored the live version	تمت استعادة النسخة المنشورة
+Saved. Required documents are still missing	تم الحفظ. ما زالت المستندات المطلوبة ناقصة
+you can add them later.	يمكنك إضافتها لاحقاً.
+Sent to admin for approval	أُرسل إلى المشرف للموافقة
+Service fee saved	تم حفظ رسوم الخدمة
+Signed in	تم تسجيل الدخول
+Signed out	تم تسجيل الخروج
+Submitted	تم الإرسال
+it's in the admin's approval queue	إنه في قائمة موافقات المشرف
+Supplier verified	تم توثيق المورد
+Taken out of review	سُحب من المراجعة
+submit again when ready	أرسله مجدداً عندما يكون جاهزاً
+This browser blocked copying. Try again from a desktop browser.	منع هذا المتصفح النسخ. حاول مجدداً من متصفح على الحاسوب.
+This browser's demo storage is full	مساحة التخزين التجريبية في هذا المتصفح ممتلئة
+remove a photo	احذف صورة
+remove some photos	احذف بعض الصور
+Uploaded	تم الرفع
+our team will check it	سيراجعه فريقنا
+Draft saved	تم حفظ المسودة
+Live on the marketplace	منشور في السوق
+Sent to LOCATIONATY for review	أُرسل إلى LOCATIONATY للمراجعة
+Accepted	مقبول
+LOCATIONATY will confirm with the client	ستؤكد LOCATIONATY مع العميل
+Declined	مرفوض
+we'll offer the client an alternative	سنعرض على العميل بديلاً
+Saved to shortlist	تم الحفظ في القائمة
+Removed from shortlist	أُزيل من القائمة
+Link copied	تم نسخ الرابط
+Open photo	افتح الصورة
+physical profile	الملف الجسدي
+Prototype	نموذج أولي
+all listings, companies and prices are fictional demo content.	جميع المواقع والشركات والأسعار بيانات تجريبية.
+Try:	جرّب:
+Search by what your scene needs	ابحث بما يحتاجه مشهدك
+crew size, budget, rules, room sizes. Then request a scout or a quote, and our team handles the owner.	حجم الطاقم، الميزانية، الشروط، مقاسات الغرف. ثم اطلب معاينة أو عرض سعر، وفريقنا يتولى التنسيق مع المالك.
+What's allowed, what needs approval, and what isn't	المسموح، وما يحتاج موافقة، وغير المسموح
+before you scout.	قبل المعاينة.
+LOCATIONATY	LOCATIONATY
+Filming locations in Riyadh	مواقع تصوير في الرياض
+Verified	موثّق
+Verified supplier	مورد موثّق
+Self-listed	يعرض نفسه
+Crew	الطاقم
+Supplier sign in	دخول الموردين
+Create crew profile	أنشئ ملف طاقم
+Create talent profile	أنشئ ملف موهبة
+Edit	تعديل
+Send a request	أرسل طلباً
+Request a scout	اطلب معاينة
+Request a quote	اطلب عرض سعر
+Collection	مجموعة
+Never filmed	لم يُصوَّر فيه
+Night shoots	تصوير ليلي
+Scout ready	جاهز للمعاينة
+360	360
+Short	قصير
+Bob	قصير مستقيم
+Long	طويل
+Ponytail	ذيل حصان
+Curly	مجعد
+Bun	كعكة
+Black	أسود
+Brown	بني
+Dark brown	بني داكن
+Light brown	بني فاتح
+Blonde	أشقر
+Grey	رمادي
+Red	أحمر
+Hazel	عسلي
+Green	أخضر
+Blue	أزرق
+Light	فاتحة
+Fair	بيضاء
+Wheat	حنطية
+Tan	سمراء
+Deep	داكنة
+Ebony	داكنة جداً
+Porcelain	فاتحة جداً
+Ghutra	غترة
+Hijab	حجاب
+None	لا يوجد
+Male	ذكر
+Female	أنثى
+Men	رجال
+Women	نساء
+Actor	ممثل
+Actress	ممثلة
+Model	عارض
+Presenter	مقدم برامج
+Extra	كومبارس
+Voice-over	تعليق صوتي
+Kids	أطفال
+Talent	موهبة
+Height	الطول
+Weight	الوزن
+Build	البنية
+Age	العمر
+Rate	السعر
+Look	المظهر
+Day rate	السعر اليومي
+per day	لليوم
+Next	التالي
+Back	رجوع
+Done	تم
+Cancel	إلغاء
+Close	إغلاق
+Continue	متابعة
+Loading…	جارٍ التحميل…
+Search	بحث
+Saved	محفوظ
+Save	حفظ
+Remove	إزالة
+Required	مطلوب
+Optional	اختياري
+Yes	نعم
+No	لا
+Today	اليوم
+Tomorrow	غداً
+New	جديد
+Sun	الأحد
+Mon	الاثنين
+Tue	الثلاثاء
+Wed	الأربعاء
+Thu	الخميس
+Fri	الجمعة
+Sat	السبت
+Villa	فيلا
+Café	مقهى
+Event hall	قاعة مناسبات
+Grocery	بقالة
+Heritage-style house	بيت بطابع تراثي
+Hospital / clinic	مستشفى / عيادة
+Hotel	فندق
+Office	مكتب
+Outdoor	خارجي
+Rooftop	سطح
+Salon / barber	صالون / حلاق
+School	مدرسة
+Warehouse	مستودع
+Workshop	ورشة
+Central	الوسط
+East	الشرق
+North	الشمال
+North-east	الشمال الشرقي
+South	الجنوب
+West	الغرب
+View	العرض
+Views	المشاهدات
+Verify	توثيق
+Item	المنتج
+Name	الاسم
+# y	# سنة
+e.g. 25–32	مثال: #–#
+# m	# م
+# m²	# م²
+#×# m	#×# م
+# × # m	# × # م
+L × W (m)	الطول × العرض (م)
+Vehicles on site	مركبات في الموقع
+# vehicles on site	# مركبات في الموقع
+Views · # days	المشاهدات · # يوماً
+Remove from shortlist	أزل من القائمة
+Al Narjis Villa	فيلا النرجس
+Al Narjis Villa (pool)	فيلا النرجس (مسبح)

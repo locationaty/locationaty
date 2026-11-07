@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LOCATIONATI venue finder.
+LOCATIONATY venue finder.
 
 Searches Google Places API (New) for candidate filming locations in Riyadh
 and writes them to a CSV that opens cleanly in Excel (Arabic included).
@@ -51,7 +51,7 @@ DEFAULT_QUERIES = [
     "mosque", "park", "event hall", "wedding hall", "studio",
 ]
 
-# Google place type -> LOCATIONATI category (first match wins).
+# Google place type -> LOCATIONATY category (first match wins).
 CATEGORY_MAP = [
     ("cafe", "Café"), ("coffee_shop", "Café"), ("restaurant", "Restaurant"),
     ("grocery_store", "Grocery"), ("supermarket", "Grocery"), ("convenience_store", "Grocery"),

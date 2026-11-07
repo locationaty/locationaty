@@ -1,4 +1,4 @@
--- LOCATIONATI marketplace backend (Supabase / Postgres)
+-- LOCATIONATY marketplace backend (Supabase / Postgres)
 -- Run once: Supabase dashboard → SQL Editor → New query → paste this whole file → Run.
 -- Safe to run again: it drops and recreates the views, functions and policies.
 

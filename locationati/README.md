@@ -1,4 +1,4 @@
-# LOCATIONATI — MVP design prototype
+# LOCATIONATY — MVP design prototype
 
 A clickable prototype of the Phase 1 MVP from the Product Vision brief and the Website Blueprint.
 Plain HTML, CSS and JavaScript. No frameworks, no build step. The only external resources are Google Fonts (IBM Plex Sans / Plex Sans Arabic / Plex Mono, Source Serif 4) and Unsplash photos.
@@ -37,7 +37,7 @@ Published on claude.ai: https://claude.ai/artifact/92RaJfP3w4MjgEzB2VECwo (priva
 | | `#/preview/LOC-0231` | Full public-page preview of any draft |
 | Crew | `#/crew` | Field capture: rooms, camera input, measurements, offline queue, checklist, issue report |
 
-| Suppliers | `#/suppliers` | Public "for suppliers" page: booking workflow per category with role switch (Producer / Supplier / LOCATIONATI), documents to prepare, team roles table |
+| Suppliers | `#/suppliers` | Public "for suppliers" page: booking workflow per category with role switch (Producer / Supplier / LOCATIONATY), documents to prepare, team roles table |
 | | `#/market`, `#/market/cameras` … | Public marketplace: cameras & gear, production services, casting & talent, vehicles & caravans. Search, filters, item pages with booking request |
 | | `#/portal` | Supplier studio: sign in (4 demo accounts, password `demo1234`), sign up, setup guide, overview with charts, listings (grid/list, on/off switches), add/edit with category-specific forms and photo upload, import from website or file, requests, team & roles, profile |
 | | `#/ops/market` | Ops: review queue, suppliers (fee override, pause, verify, open portal as), service fee % per category with rounding, website imports, demo reset |

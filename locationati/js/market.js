@@ -1,4 +1,4 @@
-/* LOCATIONATI marketplace: supplier portal (#/portal), public marketplace
+/* LOCATIONATY marketplace: supplier portal (#/portal), public marketplace
    (#/market, #/item/…, #/supplier/…) and the Ops → Marketplace tab.
    Loaded before app.js; app.js calls MARKET.init() with its helpers. */
 
@@ -46,7 +46,7 @@ let idSeq = 0;
 const nextId = (prefix, list, start) => isLive() ? `${prefix}-${Date.now()}${String(idSeq++ % 100).padStart(2, "0")}` : `${prefix}-${Math.max(start, ...list.map((x) => +String(x.id).split("-")[1] || 0)) + 1}`;
 const mkRef = () => { const d = new Date(); return `MKT-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}-${Math.floor(1000 + Math.random() * 9000)}`; };
 
-/* ---------- Pricing: supplier rate + LOCATIONATI service fee ---------- */
+/* ---------- Pricing: supplier rate + LOCATIONATY service fee ---------- */
 function feePct(item) {
   const s = getSettings(); if (!s.markupOn) return 0;
   const v = vendorOf(item.vendor);
@@ -151,7 +151,7 @@ function market(m, q) {
   const s = { q: q.get("q") || "", sub: q.get("sub") || "", sort: q.get("sort") || "popular", age: q.get("age") || "", look: q.get("look") || "", ht: q.get("ht") || "", build: q.get("build") || "" };
   const all = getItems().filter(isPublic);
   const tabs = `<nav class="mk-tabs" aria-label="Marketplace categories"><a href="#/market" class="${!catKey ? "on" : ""}">All</a>${CAT_KEYS.map((k) => `<a href="#/market/${k}" class="${catKey === k ? "on" : ""}">${MARKET_CATS[k].label} <span class="mono muted">${all.filter((i) => i.cat === k).length}</span></a>`).join("")}</nav>`;
-  const head = `<div class="page-head"><span class="label">Production marketplace</span><h1 style="margin-top:6px">${cat ? esc(cat.label) : "Gear, services, talent and vehicles"}</h1><p>${cat ? esc(cat.blurb) : "Book everything around the location from suppliers LOCATIONATI works with. Prices are per day unless shown otherwise; our team confirms availability with the supplier."}</p>${tabs}</div>`;
+  const head = `<div class="page-head"><span class="label">Production marketplace</span><h1 style="margin-top:6px">${cat ? esc(cat.label) : "Gear, services, talent and vehicles"}</h1><p>${cat ? esc(cat.blurb) : "Book everything around the location from suppliers LOCATIONATY works with. Prices are per day unless shown otherwise; our team confirms availability with the supplier."}</p>${tabs}</div>`;
 
   if (!catKey) {
     A.view.innerHTML = `<div class="wrap" style="padding-bottom:96px">${head}
@@ -241,7 +241,7 @@ function itemPage(m) {
       <aside><div class="panel" id="reqPanel">
         <div style="font-size:24px;font-weight:500">${priceHTML(item)}</div>
         ${f.week ? `<div class="muted small">${A.fmtSAR(clientPriceFor(item, f.week))} / week</div>` : ""}
-        <p class="muted small" style="margin:8px 0 18px">${cat.person ? `Rate set by ${v.individual ? "them" : "the agency"}. Usage rights for ads are quoted separately.` : `${qtyMax > 1 ? `${qtyMax} available. ` : ""}LOCATIONATI confirms availability with the supplier, usually within 2 working hours.`}</p>
+        <p class="muted small" style="margin:8px 0 18px">${cat.person ? `Rate set by ${v.individual ? "them" : "the agency"}. Usage rights for ads are quoted separately.` : `${qtyMax > 1 ? `${qtyMax} available. ` : ""}LOCATIONATY confirms availability with the supplier, usually within 2 working hours.`}</p>
         <form class="form" id="reqForm" novalidate style="gap:14px">
           <div class="row2"><div class="field"><label for="rf">From</label><input type="date" id="rf" name="from" min="${A.TODAY}" required><span class="err">Pick a date.</span></div><div class="field"><label for="rt">To</label><input type="date" id="rt" name="to" min="${A.TODAY}"></div></div>
           ${qtyMax > 1 || item.unit === "person" ? `<div class="field"><label for="rq">${item.unit === "person" ? "People" : "Quantity"}</label><input type="number" id="rq" name="qty" min="1" ${qtyMax > 1 && item.unit !== "person" ? `max="${qtyMax}"` : ""} value="1"></div>` : ""}
@@ -274,7 +274,7 @@ function itemPage(m) {
       <p class="muted">${esc(item.title)} · ${A.fmtDate(req.from)}${req.to !== req.from ? ` – ${A.fmtDate(req.to)}` : ""}${req.qty > 1 ? ` · ×${req.qty}` : ""}</p>
       <ol class="muted" style="padding-inline-start:18px;font-size:14.5px"><li>We check availability with ${esc(v.company)}.</li><li>You get a confirmed price and pickup / delivery details.</li><li>Add it to your location booking, or book it on its own.</li></ol>
       <a class="btn btn-block" href="#/market/${item.cat}">Keep browsing</a>`;
-    A.toast("Request sent to the LOCATIONATI team");
+    A.toast("Request sent to the LOCATIONATY team");
   });
 }
 const clientPriceFor = (item, amount) => clientPrice({ ...item, price: amount });
@@ -409,7 +409,7 @@ function login(q) {
     <div class="auth-card">
       <div class="auth-brand"><img src="img/brand/logo.svg" alt="LOCATIONATY" width="102" height="22"><small>SUPPLIERS</small></div>
       <h1>Supplier portal</h1>
-      <p class="muted">List your cameras, production services, talent or vehicles. Everything you add shows up on the LOCATIONATI marketplace.</p>
+      <p class="muted">List your cameras, production services, talent or vehicles. Everything you add shows up on the LOCATIONATY marketplace.</p>
       <form class="form" id="loginForm" novalidate style="gap:14px;margin-top:20px">
         <div class="field"><label for="lu">${live ? "Email" : "Username"}</label><input id="lu" name="u" ${live ? 'type="email" autocomplete="email"' : 'autocomplete="username"'} required><span class="err">Enter your ${live ? "email" : "username"}.</span></div>
         <div class="field"><label for="lp">Password</label><input id="lp" name="p" type="password" autocomplete="current-password" required><span class="err">Enter your password.</span></div>
@@ -465,7 +465,7 @@ function signup(q) {
       <div class="row2"><div class="field"><label for="su">Username</label><input id="su" name="username" autocomplete="username" required><span class="err">Pick a username (letters and numbers).</span></div>
       <div class="field" ${signedIn ? "hidden" : ""}><label for="sx">Password</label><input id="sx" name="password" type="password" autocomplete="new-password" required minlength="6"><span class="err">At least 6 characters.</span></div></div>
       <div class="banner" id="suMsg" hidden style="margin:0"></div>
-      <label class="check"><input type="checkbox" name="terms" required> I agree to the LOCATIONATI supplier terms and confirm I'm authorised to rent out what I list.</label>
+      <label class="check"><input type="checkbox" name="terms" required> I agree to the LOCATIONATY supplier terms and confirm I'm authorised to rent out what I list.</label>
       <div style="display:flex;gap:12px;align-items:center"><button class="btn btn-teal" type="submit">Create account</button><a href="#/portal" class="small">I already have an account</a></div>
     </form>
   </div></div>`);
@@ -520,7 +520,7 @@ function pDash(main, v, q) {
   const maxV = Math.max(1, ...top.map((i) => i.views || 0));
   const stat = (ic, label, n, pre, s, delta, href) => `<a class="pt-stat" href="${href}"><div class="pt-stat-h"><span class="pt-stat-ic">${UI[ic]}</span>${delta ? `<span class="pt-delta">${delta}</span>` : ""}</div><b data-count="${n}" data-pre="${pre}">${pre}0</b><span>${label}</span>${s ? spark(s) : ""}</a>`;
   main.innerHTML = `
-    ${q.get("welcome") ? `<div class="pt-toast-in">Welcome to LOCATIONATI, ${esc(v.contact.split(" ")[0])}. Add your first ${cat.noun} or import them from your website.</div>` : ""}
+    ${q.get("welcome") ? `<div class="pt-toast-in">Welcome to LOCATIONATY, ${esc(v.contact.split(" ")[0])}. Add your first ${cat.noun} or import them from your website.</div>` : ""}
     <section class="pt-hero">
       <div class="pt-hero-txt">
         <span class="pt-pill"><i></i>${live.length ? "Your storefront is live" : "Not live yet"}</span>
@@ -591,7 +591,7 @@ function handleReq(e, rerender) {
   const R = getReqs(); const r = R.find((x) => x.ref === b.dataset.req); r.status = b.dataset.to; saveReqs(R);
   const L = A.getLeads(); const l = L.find((x) => x.ref === r.ref);
   if (l) { l.next = r.status === "Accepted" ? "Supplier confirmed — send client the price" : "Supplier declined — offer an alternative"; if (l.stage === "New") l.stage = "Qualified"; A.saveLeads(L); }
-  A.toast(r.status === "Accepted" ? "Accepted — LOCATIONATI will confirm with the client" : "Declined — we'll offer the client an alternative");
+  A.toast(r.status === "Accepted" ? "Accepted — LOCATIONATY will confirm with the client" : "Declined — we'll offer the client an alternative");
   const card = b.closest(".pt-req"); if (card) card.classList.add(r.status === "Accepted" ? "flash-ok" : "flash-no");
   setTimeout(rerender, 420);
   return true;
@@ -707,7 +707,7 @@ function pEditor(main, v, id) {
         </fieldset>
         <fieldset><legend>Price & availability</legend>
           <div class="row2">
-            <div class="field"><label for="f_price">Your rate (SAR)</label><input id="f_price" name="price" type="number" min="0" inputmode="numeric" value="${esc(it.price)}" required><span class="hint">What you get paid${seeClient ? "" : ". LOCATIONATI handles client billing"}.</span><span class="err">Add your rate.</span></div>
+            <div class="field"><label for="f_price">Your rate (SAR)</label><input id="f_price" name="price" type="number" min="0" inputmode="numeric" value="${esc(it.price)}" required><span class="hint">What you get paid${seeClient ? "" : ". LOCATIONATY handles client billing"}.</span><span class="err">Add your rate.</span></div>
             <div class="field"><label for="f_unit">Per</label><select id="f_unit" name="unit">${cat.units.map((u) => `<option ${it.unit === u ? "selected" : ""}>${u}</option>`).join("")}</select></div>
           </div>
           ${cat.person ? "" : `<div class="field" style="max-width:220px"><label for="f_qty">How many do you have?</label><input id="f_qty" name="qty" type="number" min="1" value="${esc(it.qty || 1)}"></div>`}
@@ -717,9 +717,9 @@ function pEditor(main, v, id) {
           <div>${existing ? `<button class="btn btn-sm" type="button" id="delBtn" style="border-color:var(--red);color:var(--red)">Delete</button>` : ""}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm" type="button" id="draftBtn">Save as draft</button><button class="btn btn-sm btn-teal" type="submit">${needsReview && !(existing && existing.approved) ? "Submit for review" : existing && existing.status === "live" ? "Save changes" : "Publish to marketplace"}</button></div>
         </div>
-        ${needsReview ? `<p class="muted small" style="margin:0">${cat.person ? "Talent profiles are checked by LOCATIONATI before they go live — usually the same day." : "New listings are checked by LOCATIONATI before they go live."}</p>` : ""}
+        ${needsReview ? `<p class="muted small" style="margin:0">${cat.person ? "Talent profiles are checked by LOCATIONATY before they go live — usually the same day." : "New listings are checked by LOCATIONATY before they go live."}</p>` : ""}
       </form>
-      <aside class="mk-preview"><span class="label">How clients will see it</span><div id="pvCard" style="margin-top:10px"></div><p class="muted small" style="margin-top:10px">${seeClient ? "Shown with LOCATIONATI's service fee included." : "Shown with your rate. The client price is confirmed by LOCATIONATI."}</p></aside>
+      <aside class="mk-preview"><span class="label">How clients will see it</span><div id="pvCard" style="margin-top:10px"></div><p class="muted small" style="margin-top:10px">${seeClient ? "Shown with LOCATIONATY's service fee included." : "Shown with your rate. The client price is confirmed by LOCATIONATY."}</p></aside>
     </div>`;
   const form = A.$("#itemForm");
   const current = () => {
@@ -772,7 +772,7 @@ function pEditor(main, v, id) {
     if (!rec.id) { rec.id = nextId("ITM", all, 5000); rec.created = A.TODAY; rec.views = 0; all.unshift(rec); }
     else all[all.findIndex((x) => x.id === rec.id)] = rec;
     saveItems(all);
-    A.toast(finalStatus === "live" ? "Live on the marketplace" : finalStatus === "review" ? "Sent to LOCATIONATI for review" : "Draft saved");
+    A.toast(finalStatus === "live" ? "Live on the marketplace" : finalStatus === "review" ? "Sent to LOCATIONATY for review" : "Draft saved");
     A.go(`#/portal/items`);
   };
   form.addEventListener("submit", (e) => { e.preventDefault(); save("publish"); });
@@ -839,7 +839,7 @@ function pImport(main, v) {
       </section>
       <section class="box"><div class="box-h"><h2>Or upload a file</h2></div>
         <div style="padding:16px;font-size:13.5px">
-          ${v.cat === "casting" ? `<p><b>Upload your whole cast.</b> One row per person: name, category, rate, age, height, measurements, look and languages. Each profile gets a 3D figure and goes to review.</p><p><a class="link" download="locationaty-cast-template.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(CAST_TEMPLATE)}">Download the cast template (CSV)</a></p>` : `<p class="muted">A spreadsheet saved as CSV with columns <span class="mono">title, price, unit, subtype, image</span>, or the JSON file from the LOCATIONATI site scanner.</p>`}
+          ${v.cat === "casting" ? `<p><b>Upload your whole cast.</b> One row per person: name, category, rate, age, height, measurements, look and languages. Each profile gets a 3D figure and goes to review.</p><p><a class="link" download="locationaty-cast-template.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(CAST_TEMPLATE)}">Download the cast template (CSV)</a></p>` : `<p class="muted">A spreadsheet saved as CSV with columns <span class="mono">title, price, unit, subtype, image</span>, or the JSON file from the LOCATIONATY site scanner.</p>`}
           <label class="btn btn-sm" style="cursor:pointer">Choose file<input type="file" id="impFile" accept=".json,.csv" hidden></label>
         </div>
       </section>
@@ -921,7 +921,7 @@ function pImport(main, v) {
 function pRequests(main, v) {
   A.setTitle("Requests");
   const reqs = getReqs().filter((r) => r.vendor === v.id);
-  main.innerHTML = `<div class="ops-top"><div><h1>Booking requests</h1><div class="muted">Productions ask through LOCATIONATI. Accept to hold the dates — our team confirms the price and paperwork with the client.</div></div></div>
+  main.innerHTML = `<div class="ops-top"><div><h1>Booking requests</h1><div class="muted">Productions ask through LOCATIONATY. Accept to hold the dates — our team confirms the price and paperwork with the client.</div></div></div>
     <section class="box">${reqs.map((r) => reqRow(r)).join("") || `<div class="qrow"><span></span><div class="s">No requests yet.</div></div>`}</section>`;
   wireReqActions(main, () => pRequests(main, v));
 }
@@ -1091,7 +1091,7 @@ function pSetup(main, v, q) {
     <p class="muted small">Prototype: these details stay in this browser only.</p>${foot()}`;
   else {
     const s2 = obState(v);
-    body = `<div class="ob-done ${s2.live ? "live" : ""}"><span class="ob-burst">${s2.live ? UI.check : ICONS[CAT_ICON[v.cat]]}</span><h2>${s2.live ? "You're live on LOCATIONATI" : "Almost there"}</h2><p class="ob-lead">${s2.live ? "Producers can find and request your listings now. New requests show up on your overview." : "Publish at least one listing with a rate to appear on the marketplace."}</p></div>
+    body = `<div class="ob-done ${s2.live ? "live" : ""}"><span class="ob-burst">${s2.live ? UI.check : ICONS[CAT_ICON[v.cat]]}</span><h2>${s2.live ? "You're live on LOCATIONATY" : "Almost there"}</h2><p class="ob-lead">${s2.live ? "Producers can find and request your listings now. New requests show up on your overview." : "Publish at least one listing with a rate to appear on the marketplace."}</p></div>
       <div class="pt-steps">${ONBOARD_STEPS.slice(0, -1).map((s) => `<a class="pt-step ${s2[s.k] ? "ok" : ""}" href="#/portal/setup?step=${s.k}"><span class="pt-check">${s2[s.k] ? UI.check : ""}</span><span>${s.t}</span>${UI.arrow}</a>`).join("")}</div>
       <div class="ob-foot"><button type="button" class="pt-btn" data-go="payout">Back</button><div style="display:flex;gap:8px"><a class="pt-btn" href="#/supplier/${v.id}">View my public page</a><a class="pt-btn pt-btn-acc" href="${s2.live ? "#/portal" : "#/portal/items"}">${s2.live ? "Go to my studio" : "Publish a listing"} ${UI.arrow}</a></div></div>`;
   }
@@ -1178,7 +1178,7 @@ function opsMarket(main) {
   const pending = items.filter((i) => i.status === "review");
   const ex = 1000;
   main.innerHTML = `
-    <div class="ops-top"><div><h1>Marketplace</h1><div class="muted">Suppliers, their listings and LOCATIONATI's service fee</div></div><div style="display:flex;gap:8px"><a class="btn btn-sm" href="#/market">Public marketplace ↗</a><a class="btn btn-sm btn-ink" href="#/portal">Supplier portal ↗</a>${isLive() ? `<button class="btn btn-sm" type="button" id="mkDemo" title="Copy the demo suppliers and listings into the database">Load demo data</button><button class="btn btn-sm" type="button" id="mkOut">Sign out</button>` : `<button class="btn btn-sm" type="button" id="mkReset" title="Remove everything added during a demo">Reset demo</button>`}</div></div>
+    <div class="ops-top"><div><h1>Marketplace</h1><div class="muted">Suppliers, their listings and LOCATIONATY's service fee</div></div><div style="display:flex;gap:8px"><a class="btn btn-sm" href="#/market">Public marketplace ↗</a><a class="btn btn-sm btn-ink" href="#/portal">Supplier portal ↗</a>${isLive() ? `<button class="btn btn-sm" type="button" id="mkDemo" title="Copy the demo suppliers and listings into the database">Load demo data</button><button class="btn btn-sm" type="button" id="mkOut">Sign out</button>` : `<button class="btn btn-sm" type="button" id="mkReset" title="Remove everything added during a demo">Reset demo</button>`}</div></div>
     <div class="stats">
       <a class="stat" href="#suppliers"><b>${vendors.length}</b><span>Suppliers</span></a>
       <a class="stat" href="#/market"><b>${items.filter(isPublic).length}</b><span>Live listings</span></a>

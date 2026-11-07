@@ -58,7 +58,7 @@ const MARKET_CATS = {
       { k: "body", label: "Physical profile", type: "figure" },
       { k: "headcount", label: "People in group", type: "number", opt: true, hint: "Extras / crowd groups only" },
       { k: "reel", label: "Showreel link", type: "url", opt: true, ph: "https://" },
-      { k: "consent", label: "Talent has agreed to be listed on LOCATIONATI", type: "toggle", req: true },
+      { k: "consent", label: "Talent has agreed to be listed on LOCATIONATY", type: "toggle", req: true },
       { k: "guardian", label: "Parent / guardian name", type: "text", minorOnly: true, req: true },
       { k: "guardianOk", label: "Guardian has signed the consent form", type: "toggle", minorOnly: true, req: true }
     ],
@@ -224,7 +224,7 @@ const IMPORT_SAMPLES = {
 const MARKET_ROLES = {
   producer: { label: "Producer", who: "The production company booking", color: "#6366f1" },
   supplier: { label: "Supplier", who: "You: the rental house, agency or fleet", color: "#087d80" },
-  ops: { label: "LOCATIONATI", who: "Our team in the middle", color: "#0f172a" }
+  ops: { label: "LOCATIONATY", who: "Our team in the middle", color: "#0f172a" }
 };
 
 /* Roles inside a supplier's own account. */
@@ -241,7 +241,7 @@ const MARKET_FLOWS = {
     { who: "producer", t: "Finds the kit", d: "Searches the marketplace, compares packages and sends a request with dates." },
     { who: "ops", t: "Checks the request", d: "Confirms dates, crew and budget with the producer. Usually within 2 hours." },
     { who: "supplier", t: "Accepts and holds the kit", d: "One tap in the portal. The items are blocked for those dates." },
-    { who: "producer", t: "Insurance and deposit", d: "Uploads equipment insurance and pays the deposit through LOCATIONATI." },
+    { who: "producer", t: "Insurance and deposit", d: "Uploads equipment insurance and pays the deposit through LOCATIONATY." },
     { who: "supplier", t: "Preps and hands over", d: "Kit is checked out with a photo checklist — pickup or delivery." },
     { who: "producer", t: "Shoots and returns", d: "Returns the kit on time. Overtime days are added automatically." },
     { who: "supplier", t: "Checks condition", d: "Confirms everything is back in order, or reports damage with photos." },

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read a supplier's website and save their items as JSON for the LOCATIONATI supplier portal.
+"""Read a supplier's website and save their items as JSON for the LOCATIONATY supplier portal.
 
 Use it only on websites of suppliers who asked to be listed (their own catalogue).
 Then in the portal: Import from website -> Choose file -> pick the JSON.
@@ -32,7 +32,7 @@ import urllib.robotparser
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 
-UA = "LOCATIONATI-catalogue-import/1.0 (+supplier-requested import)"
+UA = "LOCATIONATY-catalogue-import/1.0 (+supplier-requested import)"
 PRICE_RE = re.compile(r"(?:SAR|SR|ر\.?\s?س|﷼|ريال)\s*([\d٠-٩][\d٠-٩,\.]*)|([\d٠-٩][\d٠-٩,\.]*)\s*(?:SAR|SR|ر\.?\s?س|﷼|ريال)", re.I)
 UNIT_RE = re.compile(r"(?:/|per\s+|لل?)\s*(day|week|hour|person|item|يوم|أسبوع|ساعة|شخص)", re.I)
 AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")

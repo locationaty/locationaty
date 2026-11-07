@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deploy the LOCATIONATI prototype (the locationati/ folder) to Vercel.
+"""Deploy the LOCATIONATY prototype (the locationati/ folder) to Vercel.
 
 No Node.js or Vercel CLI needed — this talks to Vercel's API directly.
 

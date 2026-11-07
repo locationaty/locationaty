@@ -1,4 +1,4 @@
-# LOCATIONATI venue finder
+# LOCATIONATY venue finder
 
 Finds candidate filming locations in Riyadh (villas, cafés, warehouses, shops, halls…) using Google's official Places API, and saves them to `venues.csv` for owner outreach.
 
@@ -62,14 +62,14 @@ Running again adds to `venues.csv` and skips places already saved, so you can st
 
 `place_id, name, category, zone, primary_type, types, address, lat, lng, rating, reviews, phone, phone_intl, website, maps_url, status, photo_count, photo_files, found_by_query`
 
-- `category` is mapped to LOCATIONATI's categories (Villa, Café, Grocery, Warehouse, Hotel…).
+- `category` is mapped to LOCATIONATY's categories (Villa, Café, Grocery, Warehouse, Hotel…).
 - `zone` is a rough North / South / East / West / Central from the city centre.
 - The file is saved as UTF-8 with BOM, so Arabic shows correctly in Excel.
 
 ## Using the data responsibly
 
 - Google's terms limit storing Places data long-term (place IDs can be kept; most other fields are meant to be refreshed). Treat the CSV as a working outreach list, not as listing content.
-- Google photos belong to their uploaders and **must not** be used as LOCATIONATI listing photos. Use them only for internal scouting. Listings still need your own rights-cleared photography.
+- Google photos belong to their uploaders and **must not** be used as LOCATIONATY listing photos. Use them only for internal scouting. Listings still need your own rights-cleared photography.
 - Private homes rarely appear on Google Maps. For residential villas you'll still need owner sign-ups (`#/owners`) and scouting.
 
 ---

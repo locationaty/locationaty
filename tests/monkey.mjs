@@ -45,6 +45,17 @@ for (const r of ROUTES) {
 }
 step(`visited ${ROUTES.length} pages`);
 
+// 1b. Same pages in Arabic: they render right-to-left with Arabic text, no errors.
+await page.evaluate(() => localStorage.setItem("loc_lang", '"ar"'));
+for (const r of ROUTES) {
+  await go(r);
+  await page.waitForFunction(() => !document.documentElement.classList.contains("i18n-wait"), null, { timeout: 5000 }).catch(() => note("arabic", "page stayed hidden waiting for Arabic text", r));
+  const ok = await page.evaluate(() => document.documentElement.dir === "rtl" && /[؀-ۿ]{3}/.test(document.querySelector("#view")?.innerText || ""));
+  if (!ok) note("arabic", "page isn't showing in Arabic", r);
+}
+await page.evaluate(() => localStorage.setItem("loc_lang", '"en"'));
+step(`visited ${ROUTES.length} pages in Arabic`);
+
 // 2a. Supplier: demo sign-in → open a listing → save it as a draft.
 await go("#/portal");
 await page.locator("[data-demo]").first().click();

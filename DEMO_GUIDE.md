@@ -40,5 +40,5 @@ Ops → Marketplace → **Open portal as** also signs you straight into any supp
 
 ## What to say if asked
 - **Is it live?** It's a working prototype. Their data is saved in the browser they use, not on a server yet. The real version needs a backend and logins. That's the next build.
-- **Payment?** LOCATIONATI bills the client and pays the supplier their rate within 7 days.
+- **Payment?** LOCATIONATY bills the client and pays the supplier their rate within 7 days.
 - **Children?** First name only, guardian consent required, our team reviews every casting profile before it goes live.

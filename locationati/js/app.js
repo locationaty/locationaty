@@ -1,4 +1,4 @@
-/* LOCATIONATI MVP prototype — no frameworks.
+/* LOCATIONATY MVP prototype — no frameworks.
    Hash router + small render functions. State lives in localStorage
    (shortlist, inquiries, ops edits) so the flows work end to end in a browser. */
 
@@ -58,7 +58,8 @@ function applyLang() {
   $("#langBtn").textContent = lang === "ar" ? "English" : "عربي";
   $$("[data-i18n]").forEach((el) => { el.dataset.en ??= el.textContent.trim(); el.textContent = t(el.dataset.en); });
 }
-$("#langBtn").addEventListener("click", () => { lang = lang === "ar" ? "en" : "ar"; store.set("loc_lang", lang); applyLang(); route(); });
+// Switching language reloads the page so every part (header, forms, 3D labels) comes up in the new language.
+$("#langBtn").addEventListener("click", () => { lang = lang === "ar" ? "en" : "ar"; store.set("loc_lang", lang); location.reload(); });
 
 /* ---------- Shortlist ---------- */
 const getSL = () => store.get("loc_shortlist", []);
@@ -232,7 +233,7 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 
-function setTitle(s) { document.title = s ? `${s} — LOCATIONATI` : "LOCATIONATI — Filming locations in Riyadh"; }
+function setTitle(s) { document.title = s ? `${s} — LOCATIONATY` : "LOCATIONATY — Filming locations in Riyadh"; }
 function notFound() { setTitle("Not found"); view.innerHTML = `<div class="wrap empty"><h2>That page doesn't exist.</h2><p class="muted">It may have moved, or the link was typed wrong.</p><a class="btn" href="#/explore">${t("Explore locations")}</a></div>`; }
 
 /* ---------- Home ---------- */
@@ -512,7 +513,7 @@ function detail(m, override) {
         <div class="detail-sub"><span>${esc(l.area)}, ${zoneLabel[l.zone]}</span><span>·</span><span>${esc(l.category)}</span><span>·</span><span>${esc(l.setting)}</span><span class="mono">${l.id}</span></div>
         <div class="keyfacts">
           <div><b>${l.crewMax}</b><span>${t("Max crew")}</span></div>
-          <div><b>${l.parking}</b><span>${t("Vehicles")} on site</span></div>
+          <div><b>${l.parking}</b><span>${t("Vehicles on site")}</span></div>
           <div><b>${Math.round(area(big)).toLocaleString("en-US")} m²</b><span>${t("Largest space")} · ${esc(big.name)}</span></div>
           <div><b style="font-size:16px;line-height:1.35;padding-top:4px">${esc(l.power.split(",")[0])}</b><span>${t("Power")}</span></div>
         </div>
@@ -532,7 +533,7 @@ function detail(m, override) {
           </dl>
         </section>
 
-        <section class="block"><h2>${t("Rooms and measurements")}</h2><p class="note">Measured by the LOCATIONATI field team, ${fmtDate(l.verified)}. Laser measure, ±2 cm.</p>
+        <section class="block"><h2>${t("Rooms and measurements")}</h2><p class="note">Measured by the LOCATIONATY field team, ${fmtDate(l.verified)}. Laser measure, ±2 cm.</p>
           <table class="table"><thead><tr><th>Space</th><th class="num">L × W (m)</th><th class="num">Area</th><th class="num">Ceiling</th><th>Doors / access</th></tr></thead>
           <tbody>${l.rooms.map((r, i) => `<tr data-room="${i}"><td>${esc(r.name)}</td><td class="num">${r.l > 999 ? (r.l / 1000) + " km" : r.l.toFixed(1)} × ${r.w.toFixed(1)}</td><td class="num">${r.l > 999 ? "—" : Math.round(area(r)).toLocaleString("en-US") + " m²"}</td><td class="num">${r.h ? r.h.toFixed(1) + " m" : "open"}</td><td>${esc(r.doors)}</td></tr>`).join("")}</tbody></table>
           ${roomPlan(l)}
@@ -578,7 +579,7 @@ function detail(m, override) {
             <button class="link" type="button" id="shareBtn">${t("Share")}</button>
             <a class="link" href="#/request?type=availability&ids=${l.id}">${t("Check availability")}</a>
           </div>
-          <p class="fine">Prices are indicative until the owner confirms your dates. Quotes list the location fee, LOCATIONATI service fee, crew and VAT separately.</p>
+          <p class="fine">Prices are indicative until the owner confirms your dates. Quotes list the location fee, LOCATIONATY service fee, crew and VAT separately.</p>
         </div>
       </aside>
     </div>
@@ -717,7 +718,7 @@ function copy(text, msg) {
 /* ---------- Collections ---------- */
 function collections() {
   setTitle("Collections");
-  view.innerHTML = `<div class="wrap"><div class="page-head"><h1>${t("Collections")}</h1><p>Hand-picked by our location team. A label like “Never filmed” means no known commercial booking through LOCATIONATI, as declared by the owner.</p></div>
+  view.innerHTML = `<div class="wrap"><div class="page-head"><h1>${t("Collections")}</h1><p>Hand-picked by our location team. A label like “Never filmed” means no known commercial booking through LOCATIONATY, as declared by the owner.</p></div>
     <div class="coll-grid" style="padding-block:32px 96px">${COLLECTIONS.map(collCard).join("")}</div></div>`;
 }
 function collection(m) {
@@ -827,7 +828,7 @@ function requestForm(q) {
           <li>Nothing is booked until you confirm in writing.</li>
         </ol>
         <h3>Prefer to talk?</h3>
-        <p class="muted">Sun–Thu, 9:00–18:00<br>hello@locationati.example</p>
+        <p class="muted">Sun–Thu, 9:00–18:00<br>hello@locationaty.example</p>
       </aside>
     </div></div>`;
   wireForm($("#reqForm"), "loc_draft_request", ["d1", "d2", "crew", "prod", "notes"], (f) => ({
@@ -996,7 +997,7 @@ function how() {
       <h2>What our labels mean</h2>
       <table class="table"><tbody>
         <tr><td style="width:160px"><span class="badge flat b-VERIFIED">Verified</span></td><td>Our field team visited, measured the rooms and checked the facts on the page. The date is shown; we re-check every 6 months.</td></tr>
-        <tr><td><span class="badge flat b-NEVER_FILMED">Never filmed</span></td><td>No known commercial booking through LOCATIONATI, and the owner says it hasn't been used for commercial filming.</td></tr>
+        <tr><td><span class="badge flat b-NEVER_FILMED">Never filmed</span></td><td>No known commercial booking through LOCATIONATY, and the owner says it hasn't been used for commercial filming.</td></tr>
         <tr><td><span class="badge flat">360 ready</span></td><td>We have a 360 capture from the field visit.</td></tr>
         <tr><td><span class="badge flat">New</span></td><td>Published in the last 30 days.</td></tr>
         <tr><td><span class="badge flat">Fast approval</span></td><td>The owner has pre-approved our standard terms, so we can usually confirm quickly.</td></tr>
@@ -1148,7 +1149,7 @@ function quoteModal(ref, done) {
   const days = lead.dates.includes("→") ? Math.max(1, daysBetween(...lead.dates.split(" → ")) + 1) : 1;
   const ownerCost = (OWNER_COST[loc.id] || 0) * days;
   const dayRate = loc.pricing.day || Math.round((OWNER_COST[loc.id] * 1.35) / 100) * 100;
-  const lines = [["Location fee", `${days} day${days > 1 ? "s" : ""} × ${fmtSAR(dayRate)}`, dayRate * days], ["LOCATIONATI service fee", "12% of location fee", Math.round(dayRate * days * 0.12)], ["Location manager", `${days} day${days > 1 ? "s" : ""}`, 1200 * days], ["Prep / strike", "", 0], ["Security", "", 600 * days], ["Cleaning", "", 500]];
+  const lines = [["Location fee", `${days} day${days > 1 ? "s" : ""} × ${fmtSAR(dayRate)}`, dayRate * days], ["LOCATIONATY service fee", "12% of location fee", Math.round(dayRate * days * 0.12)], ["Location manager", `${days} day${days > 1 ? "s" : ""}`, 1200 * days], ["Prep / strike", "", 0], ["Security", "", 600 * days], ["Cleaning", "", 500]];
   const md = $("#qModal");
   const validTo = new Date(new Date(TODAY).getTime() + 7 * 864e5).toISOString().slice(0, 10);
   md.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qt">
@@ -1409,7 +1410,7 @@ function toListing(d) {
   const xy = ZONE_XY[d.zone] || ZONE_XY.Central;
   const badges = [];
   if (R.verifiedOn) badges.push({ code: "VERIFIED", evidence: `Field visit and measurements, ${fmtDate(R.verifiedOn)}` });
-  if (R.neverFilmedDeclared) badges.push({ code: "NEVER_FILMED", evidence: "No known commercial booking through LOCATIONATI; owner-declared" });
+  if (R.neverFilmedDeclared) badges.push({ code: "NEVER_FILMED", evidence: "No known commercial booking through LOCATIONATY; owner-declared" });
   if (R.has360) badges.push({ code: "360", evidence: `360 capture, ${fmtDate(R.verifiedOn || TODAY)}` });
   if (d.publishedOn && daysBetween(d.publishedOn, TODAY) <= 30) badges.push({ code: "NEW", evidence: `Published ${fmtDate(d.publishedOn)}` });
   const photos = d.photos.length ? d.photos : [{ src: "photo-1604134967494-8a9ed3adea0d", caption: "No photos yet" }];
@@ -1516,7 +1517,7 @@ function opsWizard(main, id, stepKey) {
           <div class="pb">
             <input data-ph="${i}" data-pk="caption" value="${val(p.caption)}" placeholder="Caption, e.g. Kitchen, island view" aria-label="Caption for photo ${i + 1}">
             <select data-ph="${i}" data-pk="room" aria-label="Room for photo ${i + 1}"><option value="">Room…</option>${[...new Set([...d.rooms.map((r) => r.name), ...d.photos.map((x) => x.room), "Exterior", "Parking", "Other"].filter(Boolean))].map((r) => `<option ${p.room === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
-            <label class="check small"><input type="checkbox" data-ph="${i}" data-pk="rights" ${p.rights ? "checked" : ""}> Shot by LOCATIONATI or licensed for publishing</label>
+            <label class="check small"><input type="checkbox" data-ph="${i}" data-pk="rights" ${p.rights ? "checked" : ""}> Shot by LOCATIONATY or licensed for publishing</label>
             <div class="ph-act"><button type="button" class="link small" data-mv="${i}:-1" ${i === 0 ? "disabled" : ""}>Move earlier</button><button type="button" class="link small" data-mv="${i}:1" ${i === d.photos.length - 1 ? "disabled" : ""}>Later</button><button type="button" class="link small" data-cover="${i}" ${i === 0 ? "disabled" : ""}>Make cover</button><button type="button" class="link small" data-rmph="${i}" style="color:var(--red)">Remove</button></div>
           </div>
         </div>`).join("")}
@@ -1578,7 +1579,7 @@ function opsWizard(main, id, stepKey) {
         ${chk("rights.agreement", "Owner agreement signed", "Filming permission, fees, deposit, rules, cancellation and publishing rights.")}
         <div class="row2" style="padding-inline-start:28px">${F("rights.agreementDate", "Signed on", { type: "date" })}
           <div class="field"><label for="agFile">Agreement file</label><input type="file" id="agFile" accept=".pdf,image/*" style="padding:10px;height:auto">${R.agreementFile ? `<span class="hint mono">${esc(R.agreementFile)}</span>` : `<span class="hint">Only the file name is stored in this prototype.</span>`}</div></div>
-        ${chk("rights.mediaRelease", "Media release signed", "Covers listing photos, 360 and video on LOCATIONATI channels.")}
+        ${chk("rights.mediaRelease", "Media release signed", "Covers listing photos, 360 and video on LOCATIONATY channels.")}
         <div class="row2">${F("rights.verifiedOn", "Field verification date", { req: true, type: "date", hint: "Date our team visited and checked the facts. Re-check every 6 months." })}</div>
       </div>
       <h3 style="font-size:14px;font-weight:600;margin:24px 0 10px">Badges</h3>
