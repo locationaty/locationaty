@@ -257,9 +257,10 @@ function itemPage(m) {
     ${similar.length ? `<section class="section-tight rule-top"><div class="section-head"><h2>Similar</h2></div><div class="mk-grid">${similar.map((i) => mkCard(i)).join("")}</div></section>` : ""}
   </div>`);
   A.$$("[data-ph]").forEach((b) => b.addEventListener("click", () => { A.$(".mk-hero img").src = A.IMG(photos[+b.dataset.ph]); }));
-  const form = A.$("#reqForm");
+  const form = A.$("#reqForm"), panel = A.$("#reqPanel");
   form.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!form.isConnected) return;                                   // page already changed
     let bad = null;
     A.$$("[required]", form).forEach((i) => { const b = i.type === "checkbox" ? !i.checked : !i.value.trim(); (i.closest(".field") || i.closest(".check"))?.classList.toggle("invalid", b); if (b && !bad) bad = i; });
     if (bad) { bad.focus(); return; }
@@ -270,7 +271,7 @@ function itemPage(m) {
     const leads = A.getLeads();
     leads.unshift({ ref: req.ref, created: req.created, stage: "New", type: cat.person ? "Casting" : "Rental", name: req.name, company: req.company, email: isEmail ? contact : "", phone: isEmail ? "" : contact, production: "—", dates: `${req.from} → ${req.to}`, crew: 0, locations: [], notes: `${item.title} ×${req.qty} from ${v.company}. ${req.notes}`, owner: null, next: "Confirm with supplier", due: A.TODAY, fresh: true });
     A.saveLeads(leads);
-    A.$("#reqPanel").innerHTML = `<span class="label">Request sent</span><h2 style="font-family:var(--serif);font-size:26px;margin:8px 0 6px">Reference <span class="mono" style="font-size:20px">${req.ref}</span></h2>
+    panel.innerHTML = `<span class="label">Request sent</span><h2 style="font-family:var(--serif);font-size:26px;margin:8px 0 6px">Reference <span class="mono" style="font-size:20px">${req.ref}</span></h2>
       <p class="muted">${esc(item.title)} · ${A.fmtDate(req.from)}${req.to !== req.from ? ` – ${A.fmtDate(req.to)}` : ""}${req.qty > 1 ? ` · ×${req.qty}` : ""}</p>
       <ol class="muted" style="padding-inline-start:18px;font-size:14.5px"><li>We check availability with ${esc(v.company)}.</li><li>You get a confirmed price and pickup / delivery details.</li><li>Add it to your location booking, or book it on its own.</li></ol>
       <a class="btn btn-block" href="#/market/${item.cat}">Keep browsing</a>`;
@@ -729,6 +730,7 @@ function pEditor(main, v, id) {
     return { ...it, title: String(d.get("title") || "").trim(), subtype: d.get("subtype") || "", desc: String(d.get("desc") || "").trim(), price: d.get("price") === "" ? "" : +d.get("price"), unit: d.get("unit"), qty: +(d.get("qty") || 1), photos, f: readFields(form, cat) };
   };
   const syncConditional = () => {
+    if (!form.isConnected) return;                                   // the 3D editor can call this after the page changed
     const c = current(); const minor = isMinor(v.cat, c.subtype, c.f.age);
     A.$$("[data-minor]", form).forEach((el) => { el.hidden = !minor; });
     A.$$("[data-group]", form).forEach((el) => { el.hidden = c.subtype !== "Extras / crowd group"; });
@@ -737,6 +739,7 @@ function pEditor(main, v, id) {
     A.$("#pvCard a").removeAttribute("href");
   };
   const renderPhotos = () => {
+    if (!A.$("#phGrid")) return;
     A.$("#phGrid").innerHTML = photos.map((p, i) => `<div class="ph"><div class="ph-img"><img src="${esc(A.IMG(p))}" alt=""></div><div class="pb"><div class="ph-act">${i === 0 ? `<span class="tag teal">Cover</span>` : `<button type="button" class="link" data-cover="${i}">Make cover</button>`}<button type="button" class="link" data-rm="${i}">Remove</button></div></div></div>`).join("")
       + (photos.length < 6 ? `<label class="ph-add"><input type="file" accept="image/*" multiple id="phIn"><span><b style="font-weight:500">+ Add photos</b><br><span class="muted small">JPG or PNG, from your phone or computer</span></span></label>` : "");
     const inp = A.$("#phIn");
