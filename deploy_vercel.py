@@ -56,9 +56,18 @@ def call(method, path, token, team, body=None, headers=None, raw=None):
         h["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, method=method, headers=h)
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            txt = r.read().decode()
-            return json.loads(txt) if txt else {}
+        for attempt in range(4):                       # network hiccups (timeouts, resets): wait and try again
+            try:
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    txt = r.read().decode()
+                    return json.loads(txt) if txt else {}
+            except urllib.error.HTTPError:
+                raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if attempt == 3:
+                    raise
+                print(f"  network problem ({e}), retrying in {5 * (attempt + 1)}s", flush=True)
+                time.sleep(5 * (attempt + 1))
     except urllib.error.HTTPError as e:
         msg = e.read().decode(errors="replace")
         try:
