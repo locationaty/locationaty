@@ -62,7 +62,7 @@ const typical = (p) => { const B = BASE[p.body], sc = p.height / (p.body === "Ma
 /* ================= Data loading ================= */
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
-const ASSET_V = "2";                                                 // bump when models/ are re-baked so browsers drop old cached copies
+const ASSET_V = "3";                                                 // bump when models/ are re-baked so browsers drop old cached copies
 const asset = (path) => `models/${path}?v=${ASSET_V}`;
 const files = {};
 const fetchBin = (url) => files[url] || (files[url] = fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); }).catch((e) => { delete files[url]; throw e; }));
@@ -121,15 +121,16 @@ function tex(url, srgb = true) {
 const isCached = (t) => Object.values(texCache).includes(t);
 
 /* What each look is made of. */
+const TOP = "#34373d";                                              // women's fitted top (matches the recoloured texture)
 const OUTFIT = { female: ["clothes-female_sportsuit01", "clothes-shoes05"], male: ["clothes-male_casualsuit06", "clothes-shoes05"] };
-const HAIRDO = { Short: { female: "hair-bob01", male: "hair-short02" }, Bob: { female: "hair-bob01", male: "hair-bob01" }, Long: { female: "hair-long01", male: "hair-long01" }, Ponytail: { female: "hair-ponytail01", male: "hair-ponytail01" } };
+const HAIRDO = { Short: { female: "hair-short02", male: "hair-short02" }, Bob: { female: "hair-bob01", male: "hair-bob01" }, Long: { female: "hair-long01", male: "hair-long01" }, Ponytail: { female: "hair-ponytail01", male: "hair-ponytail01" } };
 const partsFor = (p, g) => {
   const ids = [...OUTFIT[g], "eyebrows-eyebrow001", "eyelashes-eyelashes01", "eyes-high-poly"];
   const hd = HAIRDO[p.hairStyle]; if (hd) ids.push(hd[g]);
   return ids;
 };
 
-/* ================= Landmarks and head-covering shells (once per model) ================= */
+/* ================= Landmarks (once per model) ================= */
 function prepare(M) {
   const P = M.base, H = M.h.height, nb = M.nb, aw = M.armW, T = M.idx;
   const X = (i) => P[i * 3], Y = (i) => P[i * 3 + 1], Z = (i) => P[i * 3 + 2];
@@ -148,7 +149,6 @@ function prepare(M) {
   let zn = 0, nn = 0; for (let i = 0; i < nb; i++) if (aw[i] < 5 && Math.abs(Y(i) - (chinY - .03 * H)) < .006 * H) { zn += Z(i); nn++; }
   const zNeck = zn / Math.max(1, nn);
   const tz = (i) => (Z(i) - zB) / (zF - zB);
-  const faceOval = (i, k) => tz(i) > .5 && (X(i) / (.052 * H * k)) ** 2 + ((Y(i) - (eyeY - .022 * H)) / (.07 * H * k)) ** 2 < 1;
 
   // Per-vertex head coordinates for the hijab / ghutra shader (crisp face opening), on render vertices.
   const rn = M.h.rn, aHead = new Float32Array(rn * 4);
@@ -156,27 +156,8 @@ function prepare(M) {
   M.aHead = aHead; M.aArm = Float32Array.from(M.rmap, (i) => aw[i] / 255); M.aY = Float32Array.from(M.rmap, (i) => Y(i) / H);
   const piv = [1, -1].map((s) => { const v = [0, 0, 0]; let c = 0; for (let i = 0; i < nb; i++) if (Math.sign(X(i)) === s && aw[i] > 77 && aw[i] < 178) { v[0] += X(i); v[1] += Y(i); v[2] += Z(i); c++; } return v.map((x) => x / Math.max(1, c)); });
   M.aArmD = Float32Array.from(M.rmap, (i) => { const q = piv[X(i) > 0 ? 0 : 1]; return Math.hypot(X(i) - q[0], Y(i) - q[1], Z(i) - q[2]) / H; });
-  Object.assign(M, { H, eyeY, chinY, zNeck, chinRel: (chinY - eyeY) / H, tzNeck: (zNeck - zB) / (zF - zB), levelFrac: Object.fromEntries(Object.entries(M.h.levels).map(([k, y]) => [k, y / H])) });
+  Object.assign(M, { H, eyeY, chinY, chinIdx: chin, zNeck, chinRel: (chinY - eyeY) / H, tzNeck: (zNeck - zB) / (zF - zB), levelFrac: Object.fromEntries(Object.entries(M.h.levels).map(([k, y]) => [k, y / H])) });
 
-  // Neighbour lists → shells that thin to nothing at their edges.
-  const nbr = Array.from({ length: nb }, () => new Set());
-  for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = T[t + k], b = T[t + (k + 1) % 3]; nbr[a].add(b); nbr[b].add(a); }
-  const shellOf = (test, ramp = 4) => {
-    const inR = new Uint8Array(nb); for (let i = 0; i < nb; i++) if (test(i)) inR[i] = 1;
-    const depth = new Float32Array(nb).fill(99), q = [];
-    for (let i = 0; i < nb; i++) if (inR[i] && [...nbr[i]].some((j) => !inR[j])) { depth[i] = 0; q.push(i); }
-    for (let h = 0; h < q.length; h++) { const i = q[h]; if (depth[i] >= ramp) continue; for (const j of nbr[i]) if (inR[j] && depth[j] > depth[i] + 1) { depth[j] = depth[i] + 1; q.push(j); } }
-    const verts = [], map = new Int32Array(nb).fill(-1);
-    for (let i = 0; i < nb; i++) if (inR[i]) { map[i] = verts.length; verts.push(i); }
-    const tris = [];
-    for (let t = 0; t < T.length; t += 3) { const a = map[T[t]], b = map[T[t + 1]], c = map[T[t + 2]]; if (a >= 0 && b >= 0 && c >= 0) tris.push(a, b, c); }
-    return { verts: Uint16Array.from(verts), tris: Uint16Array.from(tris), taper: Float32Array.from(verts, (i) => Math.min(1, depth[i] / ramp)), nbrs: verts.map((i) => [...nbr[i]].map((j) => map[j]).filter((j) => j >= 0)) };
-  };
-  const capeIn = (i, low) => { const r = Math.hypot(X(i), Z(i) - zNeck) / H; return r < .12 && Y(i) / H > low + Math.max(0, r - .045) * .9; };
-  M.shells = {
-    hijab: shellOf((i) => aw[i] < 26 && capeIn(i, .76) && !faceOval(i, .95)),
-    ghutra: shellOf((i) => aw[i] < 26 && capeIn(i, .75) && !(faceOval(i, 1.1) && Y(i) < eyeY + .026 * H) && !(tz(i) > (zNeck - zB) / (zF - zB) && Y(i) < chinY + .012 * H))
-  };
   return M;
 }
 
@@ -312,12 +293,15 @@ function tintColor(target, avg) { const t = lin(target), a = lin(avg || "#808080
 function skinMaterial(p, M, skins) {
   const L = lin(p.skin), lum = .2126 * L.r + .7152 * L.g + .0722 * L.b, tone = lum > .32 ? "light" : lum > .12 ? "medium" : "dark";
   const sk = skins[`${M.gender}-${tone}`];
-  const m = new THREE.MeshPhysicalMaterial({ map: tex(asset(sk.map)), color: tintColor(p.skin, sk.color), roughness: .55, metalness: 0, clearcoat: .06, clearcoatRoughness: .6, envMapIntensity: .6 });
+  // Light tones rendered almost white under the studio lights: ease their brightness down and keep their warmth.
+  const hsl = new THREE.Color(p.skin).getHSL({}), Lk = hsl.l > .48 ? .48 + (hsl.l - .48) * .5 : hsl.l;
+  const tint = tintColor("#" + new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * (hsl.l > .48 ? 1.15 : 1)), Lk).getHexString(), sk.color);
+  const m = new THREE.MeshPhysicalMaterial({ map: tex(asset(sk.map)), color: tint, roughness: .55, metalness: 0, clearcoat: .06, clearcoatRoughness: .6, envMapIntensity: .6 });
   const covered = p.hairStyle === "Hijab" ? 2 : p.hairStyle === "Ghutra" ? 3 : 0;
   // Painted per pixel: head covering (crisp face opening), a fitted base layer under the women's
   // crop top, and long sleeves with a hijab. A shell on top adds the head covering's volume.
   const u = { uMode: { value: covered }, uCloth: { value: lin(covered === 3 && p.hairColor === HAIR[0][1] ? "#f3f1ec" : p.hairColor) }, uChin: { value: M.chinRel }, uTzNeck: { value: M.tzNeck },
-    uBase: { value: M.gender === "female" ? 1 : 0 }, uSleeves: { value: covered === 2 ? 1 : 0 }, uLayer: { value: lin("#2a2d33") } };
+    uBase: { value: M.gender === "female" ? 1 : 0 }, uSleeves: { value: covered === 2 ? 1 : 0 }, uLayer: { value: lin(TOP) } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aHead;\nattribute float aArm;\nattribute float aY;\nattribute float aArmD;\nvarying vec4 vHead;\nvarying float vArm;\nvarying float vY;\nvarying float vArmD;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHead = aHead; vArm = aArm; vY = aY; vArmD = aArmD;");
@@ -378,22 +362,82 @@ function partMaterial(X, p) {
     const e = EYES.find(([, c]) => c === p.eyes) || EYES[0];
     return new THREE.MeshPhysicalMaterial({ map: tex(asset(`tex/eye-${e[2]}.png`)), alphaTest: .5, roughness: .15, clearcoat: 1, clearcoatRoughness: .05 });
   }
-  return new THREE.MeshStandardMaterial({ map: t.map ? tex(asset(t.map)) : null, normalMap: t.normalMap ? tex(asset(t.normalMap), false) : null, roughness: .82, metalness: 0, side: THREE.DoubleSide });
+  // The sports-suit bump map has empty areas that light up as pale marks at the ankles: plain fabric instead.
+  const bump = t.normalMap && !/sportsuit/.test(X.id) ? tex(asset(t.normalMap), false) : null;
+  return new THREE.MeshStandardMaterial({ map: t.map ? tex(asset(t.map)) : null, normalMap: bump, roughness: .82, metalness: 0, side: THREE.DoubleSide });
 }
 
 /* ================= Figure ================= */
-function buildShell(P, normals, sh, thick, iters) {
-  const T = THREE, n = sh.verts.length, pos = new Float32Array(n * 3);
-  for (let k = 0; k < n; k++) { const i = sh.verts[k], d = thick * sh.taper[k]; for (let a = 0; a < 3; a++) pos[k * 3 + a] = P[i * 3 + a] + normals[i * 3 + a] * d; }
-  for (let it = 0; it < iters; it++) {
-    const prev = pos.slice();
-    for (let k = 0; k < n; k++) {
-      const nb = sh.nbrs[k], w = .5 * sh.taper[k]; if (!nb.length || !w) continue;
-      for (let a = 0; a < 3; a++) { let s = 0; for (const j of nb) s += prev[j * 3 + a]; pos[k * 3 + a] += (s / nb.length - prev[k * 3 + a]) * w; }
+/* Ghutra / hijab: a cloth that sits on the head and hangs down over the shoulders.
+   Built as rings from the crown down: each ring follows the widest part of the body above it
+   (cloth hangs, it never tucks in under the jaw), with a face opening at the front. */
+function shemaghTex() {
+  if (texCache.shemagh) return texCache.shemagh;
+  const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d");
+  g.fillStyle = "#f1efea"; g.fillRect(0, 0, 32, 32); g.fillStyle = "#b0141c";
+  g.fillRect(0, 0, 16, 16); g.fillRect(16, 16, 16, 16);                           // red / white check
+  g.fillStyle = "#f1efea"; g.fillRect(6, 6, 4, 4); g.fillStyle = "#b0141c"; g.fillRect(22, 6, 4, 4); g.fillRect(6, 22, 4, 4);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  return (texCache.shemagh = t);
+}
+function drape(M, P, kind, Ht) {
+  const T = THREE, nb = M.nb, aw = M.armW, hijab = kind === "Hijab";
+  let top = -9, eyeY = 0, ec = 0;
+  for (let i = 0; i < nb; i++) if (aw[i] < 5) top = Math.max(top, P[i * 3 + 1]);
+  for (const [s0, c] of M.h.eyes) for (let i = s0; i < s0 + c; i++) { eyeY += P[i * 3 + 1]; ec++; }
+  eyeY /= ec;
+  const chinY = P[M.chinIdx * 3 + 1], browY = eyeY + .022 * Ht, shoulderY = chinY - .055 * Ht;
+  let zlo = 9, zhi = -9; for (let i = 0; i < nb; i++) { const y = P[i * 3 + 1]; if (aw[i] < 5 && y > eyeY + .02 * Ht && y < eyeY + .05 * Ht) { zlo = Math.min(zlo, P[i * 3 + 2]); zhi = Math.max(zhi, P[i * 3 + 2]); } }
+  const zc = (zlo + zhi) / 2;
+  const gap = (hijab ? .007 : .010) * Ht, y0 = top + gap * .6;
+  // Hem: lower at the front and back than over the shoulders, like real draped cloth.
+  const hem = (a) => { const c = Math.abs(Math.cos(a)); return chinY - (hijab ? .075 + .075 * c * c : .12 + .07 * c) * Ht; };
+  const yB = Math.min(hem(0), hem(Math.PI));
+  const NR = 56, NA = 96, dy = (y0 - yB) / (NR - 1);
+  // Widest body point per row and direction (arms only at the shoulder cap).
+  const R = Array.from({ length: NR }, () => new Float32Array(NA));
+  for (let i = 0; i < nb; i++) {
+    const y = P[i * 3 + 1]; if (y < yB - dy || y > y0) continue;
+    if (aw[i] > 26 && (hijab || y < shoulderY - .02 * Ht)) continue;
+    const x = P[i * 3], z = P[i * 3 + 2] - zc, row = Math.round((y0 - y) / dy); if (row < 0 || row >= NR) continue;
+    const a = ((Math.atan2(x, z) / (2 * Math.PI)) + 1) % 1, k = Math.floor(a * NA) % NA, r = Math.hypot(x, z);
+    if (r > R[row][k]) R[row][k] = r;
+  }
+  for (const row of R) for (let pass = 0; pass < 3; pass++) for (let k = 0; k < NA; k++) if (!row[k]) row[k] = Math.max(row[(k + 1) % NA], row[(k + NA - 1) % NA]);
+  // Hang: never narrower than any row above; then soften.
+  for (let r = 1; r < NR; r++) for (let k = 0; k < NA; k++) R[r][k] = Math.max(R[r][k], R[r - 1][k]);
+  for (let pass = 0; pass < 3; pass++) for (const row of R) { const c = row.slice(); for (let k = 0; k < NA; k++) row[k] = (c[(k + NA - 1) % NA] + 2 * c[k] + c[(k + 1) % NA]) / 4; }
+  const rad = (r, a) => { const f = (((a / (2 * Math.PI)) % 1) + 1) % 1 * NA, k = Math.floor(f) % NA, t = f - Math.floor(f); return R[r][k] * (1 - t) + R[r][(k + 1) % NA] * t; };
+  // Half-width of the face opening (radians) at a height.
+  const open = (y) => {
+    if (y >= browY) return 0;
+    const arch = Math.sqrt(smooth(browY, browY - .03 * Ht, y));
+    if (hijab) return .62 * arch * (1 - smooth(chinY + .012 * Ht, chinY - .012 * Ht, y));
+    return (.58 + .55 * smooth(chinY + .01 * Ht, chinY - .12 * Ht, y)) * arch;
+  };
+  const NC = 120, pos = new Float32Array(NR * (NC + 1) * 3), uv = new Float32Array(NR * (NC + 1) * 2), idx = [];
+  for (let r = 0; r < NR; r++) {
+    const yr = y0 - r * dy, a0 = open(yr);
+    for (let c = 0; c <= NC; c++) {
+      const a = a0 + (c / NC) * (2 * Math.PI - 2 * a0);
+      // Rows run from the crown to this column's hem (rows above the chin stay level).
+      const yh = hem(a), y = yr > chinY ? yr : chinY - (chinY - yr) / (chinY - yB) * (chinY - yh);
+      const rf = (y0 - y) / dy, r0 = Math.min(NR - 1, Math.floor(rf)), r1 = Math.min(NR - 1, r0 + 1), hang = smooth(chinY, yh, y);
+      let rr = rad(r0, a) + (rad(r1, a) - rad(r0, a)) * (rf - r0) + gap * (r ? 1 : 0) + (hijab ? .006 : .02) * Ht * hang;     // loosens as it falls
+      rr *= 1 + (hijab ? .008 : .03) * hang * Math.sin(a * (hijab ? 7 : 13));                         // soft folds below the chin
+      const o = (r * (NC + 1) + c);
+      pos.set([Math.sin(a) * rr, y, zc + Math.cos(a) * rr], o * 3);
+      uv.set([a / (2 * Math.PI) * 80, (y0 - y) / Ht * 80], o * 2);
     }
   }
-  const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setIndex(new T.BufferAttribute(sh.tris, 1)); g.computeVertexNormals();
-  return g;
+  for (let r = 0; r < NR - 1; r++) for (let c = 0; c < NC; c++) { const i = r * (NC + 1) + c, j = i + NC + 1; idx.push(i, j, i + 1, i + 1, j, j + 1); }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.BufferAttribute(pos, 3)); geo.setAttribute("uv", new T.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  // Closed rings (above the face): join the seam's normals so no crease shows.
+  const nrm = geo.attributes.normal.array;
+  for (let r = 0; r < NR; r++) if (!open(y0 - r * dy)) { const a = r * (NC + 1) * 3, b = (r * (NC + 1) + NC) * 3; for (let k = 0; k < 3; k++) { const m = (nrm[a + k] + nrm[b + k]) / 2; nrm[a + k] = nrm[b + k] = m; } }
+  const yA = top - .03 * Ht, rA = Math.max(0, Math.min(NR - 1, Math.round((y0 - yA) / dy)));
+  return { geo, zc, yA, agal: { x: rad(rA, Math.PI / 2) + gap * .4, zf: rad(rA, 0) + gap * .4, zb: rad(rA, Math.PI) + gap * .4 } };
 }
 async function buildFigure(p) {
   const M = await loadModel(p.body), skins = await fetchJSON(asset("skins.json"));
@@ -401,7 +445,7 @@ async function buildFigure(p) {
   const T = THREE, g = new T.Group(), H = p.height / 100;
   const { P, rings } = shape(M, p);
   const N = normalsOf(P, M.idx, M.n);
-  const add = (geo, mat, shadow = true) => { const m = new T.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = true; g.add(m); return m; };
+  const add = (geo, mat, shadow = true) => { const m = new T.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = false; g.add(m); return m; };   // shadows go on the floor only (self-shadows read as dark marks)
 
   // Body (minus what the clothes cover, so skin never pokes through).
   const hidden = new Uint8Array(M.n); parts.forEach((X) => { if (X.h.kind === "clothes") for (const i of X.del) hidden[i] = 1; });
@@ -420,6 +464,7 @@ async function buildFigure(p) {
   // Clothes, shoes, hair, brows, lashes, eyes.
   for (const X of parts) {
     const pos = fitProxy(X, P), nrm = normalsOf(pos, X.oidx, X.h.n);
+    if (X.h.kind === "clothes") for (let i = 0; i < pos.length; i++) pos[i] += nrm[i] * .0025;   // a few mm off the skin, so it never pokes through
     const geo = new T.BufferGeometry();
     geo.setAttribute("position", new T.BufferAttribute(expand(pos, X.rmap), 3));
     geo.setAttribute("normal", new T.BufferAttribute(expand(nrm, X.rmap), 3));
@@ -429,16 +474,18 @@ async function buildFigure(p) {
     if (X.h.kind === "eyebrows" || X.h.kind === "eyelashes") mesh.renderOrder = 2;
   }
 
-  // Hijab / ghutra volume shell (+ agal).
+  // Hijab / ghutra cloth (+ agal).
   if (p.hairStyle === "Hijab" || p.hairStyle === "Ghutra") {
-    const cloth = new T.MeshStandardMaterial({ color: lin(p.hairStyle === "Ghutra" && p.hairColor === HAIR[0][1] ? "#f3f1ec" : p.hairColor), roughness: .92, side: T.DoubleSide });
-    add(buildShell(P, N, M.shells[p.hairStyle === "Hijab" ? "hijab" : "ghutra"], (p.hairStyle === "Hijab" ? .011 : .009) * H, p.hairStyle === "Hijab" ? 8 : 12), cloth);
-    if (p.hairStyle === "Ghutra") {
-      let top = 0; for (let i = 0; i < M.nb; i++) top = Math.max(top, P[i * 3 + 1]);
-      const yA = top - .036 * H;                                         // around the crown, from the real head top
-      let hx = 0, zb = 9, zf = -9; for (let i = 0; i < M.nb; i++) if (M.armW[i] < 5 && Math.abs(P[i * 3 + 1] - yA) < .006 * H) { hx = Math.max(hx, Math.abs(P[i * 3])); zb = Math.min(zb, P[i * 3 + 2]); zf = Math.max(zf, P[i * 3 + 2]); }
-      const agal = new T.MeshPhysicalMaterial({ color: lin("#151515"), roughness: .45, clearcoat: .3 }); hx += .013 * H;
-      [0, .011 * H].forEach((dy) => { const r = new T.Mesh(new T.TorusGeometry(1, .0042 * H / hx, 12, 72), agal); r.rotation.x = Math.PI / 2; r.scale.set(hx, (zf - zb) / 2 + .013 * H, hx); r.position.set(0, yA + dy, (zf + zb) / 2); r.castShadow = true; g.add(r); });
+    const D = drape(M, P, p.hairStyle, H), gh = p.hairStyle === "Ghutra", red = gh && p.hairColor === HAIR[4][1];
+    const cloth = new T.MeshStandardMaterial({ color: red ? 0xffffff : lin(gh ? "#ebe9e3" : p.hairColor), map: red ? shemaghTex() : null, roughness: .9, side: T.DoubleSide });
+    add(D.geo, cloth);
+    if (gh) {
+      const agal = new T.MeshPhysicalMaterial({ color: lin("#141414"), roughness: .5, clearcoat: .25 }), A = D.agal, tube = .0045 * H;
+      [0, .012 * H].forEach((dy) => {
+        const ring = new T.Mesh(new T.TorusGeometry(1, tube / A.x, 12, 80), agal);
+        ring.rotation.x = Math.PI / 2; ring.scale.set(A.x + tube, (A.zf + A.zb) / 2 + tube, A.x);
+        ring.position.set(0, D.yA - dy, D.zc + (A.zf - A.zb) / 2); ring.castShadow = true; g.add(ring);
+      });
     }
   }
   g.userData.rings = rings; g.userData.H = H;

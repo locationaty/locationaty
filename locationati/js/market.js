@@ -110,7 +110,7 @@ function thumb(item, opts = {}) {
   const ph = item.photos && item.photos[0];
   if (ph) return `<img src="${esc(A.IMG(ph))}" alt="${esc(item.title)}" loading="lazy">`;
   const cat = MARKET_CATS[item.cat] || MARKET_CATS.cameras;
-  if (item.f?.body && window.MANNEQUIN) return `<div class="mk-fig"><img data-fig="${esc(JSON.stringify(item.f.body))}" alt="${esc(item.title)}: physical profile"></div>`;
+  if (item.f?.body && window.MANNEQUIN) return `<div class="mk-fig"><span class="mq-load">Loading 3D…</span><img data-fig="${esc(JSON.stringify(item.f.body))}" alt="${esc(item.title)}: physical profile"></div>`;
   return `<div class="mk-ph" style="--acc:${cat.accent}">${ICONS[SUB_ICON[item.subtype] || CAT_ICON[item.cat] || "box"]}${opts.small ? "" : `<span>${esc(cat.person ? "Photo on request" : item.subtype || cat.label)}</span>`}</div>`;
 }
 
@@ -206,7 +206,7 @@ function supplierCTA(catKey) {
 /* ---------- Public: item page ---------- */
 function itemPage(m) {
   const items = getItems(); const item = items.find((i) => i.id === m[1]);
-  if (!item || !isPublic(item)) { A.setTitle("Not available"); A.view.innerHTML = `<div class="wrap empty"><h2>This listing isn't available.</h2><p class="muted">The supplier may have paused it.</p><a class="btn" href="#/market">Back to the marketplace</a></div>`; return; }
+  if (!item || !isPublic(item)) { A.setTitle("Not available"); A.view.innerHTML = `<div class="wrap empty"><h2>This listing isn't available.</h2><p class="muted">The supplier may have paused it.</p><a class="btn" href="#/explore">Explore locations</a></div>`; return; }
   item.views = (item.views || 0) + 1;
   if (isLive()) LIVE.bumpViews(item.id); else saveItems(items);
   const cat = MARKET_CATS[item.cat]; const v = vendorOf(item.vendor); const f = item.f || {};
@@ -224,7 +224,7 @@ function itemPage(m) {
   const similar = getItems().filter((i) => isPublic(i) && i.id !== item.id && i.cat === item.cat && (i.subtype === item.subtype || i.vendor === item.vendor)).slice(0, 4);
   const qtyMax = cat.person ? (f.headcount || 1) : (item.qty || 1);
   view(`<div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#/market">Marketplace</a><span>/</span><a href="#/market/${item.cat}">${cat.label}</a><span>/</span><span>${esc(item.subtype)}</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><span>${cat.label}</span><span>/</span><span>${esc(item.subtype)}</span></nav>
     <div class="detail" style="padding-top:8px">
       <div style="min-width:0">
         <div class="mk-hero ${cat.person ? "tall" : ""}">${thumb(item)}</div>
@@ -283,7 +283,7 @@ function view(html) { A.view.innerHTML = html; }
 /* ---------- Public: supplier page ---------- */
 function supplierPage(m) {
   const v = vendorOf(m[1]);
-  if (!v || (v.status || "Active") !== "Active") { A.setTitle("Not found"); view(`<div class="wrap empty"><h2>Supplier not found.</h2><a class="btn" href="#/market">Back to the marketplace</a></div>`); return; }
+  if (!v || (v.status || "Active") !== "Active") { A.setTitle("Not found"); view(`<div class="wrap empty"><h2>Supplier not found.</h2><a class="btn" href="#/explore">Explore locations</a></div>`); return; }
   const cat = MARKET_CATS[v.cat];
   const list = getItems().filter((i) => i.vendor === v.id && isPublic(i));
   A.setTitle(v.company);
