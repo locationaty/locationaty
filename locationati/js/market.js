@@ -564,6 +564,7 @@ function pDash(main, v, q) {
     </div>`;
   const drawChart = (metric) => {
     const vals = metric === "views" ? vSeries : rSeries, max = Math.max(1, ...vals);
+    if (!A.$("#ptChart")) return;
     A.$("#ptChart").innerHTML = `<div class="pt-bars">${vals.map((x, i) => `<div class="pt-b" tabindex="0" style="--h:${Math.max(4, Math.round((x / max) * 100))}%;--d:${i * 25}ms"><span class="pt-tip"><b>${x}</b> ${metric === "views" ? "views" : "requests"}<small>${dayLabel(i, vals.length)}</small></span></div>`).join("")}</div><div class="pt-axis"><span>${dayLabel(0, vals.length)}</span><span>Today</span></div>`;
   };
   drawChart("views"); countUp(main);
@@ -622,6 +623,7 @@ function pItems(main, v, q) {
     if (filter) list = list.filter((i) => i.status === filter);
     if (text) { const w = text.toLowerCase(); list = list.filter((i) => [i.title, i.subtype, i.id, ...Object.values(i.f || {}).flat()].join(" ").toLowerCase().includes(w)); }
     const box = A.$("#ptList");
+    if (!box) return; // page already changed
     if (!list.length) { box.innerHTML = `<div class="pt-card pt-empty-big"><span class="pt-co-ic">${ICONS[CAT_ICON[v.cat]]}</span><h2>${text ? "Nothing matches" : "Nothing here yet"}</h2><p>${text ? "Try another word." : `Add your first ${cat.noun}, or import everything from your website in one go.`}</p>${text ? "" : `<div class="pt-head-act" style="justify-content:center"><a class="pt-btn pt-btn-acc" href="#/portal/item/new">${UI.plus} Add ${cat.noun}</a><a class="pt-btn" href="#/portal/import">${UI.globe} Import</a></div>`}</div>`; return; }
     box.innerHTML = mode === "grid"
       ? `<div class="pt-grid">${list.map((i, k) => `<article class="pt-item ${i.status}" style="--k:${Math.min(k, 12)}">
