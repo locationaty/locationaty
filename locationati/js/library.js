@@ -72,10 +72,10 @@ function page(m, q) {
 
   const f = A.$("#libForm");
   let tm;
-  const apply = () => { const d = new FormData(f); refocus = document.activeElement === f.q; A.goQuiet(link({ ...s, q: d.get("q").trim(), av: d.get("av"), sort: d.get("sort"), priced: d.get("priced") === "1" })); };
+  const apply = () => { if (!f.isConnected) return; const d = new FormData(f); refocus = document.activeElement === f.q; A.goQuiet(link({ ...s, q: d.get("q").trim(), av: d.get("av"), sort: d.get("sort"), priced: d.get("priced") === "1" })); };
   if (refocus) { refocus = false; f.q.focus(); f.q.setSelectionRange(f.q.value.length, f.q.value.length); }
   f.addEventListener("submit", (e) => { e.preventDefault(); apply(); });
-  f.addEventListener("change", apply);
+  f.addEventListener("change", (e) => { if (e.target !== f.q) apply(); }); // the search box updates as you type; its "change" fires on blur, mid-redraw
   f.q.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(apply, 250); });
   A.$$(".lib-card").forEach((b) => b.addEventListener("click", () => request(LIBRARY.find((l) => l.rn === b.dataset.rn))));
 }
