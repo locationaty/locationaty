@@ -212,7 +212,17 @@ const routes = [
   [/^\/crew\/field$/, (m, q) => { if (!(window.TALENT && TALENT.fieldGate())) crew(m, q); }]
 ];
 
+// Before swapping the page, let go of the focused field: its blur/change handlers can redraw,
+// and a redraw in the middle of another one crashes. A redraw asked for mid-redraw waits its turn.
+let routing = false;
 function route() {
+  if (routing) { setTimeout(route); return; }
+  const act = document.activeElement;
+  if (act && act !== document.body && view.contains(act)) act.blur();
+  routing = true;
+  try { renderRoute(); } finally { routing = false; }
+}
+function renderRoute() {
   const raw = location.hash.slice(1) || "/";
   let [path, qs] = raw.split("?");
   if (path.length > 1) path = path.replace(/\/+$/, ""); // "#/portal/" works like "#/portal"
