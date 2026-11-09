@@ -1,0 +1,17 @@
+%% Techana Sales OS — brains_sync tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__brains_raw {
+    text endpoint PK
+    text key PK
+    jsonb payload
+    timestamptz fetched_at
+  }
+  public__brains_sync_runs {
+    bigint id PK
+    text status
+    timestamptz started_at
+    timestamptz finished_at
+    jsonb summary
+    text error
+  }

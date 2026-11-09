@@ -1,0 +1,79 @@
+%% Techana Sales OS — invoices tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__invoice_edit_requests {
+    uuid id PK
+    uuid invoice_id FK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid handled_by FK
+    _text_arr change_types
+    text status
+    date invoice_date
+    numeric invoice_total
+    int more_columns "+49 more"
+  }
+  public__invoices {
+    uuid id PK
+    uuid order_id FK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid uploaded_by FK
+    text barcode
+    date invoice_date
+    numeric amount
+    text invoice_no UK
+    int more_columns "+3 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__orders {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid approved_by FK
+    uuid driver_task_id FK
+    uuid closed_by FK
+    text status
+    numeric subtotal
+    numeric total
+    int more_columns "+40 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__customers ||--o{ public__invoice_edit_requests : "customer_id"
+  public__salespeople ||--o{ public__invoice_edit_requests : "handled_by"
+  public__invoices ||--o{ public__invoice_edit_requests : "invoice_id"
+  public__salespeople ||--o{ public__invoice_edit_requests : "salesperson_id"
+  public__customers ||--o{ public__invoices : "customer_id"
+  public__orders ||--o{ public__invoices : "order_id"
+  public__salespeople ||--o{ public__invoices : "salesperson_id"
+  public__salespeople ||--o{ public__invoices : "uploaded_by"
+  public__salespeople ||--o{ public__orders : "approved_by"
+  public__salespeople ||--o{ public__orders : "closed_by"
+  public__customers ||--o{ public__orders : "customer_id"
+  public__salespeople ||--o{ public__orders : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

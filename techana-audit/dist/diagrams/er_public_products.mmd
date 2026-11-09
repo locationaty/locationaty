@@ -1,0 +1,196 @@
+%% Techana Sales OS — products tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__product_discoveries {
+    uuid id PK
+    uuid run_id FK
+    text name
+    text brand
+    numeric est_price_sar
+    text status
+    text dedup_key UK
+    text category
+    jsonb source_urls
+    int more_columns "+16 more"
+  }
+  public__product_gift_offers {
+    uuid id PK
+    uuid gift_product_id FK
+    text code UK
+    text title_ar
+    text title_en
+    text buy_brand
+    integer gift_qty
+    text buy_pattern
+    _uuid_arr buy_product_ids
+    int more_columns "+7 more"
+  }
+  public__product_price_log {
+    bigint id PK
+    uuid product_id FK
+    uuid changed_by FK
+    numeric old_price
+    numeric new_price
+    text changed_by_name
+    numeric old_vat
+    numeric new_vat
+    text source
+    int more_columns "+2 more"
+  }
+  public__product_push_blocks {
+    uuid product_id PK
+    text blocked_by_name
+    text note
+    uuid blocked_by
+    timestamptz blocked_at
+  }
+  public__product_quality {
+    text key PK
+    uuid product_id FK
+    text brand
+    text status
+    text level
+    text label
+    numeric units_sold
+    integer cases
+    numeric rate_per_100
+    int more_columns "+15 more"
+  }
+  public__product_reel_events {
+    bigint id PK
+    uuid reel_id FK
+    uuid customer_id FK
+    uuid token_id FK
+    text kind
+    integer qty
+    uuid product_id
+    integer watch_ms
+    numeric pct
+    int more_columns "+2 more"
+  }
+  public__product_reel_products {
+    uuid reel_id PK
+    uuid product_id PK
+    integer sort
+  }
+  public__product_reel_saves {
+    uuid customer_id PK
+    uuid reel_id PK
+    timestamptz saved_at
+  }
+  public__product_reel_variants {
+    uuid id PK
+    uuid reel_id FK
+    uuid customer_id FK
+    text status
+    text video_path
+    text share_path
+    text poster_path
+    text source
+    text error
+    int more_columns "+3 more"
+  }
+  public__product_reels {
+    uuid id PK
+    uuid product_id FK
+    text title_ar
+    text title_en
+    text status
+    text feature_ar
+    text feature_en
+    numeric rrp_vat
+    text campaign
+    int more_columns "+13 more"
+  }
+  public__product_relationships {
+    uuid id PK
+    uuid product_id FK
+    uuid related_product_id FK
+    uuid created_by FK
+    numeric qty_ratio
+    text relation UK
+    text note
+    text strength
+    text source
+    int more_columns "+6 more"
+  }
+  public__product_rrp_versions {
+    bigint id PK
+    uuid product_id FK
+    numeric rrp_vat
+    text note
+    uuid set_by
+    text set_label
+    timestamptz set_at
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__partner_accounts {
+    uuid customer_id PK
+    text display_name
+    text status
+    text price_tier
+    boolean portal_enabled
+    boolean pickup_enabled
+    boolean delivery_enabled
+    boolean show_credit
+    jsonb settings
+    int more_columns "+3 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__customers ||--|| public__partner_accounts : "customer_id"
+  public__products ||--o{ public__product_gift_offers : "gift_product_id"
+  public__salespeople ||--o{ public__product_price_log : "changed_by"
+  public__products ||--o{ public__product_price_log : "product_id"
+  public__products ||--|| public__product_push_blocks : "product_id"
+  public__products ||--o{ public__product_quality : "product_id"
+  public__partner_accounts ||--o{ public__product_reel_events : "customer_id"
+  public__product_reels ||--o{ public__product_reel_events : "reel_id"
+  public__products ||--o{ public__product_reel_products : "product_id"
+  public__product_reels ||--o{ public__product_reel_products : "reel_id"
+  public__partner_accounts ||--o{ public__product_reel_saves : "customer_id"
+  public__product_reels ||--o{ public__product_reel_saves : "reel_id"
+  public__customers ||--o{ public__product_reel_variants : "customer_id"
+  public__product_reels ||--o{ public__product_reel_variants : "reel_id"
+  public__products ||--o{ public__product_reels : "product_id"
+  public__salespeople ||--o{ public__product_relationships : "created_by"
+  public__products ||--o{ public__product_relationships : "product_id"
+  public__products ||--o{ public__product_relationships : "related_product_id"
+  public__products ||--o{ public__product_rrp_versions : "product_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

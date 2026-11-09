@@ -1,0 +1,145 @@
+%% Techana Sales OS — seasonal tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__si_bundle_items {
+    uuid bundle_id PK
+    uuid product_id PK
+    integer qty
+    text slot
+    integer sort
+  }
+  public__si_bundle_templates {
+    text code PK
+    text name_en
+    text name_ar
+    _text_arr season_codes
+    jsonb slots
+    boolean active
+  }
+  public__si_bundles {
+    uuid id PK
+    uuid season_id FK
+    text template_code FK
+    text code UK
+    text name_en
+    text name_ar
+    text status
+    text compat_status
+    date launch_date
+    int more_columns "+16 more"
+  }
+  public__si_compat_reviews {
+    uuid product_a PK
+    uuid product_b PK
+    text result
+    text note
+    text source_url
+    text decided_by
+    timestamptz decided_at
+  }
+  public__si_finding_history {
+    bigint id PK
+    uuid finding_id FK
+    uuid run_id FK
+    text kind
+    timestamptz at
+    text actor
+    jsonb changes
+  }
+  public__si_findings {
+    uuid id PK
+    uuid match_product_id FK
+    uuid run_id FK
+    text product_name
+    text brand
+    text model
+    date launch_date
+    text own_brand_potential
+    jsonb own_brand_brief
+    int more_columns "+32 more"
+  }
+  public__si_opportunities {
+    uuid id PK
+    uuid finding_id FK
+    uuid season_id FK
+    text title
+    text status
+    text target_customer
+    text concept
+    _text_arr selling_features
+    _text_arr differentiation
+    int more_columns "+12 more"
+  }
+  public__si_radar_runs {
+    uuid id PK
+    uuid season_id FK
+    text kind
+    text status
+    integer findings_updated
+    text trigger
+    timestamptz started_at
+    timestamptz finished_at
+    integer findings_new
+    int more_columns "+6 more"
+  }
+  public__si_reports {
+    uuid id PK
+    text kind UK
+    date period_from UK
+    date period_to
+    jsonb body
+    int more_columns "+1 more"
+  }
+  public__si_seasons {
+    uuid id PK
+    text code UK
+    text name_ar
+    text name_en
+    text kind
+    text date_basis
+    date peak_date
+    text date_confidence
+    text date_note
+    int more_columns "+10 more"
+  }
+  public__si_tasks {
+    uuid id PK
+    uuid season_id FK
+    uuid bundle_id FK
+    uuid finding_id FK
+    uuid opportunity_id FK
+    text kind
+    text title
+    text assignee_role
+    date due_date
+    int more_columns "+12 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__si_bundles ||--o{ public__si_bundle_items : "bundle_id"
+  public__products ||--o{ public__si_bundle_items : "product_id"
+  public__si_seasons ||--o{ public__si_bundles : "season_id"
+  public__si_bundle_templates ||--o{ public__si_bundles : "template_code"
+  public__products ||--o{ public__si_compat_reviews : "product_a"
+  public__products ||--o{ public__si_compat_reviews : "product_b"
+  public__si_findings ||--o{ public__si_finding_history : "finding_id"
+  public__si_radar_runs ||--o{ public__si_finding_history : "run_id"
+  public__products ||--o{ public__si_findings : "match_product_id"
+  public__si_radar_runs ||--o{ public__si_findings : "run_id"
+  public__si_findings ||--o{ public__si_opportunities : "finding_id"
+  public__si_seasons ||--o{ public__si_opportunities : "season_id"
+  public__si_seasons ||--o{ public__si_radar_runs : "season_id"
+  public__si_bundles ||--o{ public__si_tasks : "bundle_id"
+  public__si_findings ||--o{ public__si_tasks : "finding_id"
+  public__si_opportunities ||--o{ public__si_tasks : "opportunity_id"
+  public__si_seasons ||--o{ public__si_tasks : "season_id"

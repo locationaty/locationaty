@@ -1,0 +1,23 @@
+%% Techana Sales OS — private.bk* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__bk_assets {
+    uuid id PK
+    text brand_key FK
+    int more_columns "+24 more"
+  }
+  private__bk_brands {
+    text brand_key PK
+    int more_columns "+16 more"
+  }
+  private__bk_candidates {
+    bigint id PK
+    text brand_key FK
+    int more_columns "+13 more"
+  }
+  private__bk_runs {
+    bigint id PK
+    int more_columns "+7 more"
+  }
+  private__bk_brands ||--o{ private__bk_assets : "brand_key"
+  private__bk_brands ||--o{ private__bk_candidates : "brand_key"

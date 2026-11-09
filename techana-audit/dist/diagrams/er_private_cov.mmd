@@ -1,0 +1,85 @@
+%% Techana Sales OS — private.cov* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__cov_audit {
+    bigint id PK
+    int more_columns "+6 more"
+  }
+  private__cov_candidates {
+    uuid id PK
+    uuid customer_id FK
+    text city_code FK
+    int more_columns "+17 more"
+  }
+  private__cov_cities {
+    text code PK
+    int more_columns "+7 more"
+  }
+  private__cov_form_links {
+    uuid id PK
+    uuid customer_id FK
+    int more_columns "+14 more"
+  }
+  private__cov_form_settings {
+    integer id PK
+    int more_columns "+8 more"
+  }
+  private__cov_form_submissions {
+    uuid id PK
+    uuid link_id FK
+    uuid customer_id FK
+    int more_columns "+13 more"
+  }
+  private__cov_form_tokens {
+    uuid link_id PK
+    int more_columns "+1 more"
+  }
+  private__cov_jobs {
+    uuid customer_id PK
+    int more_columns "+16 more"
+  }
+  private__cov_locations {
+    uuid id PK
+    uuid customer_id FK
+    text city_code FK
+    uuid candidate_id FK
+    uuid form_submission_id FK
+    int more_columns "+19 more"
+  }
+  private__cov_place_sites {
+    uuid customer_id PK
+    text place_id PK
+    int more_columns "+3 more"
+  }
+  private__cov_runs {
+    bigint id PK
+    int more_columns "+5 more"
+  }
+  private__cov_settings {
+    integer id PK
+    int more_columns "+14 more"
+  }
+  private__cov_usage {
+    date day PK
+    int more_columns "+3 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    int more_columns "+34 more"
+  }
+  private__cov_cities ||--o{ private__cov_candidates : "city_code"
+  public__customers ||--o{ private__cov_candidates : "customer_id"
+  public__customers ||--|| private__cov_form_links : "customer_id"
+  public__customers ||--o{ private__cov_form_submissions : "customer_id"
+  private__cov_form_links ||--o{ private__cov_form_submissions : "link_id"
+  private__cov_form_links ||--|| private__cov_form_tokens : "link_id"
+  public__customers ||--|| private__cov_jobs : "customer_id"
+  private__cov_candidates ||--o{ private__cov_locations : "candidate_id"
+  private__cov_cities ||--o{ private__cov_locations : "city_code"
+  public__customers ||--o{ private__cov_locations : "customer_id"
+  private__cov_form_submissions ||--o{ private__cov_locations : "form_submission_id"
+  public__customers ||--o{ private__cov_place_sites : "customer_id"
+  public__customers ||--o{ public__customers : "merged_into"

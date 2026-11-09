@@ -1,0 +1,239 @@
+%% Techana Sales OS — customers tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__customer_account_health {
+    uuid customer_id PK
+    text status
+    text set_by_name
+    text reason
+    uuid set_by
+    timestamptz set_at
+  }
+  public__customer_account_health_log {
+    bigint id PK
+    uuid customer_id FK
+    text old_status
+    text new_status
+    text set_by_name
+    text reason
+    uuid set_by
+    timestamptz at
+  }
+  public__customer_assignment_history {
+    bigint id PK
+    uuid customer_id FK
+    uuid from_salesperson_id FK
+    uuid to_salesperson_id FK
+    timestamptz changed_at
+    uuid changed_by
+    text reason
+  }
+  public__customer_brief_views {
+    bigint id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid user_id
+    text mode
+    timestamptz opened_at
+  }
+  public__customer_comm_links {
+    uuid customer_id PK
+    text whatsapp_phone
+    text email
+    text updated_by_name
+    text whatsapp_group
+    int more_columns "+1 more"
+  }
+  public__customer_field_sources {
+    uuid customer_id PK
+    text field PK
+    text source PK
+    text status
+    text recorded_by_name
+    text value
+    text note
+    text import_key
+    timestamptz recorded_at
+    int more_columns "+1 more"
+  }
+  public__customer_intel_profiles {
+    uuid customer_id PK
+    uuid salesperson_id FK
+    text status
+    text status_reason
+    text top_brand
+    integer brands_bought
+    jsonb peer_gap_brands
+    numeric value_90
+    numeric value_prev_90
+    int more_columns "+13 more"
+  }
+  public__customer_profiles {
+    uuid customer_id PK
+    text trade_name
+    text business_type
+    text owner_name
+    text owner_phone
+    text purchasing_name
+    text purchasing_phone
+    text accountant_name
+    text accountant_phone
+    int more_columns "+23 more"
+  }
+  public__customer_push_log {
+    uuid id PK
+    text kind
+    text title
+    text body
+    text url
+    _uuid_arr customer_ids
+    integer devices
+    uuid sent_by
+    int more_columns "+1 more"
+  }
+  public__customer_receipts {
+    bigint id PK
+    uuid customer_id FK
+    text account_code UK
+    date receipt_date UK
+    numeric amount UK
+    text voucher_no UK
+    text source
+    int more_columns "+1 more"
+  }
+  public__customer_sales_metrics {
+    uuid customer_id PK
+    uuid salesperson_id FK
+    date first_date
+    date last_date
+    numeric total_value
+    numeric total_units
+    integer active_skus_90
+    integer total_skus
+    text top_brand
+    int more_columns "+18 more"
+  }
+  public__customer_sales_summary {
+    uuid customer_id PK
+    integer year PK
+    text customer_code
+    integer sku_count
+    date last_purchase_date
+    numeric net_units
+    numeric net_sales
+    date last_positive_month
+    boolean verified
+    int more_columns "+11 more"
+  }
+  public__customer_site_checks {
+    uuid id PK
+    uuid customer_id FK
+    text status
+    text checked_by_name
+    text url
+    text platform
+    integer pages_scanned
+    integer products_found
+    jsonb summary
+    int more_columns "+4 more"
+  }
+  public__customer_sku_metrics {
+    uuid customer_id PK
+    uuid product_id PK
+    uuid salesperson_id FK
+    date first_date
+    date last_date
+    numeric total_units
+    numeric total_value
+    numeric avg_qty
+    numeric median_qty
+    int more_columns "+27 more"
+  }
+  public__customer_touchpoints {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid product_id FK
+    numeric qty
+    date next_date
+    uuid user_id
+    text mode
+    text outcome
+    int more_columns "+4 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__followups {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid lead_id FK
+    text type
+    text status
+    timestamptz due_at
+    text notes
+    int more_columns "+1 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__customers ||--|| public__customer_account_health : "customer_id"
+  public__customers ||--o{ public__customer_account_health_log : "customer_id"
+  public__customers ||--o{ public__customer_assignment_history : "customer_id"
+  public__salespeople ||--o{ public__customer_assignment_history : "from_salesperson_id"
+  public__salespeople ||--o{ public__customer_assignment_history : "to_salesperson_id"
+  public__customers ||--o{ public__customer_brief_views : "customer_id"
+  public__salespeople ||--o{ public__customer_brief_views : "salesperson_id"
+  public__customers ||--|| public__customer_comm_links : "customer_id"
+  public__customers ||--o{ public__customer_field_sources : "customer_id"
+  public__customers ||--|| public__customer_intel_profiles : "customer_id"
+  public__salespeople ||--o{ public__customer_intel_profiles : "salesperson_id"
+  public__customers ||--|| public__customer_profiles : "customer_id"
+  public__customers ||--o{ public__customer_receipts : "customer_id"
+  public__customers ||--|| public__customer_sales_metrics : "customer_id"
+  public__salespeople ||--o{ public__customer_sales_metrics : "salesperson_id"
+  public__customers ||--o{ public__customer_sales_summary : "customer_id"
+  public__customers ||--o{ public__customer_site_checks : "customer_id"
+  public__customers ||--o{ public__customer_sku_metrics : "customer_id"
+  public__products ||--o{ public__customer_sku_metrics : "product_id"
+  public__salespeople ||--o{ public__customer_sku_metrics : "salesperson_id"
+  public__customers ||--o{ public__customer_touchpoints : "customer_id"
+  public__products ||--o{ public__customer_touchpoints : "product_id"
+  public__salespeople ||--o{ public__customer_touchpoints : "salesperson_id"
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__customers ||--o{ public__followups : "customer_id"
+  public__salespeople ||--o{ public__followups : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

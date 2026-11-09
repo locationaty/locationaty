@@ -1,0 +1,152 @@
+{
+ "headers": [
+  {
+   "source": "/00_README.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/10_Techana_Executive_Technology_Report.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/01_Techana_API_Inventory.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/02_Techana_API_Load_Test_Report.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/03_Techana_API_Optimization_Report.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/04_Techana_Current_Database_Architecture.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/05_Techana_Database_Normalization_Audit.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/06_Techana_Proposed_Normalized_Database.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/07_Techana_Database_Visual_Maps.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/08_Techana_Database_Migration_Strategy.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/09_Techana_API_Database_Impact_Analysis.md",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/appendix/(.*)",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/diagrams/(.*)",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/sql/(.*)",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/scripts/(.*)",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "source": "/(.*)",
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex"
+    },
+    {
+     "key": "Cache-Control",
+     "value": "public, max-age=300"
+    }
+   ]
+  }
+ ]
+}

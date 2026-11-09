@@ -1,0 +1,25 @@
+%% Techana Sales OS — private.oi* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__oi_alias_history {
+    bigint id PK
+    int more_columns "+5 more"
+  }
+  private__oi_aliases {
+    uuid id PK
+    uuid product_id FK
+    int more_columns "+12 more"
+  }
+  private__oi_events {
+    bigint id PK
+    int more_columns "+6 more"
+  }
+  private__oi_settings {
+    boolean id PK
+    int more_columns "+3 more"
+  }
+  public__products {
+    uuid id PK
+    int more_columns "+12 more"
+  }
+  public__products ||--o{ private__oi_aliases : "product_id"

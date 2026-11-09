@@ -1,0 +1,38 @@
+%% Techana Sales OS — private.products* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__product_barcodes {
+    bigint id PK
+    uuid product_id FK
+    int more_columns "+9 more"
+  }
+  private__product_merge_moves {
+    bigint id PK
+    int more_columns "+5 more"
+  }
+  private__product_merges {
+    uuid merged_product_id PK
+    uuid keep_product_id FK
+    int more_columns "+3 more"
+  }
+  private__product_primary {
+    uuid product_id PK
+    uuid source_product_id FK
+    int more_columns "+2 more"
+  }
+  private__product_stock_parts {
+    date snapshot_date PK
+    text warehouse PK
+    uuid product_id PK
+    uuid source_product_id PK
+    int more_columns "+3 more"
+  }
+  public__products {
+    uuid id PK
+    int more_columns "+12 more"
+  }
+  public__products ||--o{ private__product_barcodes : "product_id"
+  public__products ||--o{ private__product_merges : "keep_product_id"
+  public__products ||--|| private__product_merges : "merged_product_id"
+  public__products ||--|| private__product_primary : "product_id"
+  public__products ||--o{ private__product_primary : "source_product_id"

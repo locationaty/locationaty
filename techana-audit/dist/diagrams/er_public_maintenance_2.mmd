@@ -1,0 +1,28 @@
+%% Techana Sales OS — maintenance tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__mnt_shipment_events {
+    bigint id PK
+    uuid shipment_id FK
+    text status
+    text description
+    text location
+    timestamptz event_at
+    text source
+    uuid created_by
+  }
+  public__mnt_test_checks {
+    text code PK
+    text name_ar
+    text name_en
+    _text_arr applies_to
+    integer sort
+    boolean active
+  }
+  public__mnt_work_actions {
+    text code PK
+    text name_ar
+    text name_en
+    integer sort
+    boolean active
+  }

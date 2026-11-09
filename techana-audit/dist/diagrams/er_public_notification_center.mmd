@@ -1,0 +1,165 @@
+%% Techana Sales OS — notification_center tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__nc_audit {
+    bigint id PK
+    timestamptz at
+    uuid actor
+    text actor_label
+    text action
+    text entity
+    text entity_key
+    jsonb before
+    jsonb after
+  }
+  public__nc_categories {
+    text code PK
+    text department FK
+    text digest_group FK
+    text name_ar
+    text kind
+    text status
+    text title_tpl
+    text updated_label
+    text description_ar
+    int more_columns "+25 more"
+  }
+  public__nc_conditions {
+    uuid id PK
+    text category UK
+    text rcpt UK
+    text cond_key UK
+    timestamptz first_seen_at
+    timestamptz last_seen_at
+    text last_sig
+    timestamptz last_notified_at
+    integer notify_count
+    int more_columns "+5 more"
+  }
+  public__nc_deliveries {
+    bigint id PK
+    uuid inbox_id FK
+    text status
+    integer http_status
+    uuid sp_id
+    uuid staff_id
+    text category
+    text channel
+    text reason
+    int more_columns "+6 more"
+  }
+  public__nc_departments {
+    text code PK
+    text name_ar
+    text updated_label
+    boolean enabled
+    time_without_time_zone not_before
+    integer sort
+    int more_columns "+1 more"
+  }
+  public__nc_groups {
+    text code PK
+    text name_ar
+    text push_title
+    integer sort
+  }
+  public__nc_inbox {
+    uuid id PK
+    uuid sp_id FK
+    uuid staff_id FK
+    text kind
+    text title
+    text push_title
+    text category
+    text digest_group
+    text department
+    int more_columns "+16 more"
+  }
+  public__nc_metrics {
+    date day PK
+    text key PK
+    numeric value
+  }
+  public__nc_overrides {
+    uuid id PK
+    uuid sp_id FK
+    uuid staff_id FK
+    text category FK
+    text role_key
+    text updated_label
+    text scope
+    boolean enabled
+    _text_arr channels
+    int more_columns "+5 more"
+  }
+  public__nc_runs {
+    bigint id PK
+    text status
+    text slot_key UK
+    text digest_group
+    _text_arr categories
+    text mode
+    timestamptz started_at
+    timestamptz finished_at
+    jsonb stats
+    int more_columns "+1 more"
+  }
+  public__nc_settings {
+    integer id PK
+    boolean push_hide_amounts
+    text updated_label
+    boolean enabled
+    timestamptz paused_until
+    time_without_time_zone quiet_start
+    time_without_time_zone quiet_end
+    integer daily_limit
+    integer catchup_hours
+    int more_columns "+5 more"
+  }
+  public__nc_user_prefs {
+    uuid id PK
+    uuid sp_id FK
+    uuid staff_id FK
+    text category FK
+    boolean muted
+    boolean push_off
+    time_without_time_zone quiet_start
+    time_without_time_zone quiet_end
+    int more_columns "+1 more"
+  }
+  public__ops_staff {
+    uuid id PK
+    uuid auth_user_id FK
+    text home_zone FK
+    text name
+    text name_en
+    text email UK
+    text phone
+    text ops_role
+    integer vehicle_capacity
+    int more_columns "+4 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__nc_departments ||--o{ public__nc_categories : "department"
+  public__nc_groups ||--o{ public__nc_categories : "digest_group"
+  public__nc_inbox ||--o{ public__nc_deliveries : "inbox_id"
+  public__salespeople ||--o{ public__nc_inbox : "sp_id"
+  public__ops_staff ||--o{ public__nc_inbox : "staff_id"
+  public__nc_categories ||--o{ public__nc_overrides : "category"
+  public__salespeople ||--o{ public__nc_overrides : "sp_id"
+  public__ops_staff ||--o{ public__nc_overrides : "staff_id"
+  public__nc_categories ||--o{ public__nc_user_prefs : "category"
+  public__salespeople ||--o{ public__nc_user_prefs : "sp_id"
+  public__ops_staff ||--o{ public__nc_user_prefs : "staff_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

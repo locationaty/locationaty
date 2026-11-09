@@ -1,0 +1,77 @@
+%% Techana Sales OS — ai_designer tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__dsn_asset_prep {
+    uuid asset_id PK
+    text url
+    boolean ok
+    text reason
+    integer src_w
+    integer src_h
+    jsonb bbox
+    numeric white_edge
+    boolean touches_edge
+    int more_columns "+4 more"
+  }
+  public__dsn_designs {
+    uuid id PK
+    uuid run_id FK
+    text format FK
+    uuid item_id FK
+    date design_date UK
+    text brand_key
+    text model
+    text name_en
+    text name_ar
+    int more_columns "+38 more"
+  }
+  public__dsn_events {
+    bigint id PK
+    uuid design_id FK
+    uuid actor
+    text action
+    timestamptz at
+  }
+  public__dsn_formats {
+    text code PK
+    text label_ar
+    integer width
+    integer height
+    text aspect
+    boolean active
+    integer sort
+  }
+  public__dsn_product_flags {
+    uuid item_id PK
+    uuid updated_by
+    text updated_label
+    integer priority
+    text promo_label_ar
+    date promo_until
+    boolean preorder
+    date new_until
+    text note
+    int more_columns "+1 more"
+  }
+  public__dsn_runs {
+    uuid id PK
+    text format FK
+    uuid ai_run_id FK
+    date run_date UK
+    text status
+    text trigger
+    integer planned
+    integer replans
+    jsonb summary
+    int more_columns "+4 more"
+  }
+  public__dsn_settings {
+    text key PK
+    uuid updated_by
+    jsonb value
+    int more_columns "+1 more"
+  }
+  public__dsn_formats ||--o{ public__dsn_designs : "format"
+  public__dsn_runs ||--o{ public__dsn_designs : "run_id"
+  public__dsn_designs ||--o{ public__dsn_events : "design_id"
+  public__dsn_formats ||--o{ public__dsn_runs : "format"

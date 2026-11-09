@@ -1,0 +1,129 @@
+%% Diagram A — Existing core database (AS-IS). Attribute comments mark redundant fields (COPY), unclear links (NO FK) and workflow mixing.
+erDiagram
+  customers {
+    uuid id PK
+    text customer_code
+    text name
+    text city "free text, no city table"
+    uuid salesperson_id FK
+    uuid merged_into "soft merge, 15 rows"
+    text contact_phone "phone slot 1"
+    text default_receiver_phone "phone slot 2"
+    text absher_phone "phone slot 3"
+    text national_address "address shape 1"
+    text validated_address "address shape 2"
+    text default_delivery_address "address shape 3"
+    text cr_doc_path "document column 1 of 6"
+  }
+  customer_profiles {
+    uuid customer_id PK
+    text owner_phone "repeating group 1"
+    text purchasing_phone "repeating group 2"
+    text accountant_phone "repeating group 3"
+    text returns_phone "repeating group 4"
+    text short_address "address shape 4"
+    jsonb other_branches "branches as JSON"
+    text trade_name
+    text legal_name
+  }
+  products {
+    uuid id PK
+    text sku "NOT unique (9 dup groups)"
+    text barcode "NOT unique (9 dup groups)"
+    text brand "free text"
+    text category "free text"
+    text name
+  }
+  mkt_items {
+    uuid id PK
+    uuid product_id FK
+    text sku "COPY of products.sku"
+    text barcode "COPY"
+    text db_name "COPY of products.name"
+    text brand_key "COPY"
+    text category "COPY"
+  }
+  salespeople {
+    uuid id PK
+    uuid auth_user_id
+    text name
+    text role "manager/admin/salesperson/accountant/tech"
+    boolean can_see_stock "capability flag"
+    text warehouse_scope
+  }
+  ops_staff {
+    uuid id PK
+    uuid auth_user_id
+    text name
+    text ops_role "second role vocabulary"
+  }
+  orders {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    text status
+    text approval_status "approval workflow"
+    text prepared_by "TEXT NAME, not FK"
+    text handed_by "TEXT NAME"
+    text courier "shipping workflow"
+    text tracking_no
+    text delivery_city "COPY of fulfilment city"
+  }
+  order_fulfillment {
+    uuid order_id PK
+    text destination_city "city text ×3"
+    text owner_name "TEXT NAME"
+    text override_by_name "TEXT NAME"
+  }
+  mnt_cases {
+    uuid id PK
+    uuid customer_id FK "null in 639 rows"
+    text customer_name "9,701 differ from master"
+    uuid product_id FK "null in 3,637 rows"
+    text brand "744 differ from master"
+    text sku "COPY"
+    text product_name "COPY"
+    jsonb legacy
+  }
+  item_transactions {
+    bigint id PK
+    text doc_no
+    uuid customer_id "NO FK"
+    text customer_code "COPY"
+    uuid product_id "NO FK"
+    text item_name "4,117 differ"
+  }
+  sales_live_lines {
+    text doc_no PK
+    integer line_no PK
+    uuid customer_id "NO FK"
+    uuid product_id "NO FK"
+  }
+  receivables {
+    uuid id PK
+    text invoice_no
+    uuid customer_id FK
+    numeric outstanding_amount "rewritten every 5 min"
+    text display_invoice_no "COPY ×4 tables"
+  }
+  inventory_snapshots {
+    uuid id PK
+    date snapshot_date
+    uuid product_id
+    numeric physical_qty "= SUM(inventory_by_warehouse.qty)"
+  }
+  inventory_by_warehouse {
+    date snapshot_date PK
+    uuid product_id PK
+    text warehouse PK
+    numeric qty
+  }
+  customers ||--o| customer_profiles : "1:1 split"
+  salespeople ||--o{ customers : salesperson_id
+  customers ||--o{ orders : customer_id
+  orders ||--o| order_fulfillment : order_id
+  products ||--o| mkt_items : product_id
+  customers ||--o{ mnt_cases : customer_id
+  products ||--o{ mnt_cases : product_id
+  customers ||--o{ receivables : customer_id
+  products ||--o{ inventory_by_warehouse : product_id

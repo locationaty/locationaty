@@ -1,0 +1,118 @@
+%% Techana Sales OS — smart_order_links tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__sol_campaigns {
+    uuid id PK
+    uuid featured_product FK
+    uuid created_by FK
+    text name
+    text title
+    text brand_logo
+    text created_by_name
+    text intro
+    text cta
+    int more_columns "+12 more"
+  }
+  public__sol_events {
+    bigint id PK
+    uuid link_id FK
+    text kind
+    integer qty
+    uuid customer_id
+    uuid campaign_id
+    text session_id
+    uuid product_id
+    boolean is_bot
+    int more_columns "+1 more"
+  }
+  public__sol_links {
+    uuid id PK
+    uuid customer_id FK
+    uuid campaign_id FK
+    uuid created_by FK
+    text status
+    text created_by_name
+    text revoked_by_name
+    boolean show_prices
+    bytea token_hash UK
+    int more_columns "+13 more"
+  }
+  public__sol_requests {
+    uuid id PK
+    uuid link_id FK
+    uuid customer_id FK
+    uuid campaign_id FK
+    uuid order_id FK
+    uuid decided_by FK
+    text kind
+    text status
+    text contact_name
+    int more_columns "+13 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__orders {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid approved_by FK
+    uuid driver_task_id FK
+    uuid closed_by FK
+    text status
+    numeric subtotal
+    numeric total
+    int more_columns "+40 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__salespeople ||--o{ public__orders : "approved_by"
+  public__salespeople ||--o{ public__orders : "closed_by"
+  public__customers ||--o{ public__orders : "customer_id"
+  public__salespeople ||--o{ public__orders : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"
+  public__salespeople ||--o{ public__sol_campaigns : "created_by"
+  public__products ||--o{ public__sol_campaigns : "featured_product"
+  public__sol_links ||--o{ public__sol_events : "link_id"
+  public__sol_campaigns ||--o{ public__sol_links : "campaign_id"
+  public__salespeople ||--o{ public__sol_links : "created_by"
+  public__customers ||--o{ public__sol_links : "customer_id"
+  public__sol_campaigns ||--o{ public__sol_requests : "campaign_id"
+  public__customers ||--o{ public__sol_requests : "customer_id"
+  public__salespeople ||--o{ public__sol_requests : "decided_by"
+  public__sol_links ||--o{ public__sol_requests : "link_id"
+  public__orders ||--o{ public__sol_requests : "order_id"

@@ -1,0 +1,179 @@
+%% Diagram B — Proposed core database (TO-BE) — PROPOSED, NOT IMPLEMENTED
+erDiagram
+  customers {
+    uuid id PK
+    text customer_code UK
+    text name
+    text legal_name
+    text trade_name
+    uuid city_id FK
+    uuid salesperson_id FK
+    text status
+  }
+  customer_contacts {
+    uuid id PK
+    uuid customer_id FK
+    text role "primary|owner|purchasing|accountant|returns|receiver|absher"
+    text phone_e164
+    text email
+    boolean is_primary
+  }
+  customer_addresses {
+    uuid id PK
+    uuid customer_id FK
+    text kind "national|short|delivery|billing"
+    uuid city_id FK
+    numeric lat
+    numeric lng
+  }
+  customer_documents {
+    uuid id PK
+    uuid customer_id FK
+    text kind
+    text storage_path
+  }
+  customer_aliases {
+    uuid id PK
+    uuid customer_id FK
+    text alias_norm UK
+    text source
+  }
+  customer_merges {
+    uuid merged_customer_id PK
+    uuid canonical_customer_id FK
+  }
+  cities {
+    uuid id PK
+    text code UK
+    text name_ar
+    text zone_code
+  }
+  brands {
+    uuid id PK
+    text key UK
+    text name_en
+  }
+  products {
+    uuid id PK
+    text name
+    uuid brand_id FK
+    uuid category_id FK
+    boolean active
+  }
+  product_identifiers {
+    uuid product_id PK
+    text kind PK "sku|barcode|erp_item_code|model"
+    text value PK
+    text value_norm UK
+  }
+  product_aliases {
+    uuid id PK
+    uuid product_id FK
+    text source
+    text alias_text
+  }
+  mkt_items {
+    uuid id PK
+    uuid product_id FK
+    text name_ar
+    text status
+  }
+  staff {
+    uuid id PK
+    uuid auth_user_id UK
+    text name
+    text email UK
+    boolean active
+  }
+  staff_roles {
+    uuid staff_id PK
+    text role PK
+    text warehouse_scope
+    jsonb capabilities
+  }
+  orders {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    text status
+    numeric total
+  }
+  order_approvals {
+    uuid order_id PK
+    text approval_status
+    uuid approved_by FK
+  }
+  shipments {
+    uuid id PK
+    uuid order_id FK
+    text courier
+    text awb_no
+    uuid shipped_by FK
+  }
+  sales_documents {
+    uuid id PK
+    text source
+    text doc_no
+    uuid customer_id FK
+    uuid salesperson_id FK
+    date doc_date
+  }
+  sales_lines {
+    bigint id PK
+    uuid document_id FK
+    smallint line_no
+    uuid product_id FK
+    text item_label_at_doc "explicit snapshot"
+    numeric qty
+    numeric value
+  }
+  invoices {
+    uuid id PK
+    text erp_name UK
+    uuid customer_id FK
+    date invoice_date
+    numeric amount
+  }
+  invoice_balances {
+    uuid invoice_id PK
+    date as_of PK
+    text source PK
+    numeric outstanding_amount
+  }
+  mnt_cases {
+    uuid id PK
+    uuid customer_id FK
+    text customer_label_at_intake "explicit snapshot"
+    uuid product_id FK
+  }
+  inventory_by_warehouse {
+    date snapshot_date PK
+    uuid product_id PK
+    text warehouse PK
+    numeric qty
+  }
+  customers ||--o{ customer_contacts : customer_id
+  customers ||--o{ customer_addresses : customer_id
+  customers ||--o{ customer_documents : customer_id
+  customers ||--o{ customer_aliases : customer_id
+  customers ||--o| customer_merges : merged_customer_id
+  cities ||--o{ customers : city_id
+  cities ||--o{ customer_addresses : city_id
+  brands ||--o{ products : brand_id
+  products ||--o{ product_identifiers : product_id
+  products ||--o{ product_aliases : product_id
+  products ||--o| mkt_items : product_id
+  staff ||--o{ staff_roles : staff_id
+  staff ||--o{ customers : salesperson_id
+  customers ||--o{ orders : customer_id
+  orders ||--o| order_approvals : order_id
+  orders ||--o{ shipments : order_id
+  staff ||--o{ shipments : shipped_by
+  customers ||--o{ sales_documents : customer_id
+  sales_documents ||--o{ sales_lines : document_id
+  products ||--o{ sales_lines : product_id
+  customers ||--o{ invoices : customer_id
+  invoices ||--o{ invoice_balances : invoice_id
+  customers ||--o{ mnt_cases : customer_id
+  products ||--o{ mnt_cases : product_id
+  products ||--o{ inventory_by_warehouse : product_id

@@ -1,0 +1,183 @@
+%% Techana Sales OS — logistics tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__custody_events {
+    uuid id PK
+    uuid task_id FK
+    uuid proof_id FK
+    uuid return_id FK
+    uuid return_item_id FK
+    integer qty
+    uuid order_id
+    uuid case_id
+    uuid request_id
+    int more_columns "+8 more"
+  }
+  public__delivery_city_aliases {
+    text alias_norm PK
+    text zone_code FK
+    text city_code
+    text city_ar
+    text city_en
+    uuid updated_by
+    text alias
+    boolean active
+    text note
+    int more_columns "+1 more"
+  }
+  public__delivery_zones {
+    text code PK
+    uuid default_driver FK
+    text name_ar
+    text name_en
+    text match_pattern
+    text start_label
+    text start_url
+    float8 start_lat
+    float8 start_lng
+    int more_columns "+6 more"
+  }
+  public__logistics_events {
+    bigint id PK
+    uuid task_id FK
+    text old_status
+    text new_status
+    timestamptz at
+    uuid by_user
+    text by_label
+    text action
+    text note
+    int more_columns "+4 more"
+  }
+  public__logistics_proofs {
+    uuid id PK
+    uuid task_id FK
+    text kind
+    text file_path
+    text mime
+    uuid uploaded_by
+    timestamptz uploaded_at
+    float8 lat
+    float8 lng
+    int more_columns "+2 more"
+  }
+  public__logistics_settings {
+    integer id PK
+    integer service_delivery_min
+    integer service_inventory_min
+    integer service_pickup_min
+    integer service_errand_min
+    text inventory_photo_default
+    text start_location
+    text start_location_url
+    text end_location
+    int more_columns "+3 more"
+  }
+  public__logistics_tasks {
+    uuid id PK
+    uuid request_id FK
+    uuid case_id FK
+    uuid order_id FK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid assigned_to FK
+    uuid depends_on_task FK
+    text task_type
+    int more_columns "+57 more"
+  }
+  public__route_plans {
+    uuid id PK
+    uuid driver_id FK
+    date plan_date UK
+    text start_location
+    text end_location
+    text provider
+    text zone
+    timestamptz started_at
+    timestamptz optimized_at
+    int more_columns "+5 more"
+  }
+  public__route_stops {
+    uuid id PK
+    uuid plan_id FK
+    uuid task_id FK
+    integer seq
+    boolean locked
+    boolean skipped
+    text reason_text
+    timestamptz eta
+    boolean critical
+    int more_columns "+2 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__ops_staff {
+    uuid id PK
+    uuid auth_user_id FK
+    text home_zone FK
+    text name
+    text name_en
+    text email UK
+    text phone
+    text ops_role
+    integer vehicle_capacity
+    int more_columns "+4 more"
+  }
+  public__orders {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid approved_by FK
+    uuid driver_task_id FK
+    uuid closed_by FK
+    text status
+    numeric subtotal
+    numeric total
+    int more_columns "+40 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__logistics_proofs ||--o{ public__custody_events : "proof_id"
+  public__logistics_tasks ||--o{ public__custody_events : "task_id"
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__delivery_zones ||--o{ public__delivery_city_aliases : "zone_code"
+  public__ops_staff ||--o{ public__delivery_zones : "default_driver"
+  public__logistics_tasks ||--o{ public__logistics_events : "task_id"
+  public__logistics_tasks ||--o{ public__logistics_proofs : "task_id"
+  public__ops_staff ||--o{ public__logistics_tasks : "assigned_to"
+  public__customers ||--o{ public__logistics_tasks : "customer_id"
+  public__logistics_tasks ||--o{ public__logistics_tasks : "depends_on_task"
+  public__orders ||--o{ public__logistics_tasks : "order_id"
+  public__salespeople ||--o{ public__logistics_tasks : "salesperson_id"
+  public__delivery_zones ||--o{ public__ops_staff : "home_zone"
+  public__salespeople ||--o{ public__orders : "approved_by"
+  public__salespeople ||--o{ public__orders : "closed_by"
+  public__customers ||--o{ public__orders : "customer_id"
+  public__logistics_tasks ||--o{ public__orders : "driver_task_id"
+  public__salespeople ||--o{ public__orders : "salesperson_id"
+  public__ops_staff ||--o{ public__route_plans : "driver_id"
+  public__route_plans ||--o{ public__route_stops : "plan_id"
+  public__logistics_tasks ||--o{ public__route_stops : "task_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

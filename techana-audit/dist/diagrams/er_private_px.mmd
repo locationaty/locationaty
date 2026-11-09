@@ -1,0 +1,67 @@
+%% Techana Sales OS — private.px* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__px_conversations {
+    uuid id PK
+    uuid customer_id FK
+    uuid token_id FK
+    uuid focus_product_id FK
+    int more_columns "+6 more"
+  }
+  private__px_escalations {
+    uuid id PK
+    uuid customer_id FK
+    uuid token_id FK
+    uuid conversation_id FK
+    uuid product_id FK
+    int more_columns "+12 more"
+  }
+  private__px_feedback {
+    uuid id PK
+    bigint message_id FK
+    uuid customer_id FK
+    uuid product_id FK
+    int more_columns "+11 more"
+  }
+  private__px_knowledge {
+    uuid id PK
+    int more_columns "+17 more"
+  }
+  private__px_knowledge_history {
+    bigint id PK
+    uuid knowledge_id FK
+    int more_columns "+7 more"
+  }
+  private__px_messages {
+    bigint id PK
+    uuid conversation_id FK
+    uuid customer_id FK
+    int more_columns "+12 more"
+  }
+  private__px_settings {
+    boolean id PK
+    int more_columns "+4 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    int more_columns "+34 more"
+  }
+  public__products {
+    uuid id PK
+    int more_columns "+12 more"
+  }
+  public__customers ||--o{ private__px_conversations : "customer_id"
+  public__products ||--o{ private__px_conversations : "focus_product_id"
+  private__px_conversations ||--o{ private__px_escalations : "conversation_id"
+  public__customers ||--o{ private__px_escalations : "customer_id"
+  public__products ||--o{ private__px_escalations : "product_id"
+  public__customers ||--o{ private__px_feedback : "customer_id"
+  private__px_messages ||--|| private__px_feedback : "message_id"
+  public__products ||--o{ private__px_feedback : "product_id"
+  private__px_knowledge ||--o{ private__px_knowledge_history : "knowledge_id"
+  private__px_conversations ||--o{ private__px_messages : "conversation_id"
+  public__customers ||--o{ private__px_messages : "customer_id"
+  public__customers ||--o{ public__customers : "merged_into"

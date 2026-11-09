@@ -1,0 +1,134 @@
+%% Techana Sales OS — whatsapp tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__wa_broadcasts {
+    uuid id PK
+    text title
+    text status
+    text created_by_name
+    text body
+    jsonb segment
+    integer audience_count
+    integer reachable_count
+    int more_columns "+2 more"
+  }
+  public__wa_contact_prefs {
+    uuid customer_id PK
+    text updated_by_name
+    boolean opted_out
+    timestamptz opted_out_at
+    date paused_until
+    text note
+    boolean included
+    int more_columns "+1 more"
+  }
+  public__wa_customer_contacts {
+    uuid id PK
+    uuid customer_id FK
+    text name
+    text phone UK
+    text role
+    text created_by_name
+    text updated_by_name
+    boolean gets_statements
+    boolean gets_offers
+    int more_columns "+3 more"
+  }
+  public__wa_number_tasks {
+    uuid id PK
+    uuid salesperson_id FK
+    text title
+    date due_date UK
+    text assigned_by_name
+    integer total_start
+    integer missing_start
+    timestamptz done_at
+    int more_columns "+1 more"
+  }
+  public__wa_outbox {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid approval_id FK
+    date plan_date UK
+    text phone
+    text status
+    text stage UK
+    text template_key
+    int more_columns "+9 more"
+  }
+  public__wa_rep_profiles {
+    uuid salesperson_id PK
+    text display_name
+    text updated_by_name
+    int more_columns "+1 more"
+  }
+  public__wa_rules {
+    text stage PK
+    text updated_by_name
+    text label
+    integer min_days
+    integer max_days
+    integer repeat_days
+    boolean active
+    integer sort
+    int more_columns "+1 more"
+  }
+  public__wa_settings {
+    integer id PK
+    text sender_phone
+    text business_name
+    numeric min_amount
+    text updated_by_name
+    boolean sending_enabled
+    text provider
+    text portal_url
+    integer send_hour
+    int more_columns "+4 more"
+  }
+  public__wa_templates {
+    text key PK
+    text stage FK
+    text kind
+    text title
+    text updated_by_name
+    text body
+    text attach
+    boolean active
+    int more_columns "+1 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"
+  public__customers ||--|| public__wa_contact_prefs : "customer_id"
+  public__customers ||--o{ public__wa_customer_contacts : "customer_id"
+  public__salespeople ||--o{ public__wa_number_tasks : "salesperson_id"
+  public__customers ||--o{ public__wa_outbox : "customer_id"
+  public__salespeople ||--o{ public__wa_outbox : "salesperson_id"
+  public__salespeople ||--|| public__wa_rep_profiles : "salesperson_id"
+  public__wa_rules ||--o{ public__wa_templates : "stage"

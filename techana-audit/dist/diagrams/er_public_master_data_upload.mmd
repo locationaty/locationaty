@@ -1,0 +1,68 @@
+%% Techana Sales OS — master_data_upload tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__md_column_maps {
+    text kind PK
+    text fingerprint PK
+    uuid updated_by
+    jsonb mapping
+    int more_columns "+1 more"
+  }
+  public__md_sales_lines {
+    bigint id PK
+    uuid customer_id FK
+    uuid product_id FK
+    uuid run_id FK
+    date txn_date
+    numeric qty
+    text invoice_no UK
+    text line_key UK
+    uuid salesperson_id
+    int more_columns "+2 more"
+  }
+  public__md_staging_rows {
+    uuid run_id PK
+    integer n PK
+    jsonb data
+  }
+  public__md_upload_runs {
+    uuid id PK
+    text kind
+    text file_name
+    text uploaded_by_name
+    text status
+    integer rows_total
+    text file_path
+    uuid uploaded_by
+    jsonb summary
+    int more_columns "+3 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__customers ||--o{ public__customers : "merged_into"
+  public__customers ||--o{ public__md_sales_lines : "customer_id"
+  public__products ||--o{ public__md_sales_lines : "product_id"
+  public__md_upload_runs ||--o{ public__md_sales_lines : "run_id"
+  public__md_upload_runs ||--o{ public__md_staging_rows : "run_id"

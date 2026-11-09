@@ -1,0 +1,114 @@
+%% Techana Sales OS — backorders tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__backorder_events {
+    bigint id PK
+    uuid backorder_id FK
+    numeric qty
+    timestamptz at
+    uuid actor
+    text actor_label
+    text action
+    text reason
+    text note
+    int more_columns "+1 more"
+  }
+  public__backorder_incidents {
+    uuid id PK
+    uuid product_id FK
+    text status
+    date eta_date
+    timestamptz opened_at
+    timestamptz closed_at
+    integer open_lines
+    numeric open_units
+    integer customers
+    int more_columns "+8 more"
+  }
+  public__backorder_releases {
+    uuid id PK
+    uuid backorder_id FK
+    uuid order_id FK
+    numeric qty
+    numeric fulfilled_qty
+    text status
+    uuid created_by
+    timestamptz closed_at
+    int more_columns "+1 more"
+  }
+  public__backorders {
+    uuid id PK
+    uuid order_id FK
+    uuid order_item_id FK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid product_id FK
+    numeric unit_price
+    numeric ordered_qty
+    numeric shipped_now_qty
+    int more_columns "+24 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__orders {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid approved_by FK
+    uuid driver_task_id FK
+    uuid closed_by FK
+    text status
+    numeric subtotal
+    numeric total
+    int more_columns "+40 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__backorders ||--o{ public__backorder_events : "backorder_id"
+  public__products ||--o{ public__backorder_incidents : "product_id"
+  public__backorders ||--o{ public__backorder_releases : "backorder_id"
+  public__orders ||--o{ public__backorder_releases : "order_id"
+  public__customers ||--o{ public__backorders : "customer_id"
+  public__orders ||--o{ public__backorders : "order_id"
+  public__products ||--o{ public__backorders : "product_id"
+  public__salespeople ||--o{ public__backorders : "salesperson_id"
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__salespeople ||--o{ public__orders : "approved_by"
+  public__salespeople ||--o{ public__orders : "closed_by"
+  public__customers ||--o{ public__orders : "customer_id"
+  public__salespeople ||--o{ public__orders : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

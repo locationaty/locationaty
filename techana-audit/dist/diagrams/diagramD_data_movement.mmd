@@ -1,0 +1,23 @@
+%% Diagram D — Data movement map: where existing columns go (PROPOSED). Based on the real Techana schema.
+flowchart LR
+  classDef src fill:#fde8e8,stroke:#b42318,color:#5c0b0b
+  classDef dst fill:#e8f1ff,stroke:#2b5fa8,color:#102a4c
+  classDef keep fill:#eef7ee,stroke:#2f7d32,color:#143d16
+  S1["customers.contact_phone<br/>customers.default_receiver_*<br/>customers.absher_phone<br/>customer_profiles.owner/purchasing/accountant/returns_*<br/>customer_profiles.invoice_email"]:::src --> D1["customer_contacts<br/>(customer_id, role, name, phone_e164, email)"]:::dst
+  S2["customers.national_address / validated_address / default_delivery_address / location_* / district<br/>customer_profiles.short_address, building_no, street, postal_code, additional_no, landmark"]:::src --> D2["customer_addresses<br/>(customer_id, kind, structured fields, city_id, lat/lng)"]:::dst
+  S3["customers.cr_doc_path, vat_cert_path, id_doc_path, promissory_note_path/amount/due_at"]:::src --> D3["customer_documents"]:::dst
+  S4["customers.merged_into (15 rows)"]:::src --> D4["customer_merges + one-time re-pointing of child rows"]:::dst
+  S5["private.mnt_customer_aliases (976) · mnt_cases.customer_name (intake labels)"]:::src --> D5["customer_aliases<br/>mnt_cases.customer_label_at_intake (snapshot)"]:::dst
+  S6["products.sku · products.barcode · erp.item_map · supplier_model_mapping · partner_product_aliases · reel_match_hints"]:::src --> D6["product_identifiers (unique per kind)<br/>product_aliases"]:::dst
+  S7["products.brand · mkt_items.brand_key · cat_brands · pi_brands · product_quality.brand"]:::src --> D7["brands ← products.brand_id"]:::dst
+  S8["mkt_items.sku/barcode/db_name/category/model (copies)"]:::src --> D8["dropped → mkt_catalog_v view"]:::dst
+  S9["salespeople + ops_staff (person columns)"]:::src --> D9["staff"]:::dst
+  S10["salespeople.role, can_see_stock, can_manage_marketing, hide_finance, warehouse_scope · ops_staff.ops_role"]:::src --> D10["staff_roles (role, scope, capabilities)"]:::dst
+  S11["item_transactions · sales_live_lines · md_sales_lines"]:::src --> D11["sales_documents (header) ──< sales_lines"]:::dst
+  S12["sales (partial, 1,000 rows)"]:::src --> D12["archive schema (exported, read-only)"]:::dst
+  S13["receivables.outstanding_amount/status/as_of/source (+ overlay)"]:::src --> D13["invoice_balances (invoice_id, as_of, source)"]:::dst
+  S14["erp.invoices · invoices (app, empty)"]:::src --> D14["invoices (canonical header)"]:::dst
+  S15["inventory_snapshots"]:::src --> D15["inventory_snapshots_v (view over inventory_by_warehouse)"]:::dst
+  S16["orders.approval_* · orders.courier/tracking/shipped_*/handed_*/prepared_*"]:::src --> D16["order_approvals · shipments (staff ids instead of names)"]:::dst
+  S17["hh_cities · delivery_city_aliases · city text columns"]:::src --> D17["cities · city_aliases"]:::dst
+  K1["customer_sales_summary · sales_monthly_summary · customer_sku_metrics · event/log tables · erp_audit.docs · receivables_history"]:::keep --> K2["unchanged (derived caches / history) — refreshed from sales_lines and invoice_balances"]:::keep

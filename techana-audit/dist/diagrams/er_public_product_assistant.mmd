@@ -1,0 +1,83 @@
+%% Techana Sales OS — product_assistant tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__pa_content_gaps {
+    uuid product_id PK
+    _text_arr missing
+    integer score
+    integer demand_30d
+    integer unanswered_30d
+    boolean is_new
+    uuid review_id
+    timestamptz first_seen
+    timestamptz resolved_at
+    int more_columns "+1 more"
+  }
+  public__pa_events {
+    bigint id PK
+    uuid customer_id FK
+    uuid token_id FK
+    uuid product_id FK
+    text kind
+    uuid partner_user_id
+    text surface
+    text query
+    jsonb data
+    int more_columns "+1 more"
+  }
+  public__pa_questions {
+    bigint id PK
+    uuid customer_id FK
+    uuid token_id FK
+    uuid product_id FK
+    text kind
+    text status
+    text model
+    uuid partner_user_id
+    text surface
+    int more_columns "+4 more"
+  }
+  public__pa_reports {
+    uuid id PK
+    uuid customer_id FK
+    uuid token_id FK
+    uuid resolved_product_id FK
+    text code
+    text model_text
+    text status
+    uuid partner_user_id
+    text surface
+    int more_columns "+6 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__customers ||--o{ public__customers : "merged_into"
+  public__products ||--|| public__pa_content_gaps : "product_id"
+  public__customers ||--o{ public__pa_events : "customer_id"
+  public__products ||--o{ public__pa_events : "product_id"
+  public__customers ||--o{ public__pa_questions : "customer_id"
+  public__products ||--o{ public__pa_questions : "product_id"
+  public__customers ||--o{ public__pa_reports : "customer_id"
+  public__products ||--o{ public__pa_reports : "resolved_product_id"

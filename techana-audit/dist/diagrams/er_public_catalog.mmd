@@ -1,0 +1,74 @@
+%% Techana Sales OS — catalog tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__cat_bestseller_runs {
+    uuid id PK
+    text status
+    integer version UK
+    text version_label
+    date sales_cutoff
+    timestamptz analyzed_at
+    text analyzed_by
+    jsonb rows
+    jsonb summary
+    int more_columns "+20 more"
+  }
+  public__cat_brands {
+    text brand_key PK
+    text display_name
+    text status
+    text status_note
+    text price_mode
+    integer candidate_count
+    boolean selected
+    integer priority
+    boolean legacy_doc
+    int more_columns "+7 more"
+  }
+  public__cat_product_meta {
+    text brand_key PK
+    text model_key PK
+    text title_ar
+    text section_ar
+    text section_en
+    integer section_sort
+    integer sort
+    text include
+    boolean strategic
+    int more_columns "+4 more"
+  }
+  public__cat_runs {
+    uuid id PK
+    date run_date
+    _text_arr brands
+    text status
+    text note
+    jsonb log
+    timestamptz started_at
+    timestamptz finished_at
+  }
+  public__cat_settings {
+    integer id PK
+    integer max_models
+    integer min_models
+    integer brands_per_day
+    integer min_stock
+    integer min_image_px
+    integer new_days
+    int more_columns "+1 more"
+  }
+  public__cat_versions {
+    uuid id PK
+    text brand_key FK
+    uuid run_id FK
+    text status
+    integer version UK
+    text version_label
+    timestamptz generated_at
+    jsonb products_included
+    jsonb products_excluded
+    int more_columns "+14 more"
+  }
+  public__cat_brands ||--o{ public__cat_product_meta : "brand_key"
+  public__cat_brands ||--o{ public__cat_versions : "brand_key"
+  public__cat_runs ||--o{ public__cat_versions : "run_id"

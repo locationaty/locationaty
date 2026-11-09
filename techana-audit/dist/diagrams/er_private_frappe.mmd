@@ -1,0 +1,37 @@
+%% Techana Sales OS — private.frappe* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__frappe_access_log {
+    bigint id PK
+    int more_columns "+8 more"
+  }
+  private__frappe_customer_map {
+    bigint id PK
+    uuid customer_id FK
+    int more_columns "+8 more"
+  }
+  private__frappe_customers {
+    text name PK
+    int more_columns "+6 more"
+  }
+  private__frappe_invoices {
+    text name PK
+    int more_columns "+30 more"
+  }
+  private__frappe_issues {
+    bigint id PK
+    int more_columns "+8 more"
+  }
+  private__frappe_settings {
+    integer id PK
+    int more_columns "+32 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    int more_columns "+34 more"
+  }
+  public__customers ||--o{ private__frappe_customer_map : "customer_id"
+  public__customers ||--o{ public__customers : "merged_into"

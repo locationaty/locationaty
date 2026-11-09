@@ -1,0 +1,149 @@
+%% Techana Sales OS — sales tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__item_transactions {
+    bigint id PK
+    uuid customer_id FK
+    uuid product_id FK
+    date txn_date
+    text customer_code UK
+    text item_code UK
+    text item_name
+    numeric qty UK
+    numeric unit_price
+    int more_columns "+9 more"
+  }
+  public__sales {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid product_id FK
+    date invoice_date
+    numeric qty
+    numeric unit_price
+    text invoice_no
+    numeric discount
+    int more_columns "+2 more"
+  }
+  public__sales_live_lines {
+    text doc_no PK
+    integer line_no PK
+    date txn_date
+    text item_code
+    numeric qty
+    uuid customer_id
+    uuid product_id
+    numeric value
+    text erp_account
+    int more_columns "+3 more"
+  }
+  public__sales_monthly_summary {
+    date month PK
+    text source_salesperson PK
+    uuid salesperson_id FK
+    numeric net_units
+    numeric net_sales
+    text source
+    numeric report_net_sales
+    numeric report_net_units
+    date report_cutoff
+    int more_columns "+3 more"
+  }
+  public__sales_monthly_top_products {
+    date month PK
+    text scope_name PK
+    integer rank PK
+    uuid salesperson_id FK
+    text sku
+    numeric net_units
+    numeric net_sales
+    text source
+  }
+  public__sales_opportunities {
+    uuid id PK
+    uuid customer_id FK
+    uuid product_id FK
+    uuid salesperson_id FK
+    text type UK
+    text status
+    text title
+    date last_purchase_date
+    date expected_date
+    int more_columns "+34 more"
+  }
+  public__sales_target_history {
+    bigint id PK
+    uuid target_id
+    uuid salesperson_id
+    date month
+    numeric old_revenue
+    numeric new_revenue
+    numeric old_collection
+    numeric new_collection
+    boolean old_verified
+    int more_columns "+4 more"
+  }
+  public__sales_targets {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid approved_by FK
+    date month UK
+    numeric revenue_target
+    numeric collection_target
+    boolean verified
+    text change_reason
+    timestamptz approved_at
+    int more_columns "+1 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__customers ||--o{ public__item_transactions : "customer_id"
+  public__products ||--o{ public__item_transactions : "product_id"
+  public__customers ||--o{ public__sales : "customer_id"
+  public__products ||--o{ public__sales : "product_id"
+  public__salespeople ||--o{ public__sales : "salesperson_id"
+  public__salespeople ||--o{ public__sales_monthly_summary : "salesperson_id"
+  public__salespeople ||--o{ public__sales_monthly_top_products : "salesperson_id"
+  public__customers ||--o{ public__sales_opportunities : "customer_id"
+  public__products ||--o{ public__sales_opportunities : "product_id"
+  public__salespeople ||--o{ public__sales_opportunities : "salesperson_id"
+  public__salespeople ||--o{ public__sales_targets : "approved_by"
+  public__salespeople ||--o{ public__sales_targets : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

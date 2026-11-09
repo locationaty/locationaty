@@ -1,0 +1,164 @@
+%% Techana Sales OS — private.wtb* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__wtb_abdullah_added {
+    uuid id PK
+    int more_columns "+1 more"
+  }
+  private__wtb_abdullah_backup {
+    uuid branch_id PK
+    int more_columns "+6 more"
+  }
+  private__wtb_advertisers {
+    uuid id PK
+    uuid campaign_id FK
+    int more_columns "+8 more"
+  }
+  private__wtb_audit {
+    bigint id PK
+    int more_columns "+7 more"
+  }
+  private__wtb_auto_customers {
+    uuid customer_id PK
+    uuid page_id FK
+    uuid store_id FK
+    int more_columns "+9 more"
+  }
+  private__wtb_auto_runs {
+    bigint id PK
+    int more_columns "+13 more"
+  }
+  private__wtb_boost2_backup {
+    uuid branch_id PK
+    int more_columns "+1 more"
+  }
+  private__wtb_boost_backup {
+    uuid branch_id PK
+    int more_columns "+1 more"
+  }
+  private__wtb_branch_models {
+    uuid branch_id PK
+    uuid product_id PK
+    int more_columns "+7 more"
+  }
+  private__wtb_branches {
+    uuid id PK
+    uuid customer_id FK
+    uuid partner_branch_id FK
+    int more_columns "+27 more"
+  }
+  private__wtb_campaigns {
+    uuid id PK
+    uuid page_id FK
+    int more_columns "+8 more"
+  }
+  private__wtb_events {
+    bigint id PK
+    uuid page_id FK
+    uuid campaign_id FK
+    uuid advertiser_id FK
+    uuid branch_id FK
+    uuid store_id FK
+    int more_columns "+16 more"
+  }
+  private__wtb_google_info {
+    uuid branch_id PK
+    int more_columns "+17 more"
+  }
+  private__wtb_google_probe {
+    integer id PK
+    int more_columns "+1 more"
+  }
+  private__wtb_google_runs {
+    bigint id PK
+    int more_columns "+5 more"
+  }
+  private__wtb_google_usage {
+    date day PK
+    int more_columns "+1 more"
+  }
+  private__wtb_model_content {
+    uuid product_id PK
+    int more_columns "+11 more"
+  }
+  private__wtb_page_models {
+    uuid page_id PK
+    uuid product_id PK
+    int more_columns "+5 more"
+  }
+  private__wtb_pages {
+    uuid id PK
+    uuid product_id FK
+    int more_columns "+9 more"
+  }
+  private__wtb_pins_backup {
+    uuid branch_id PK
+    int more_columns "+5 more"
+  }
+  private__wtb_sales {
+    uuid id PK
+    uuid product_id FK
+    uuid branch_id FK
+    uuid store_id FK
+    uuid campaign_id FK
+    uuid advertiser_id FK
+    int more_columns "+13 more"
+  }
+  private__wtb_settings {
+    integer id PK
+    int more_columns "+5 more"
+  }
+  private__wtb_store_links {
+    uuid store_id PK
+    uuid product_id PK
+    int more_columns "+6 more"
+  }
+  private__wtb_stores {
+    uuid id PK
+    uuid customer_id FK
+    int more_columns "+12 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    int more_columns "+34 more"
+  }
+  public__partner_branches {
+    uuid id PK
+    uuid customer_id FK
+    int more_columns "+10 more"
+  }
+  public__products {
+    uuid id PK
+    int more_columns "+12 more"
+  }
+  private__wtb_campaigns ||--o{ private__wtb_advertisers : "campaign_id"
+  public__customers ||--|| private__wtb_auto_customers : "customer_id"
+  private__wtb_pages ||--o{ private__wtb_auto_customers : "page_id"
+  private__wtb_stores ||--o{ private__wtb_auto_customers : "store_id"
+  private__wtb_branches ||--o{ private__wtb_branch_models : "branch_id"
+  public__products ||--o{ private__wtb_branch_models : "product_id"
+  public__customers ||--o{ private__wtb_branches : "customer_id"
+  public__partner_branches ||--o{ private__wtb_branches : "partner_branch_id"
+  private__wtb_pages ||--o{ private__wtb_campaigns : "page_id"
+  private__wtb_advertisers ||--o{ private__wtb_events : "advertiser_id"
+  private__wtb_branches ||--o{ private__wtb_events : "branch_id"
+  private__wtb_campaigns ||--o{ private__wtb_events : "campaign_id"
+  private__wtb_pages ||--o{ private__wtb_events : "page_id"
+  private__wtb_stores ||--o{ private__wtb_events : "store_id"
+  private__wtb_branches ||--|| private__wtb_google_info : "branch_id"
+  public__products ||--|| private__wtb_model_content : "product_id"
+  private__wtb_pages ||--o{ private__wtb_page_models : "page_id"
+  public__products ||--o{ private__wtb_page_models : "product_id"
+  public__products ||--o{ private__wtb_pages : "product_id"
+  private__wtb_advertisers ||--o{ private__wtb_sales : "advertiser_id"
+  private__wtb_branches ||--o{ private__wtb_sales : "branch_id"
+  private__wtb_campaigns ||--o{ private__wtb_sales : "campaign_id"
+  public__products ||--o{ private__wtb_sales : "product_id"
+  private__wtb_stores ||--o{ private__wtb_sales : "store_id"
+  public__products ||--o{ private__wtb_store_links : "product_id"
+  private__wtb_stores ||--o{ private__wtb_store_links : "store_id"
+  public__customers ||--o{ private__wtb_stores : "customer_id"
+  public__customers ||--o{ public__customers : "merged_into"

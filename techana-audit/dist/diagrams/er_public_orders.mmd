@@ -1,0 +1,162 @@
+%% Techana Sales OS — orders tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__order_approval_audit {
+    bigint id PK
+    text salesperson_name
+    text decided_by_name
+    text decided_by_role
+    numeric total_overdue
+    uuid order_id
+    text order_no
+    uuid customer_id
+    uuid salesperson_id
+    int more_columns "+8 more"
+  }
+  public__order_fulfillment {
+    uuid order_id PK
+    text routing_status
+    text destination_city
+    text city_code
+    text city_ar
+    text city_source
+    text owner_name
+    text override_by_name
+    text delivery_method
+    int more_columns "+19 more"
+  }
+  public__order_fulfillment_events {
+    bigint id PK
+    uuid order_id FK
+    timestamptz at
+    uuid actor
+    text actor_label
+    text action
+    jsonb before
+    jsonb after
+    text note
+  }
+  public__order_invoice_links {
+    bigint id PK
+    uuid order_id FK
+    uuid linked_by FK
+    date invoice_date
+    numeric net_total
+    text doc_key UK
+    text doc_number
+    text display_no
+    text coverage
+    int more_columns "+4 more"
+  }
+  public__order_items {
+    uuid id PK
+    uuid order_id FK
+    uuid product_id FK
+    uuid gift_by FK
+    numeric qty
+    numeric unit_price
+    numeric line_total
+    text gift_by_name
+    text price_source
+    int more_columns "+5 more"
+  }
+  public__order_ops_events {
+    bigint id PK
+    uuid order_id FK
+    uuid by_sp FK
+    text by_name
+    uuid order_item_id
+    text action
+    jsonb detail
+    text note
+    timestamptz at
+  }
+  public__orders {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid approved_by FK
+    uuid driver_task_id FK
+    uuid closed_by FK
+    text status
+    numeric subtotal
+    numeric total
+    int more_columns "+40 more"
+  }
+  public__voice_orders {
+    uuid id PK
+    uuid customer_id FK
+    uuid token_id FK
+    uuid partner_user_id FK
+    uuid order_id FK
+    text model
+    text status
+    text channel
+    uuid actor_user_id
+    int more_columns "+13 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__partner_users {
+    uuid id PK
+    uuid customer_id FK
+    text name
+    text phone
+    uuid auth_user_id UK
+    boolean active
+    int more_columns "+1 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__orders ||--|| public__order_fulfillment : "order_id"
+  public__orders ||--o{ public__order_fulfillment_events : "order_id"
+  public__salespeople ||--o{ public__order_invoice_links : "linked_by"
+  public__orders ||--o{ public__order_invoice_links : "order_id"
+  public__salespeople ||--o{ public__order_items : "gift_by"
+  public__orders ||--o{ public__order_items : "order_id"
+  public__products ||--o{ public__order_items : "product_id"
+  public__salespeople ||--o{ public__order_ops_events : "by_sp"
+  public__orders ||--o{ public__order_ops_events : "order_id"
+  public__salespeople ||--o{ public__orders : "approved_by"
+  public__salespeople ||--o{ public__orders : "closed_by"
+  public__customers ||--o{ public__orders : "customer_id"
+  public__salespeople ||--o{ public__orders : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"
+  public__customers ||--o{ public__voice_orders : "customer_id"
+  public__orders ||--o{ public__voice_orders : "order_id"
+  public__partner_users ||--o{ public__voice_orders : "partner_user_id"

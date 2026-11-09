@@ -1,0 +1,41 @@
+%% Techana Sales OS — private.mwi* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__mwi_candidates {
+    bigint id PK
+    uuid customer_id FK
+    int more_columns "+20 more"
+  }
+  private__mwi_customers {
+    uuid customer_id PK
+    uuid identity_id FK
+    bigint logo_id FK
+    int more_columns "+24 more"
+  }
+  private__mwi_log {
+    bigint id PK
+    int more_columns "+6 more"
+  }
+  private__mwi_owner_queue {
+    uuid customer_id PK
+    int more_columns "+12 more"
+  }
+  private__mwi_runs {
+    bigint id PK
+    int more_columns "+6 more"
+  }
+  private__mwi_settings {
+    boolean id PK
+    int more_columns "+6 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    int more_columns "+34 more"
+  }
+  private__mwi_customers ||--o{ private__mwi_candidates : "customer_id"
+  public__customers ||--|| private__mwi_customers : "customer_id"
+  public__customers ||--|| private__mwi_owner_queue : "customer_id"
+  public__customers ||--o{ public__customers : "merged_into"

@@ -1,0 +1,41 @@
+%% Techana Sales OS — offer_sheets tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__of_items {
+    uuid id PK
+    uuid sheet_id FK
+    uuid product_id FK
+    numeric regular_price_vat
+    numeric offer_price_vat
+    text status
+    integer rank
+    text tier
+    numeric stock
+    int more_columns "+15 more"
+  }
+  public__of_sheets {
+    uuid id PK
+    uuid partner_offer_id FK
+    text status
+    date stock_date
+    text cat_brand_key
+    date week_start UK
+    timestamptz generated_at
+    text generated_label
+    jsonb summary
+    int more_columns "+9 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__products ||--o{ public__of_items : "product_id"
+  public__of_sheets ||--o{ public__of_items : "sheet_id"

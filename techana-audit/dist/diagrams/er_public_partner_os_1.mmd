@@ -1,0 +1,305 @@
+%% Techana Sales OS — partner_os tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__partner_accounts {
+    uuid customer_id PK
+    text display_name
+    text status
+    text price_tier
+    boolean portal_enabled
+    boolean pickup_enabled
+    boolean delivery_enabled
+    boolean show_credit
+    jsonb settings
+    int more_columns "+3 more"
+  }
+  public__partner_branches {
+    uuid id PK
+    uuid customer_id FK
+    text code UK
+    text name
+    text city
+    text address
+    text location_url
+    boolean is_main
+    boolean active
+    int more_columns "+3 more"
+  }
+  public__partner_carts {
+    uuid id PK
+    uuid customer_id FK
+    uuid suggested_by FK
+    uuid branch_id FK
+    uuid order_id FK
+    text kind
+    text status
+    text title
+    text note
+    int more_columns "+2 more"
+  }
+  public__partner_events {
+    bigint id PK
+    uuid customer_id FK
+    uuid token_id FK
+    uuid partner_user_id FK
+    text kind
+    uuid product_id
+    uuid order_id
+    jsonb data
+    timestamptz at
+    int more_columns "+2 more"
+  }
+  public__partner_logins {
+    uuid partner_user_id PK
+    text email
+    text password_hash
+    timestamptz password_set_at
+    integer failed_count
+    timestamptz locked_until
+    timestamptz last_login_at
+    uuid created_by
+    int more_columns "+1 more"
+  }
+  public__partner_logos {
+    bigint id PK
+    uuid customer_id FK
+    text storage_path
+    text mime
+    integer size_bytes
+    integer width
+    integer height
+    uuid token_id
+    uuid partner_user_id
+    int more_columns "+1 more"
+  }
+  public__partner_notifications {
+    uuid id PK
+    uuid customer_id FK
+    text title
+    text entity_type
+    text status
+    text audience
+    uuid recipient_id
+    text channel
+    text category
+    int more_columns "+9 more"
+  }
+  public__partner_offers {
+    uuid id PK
+    uuid source_buyback_line_id FK
+    text kind
+    text title
+    text status
+    integer min_qty
+    integer max_qty_per_customer
+    text price_mode
+    text offer_no UK
+    int more_columns "+17 more"
+  }
+  public__partner_orders {
+    uuid order_id PK
+    uuid customer_id FK
+    uuid cart_id FK
+    uuid token_id FK
+    uuid branch_id FK
+    uuid confirmed_by FK
+    text fulfillment
+    text source
+    text client_request_id UK
+    int more_columns "+5 more"
+  }
+  public__partner_perks {
+    uuid id PK
+    uuid customer_id FK
+    uuid product_id FK
+    text kind
+    text title
+    integer qty
+    integer stock_qty
+    text description
+    integer points_cost
+    int more_columns "+9 more"
+  }
+  public__partner_prices {
+    uuid id PK
+    uuid customer_id FK
+    uuid product_id FK
+    numeric unit_price
+    date valid_from
+    date valid_to
+    text note
+    uuid approved_by
+    timestamptz approved_at
+  }
+  public__partner_users {
+    uuid id PK
+    uuid customer_id FK
+    text name
+    text phone
+    uuid auth_user_id UK
+    boolean active
+    int more_columns "+1 more"
+  }
+  public__partner_ai_summaries {
+    uuid customer_id PK
+    text model
+    text input_hash
+    jsonb summary
+    uuid created_by
+    int more_columns "+1 more"
+  }
+  public__partner_buyback_lines {
+    uuid id PK
+    uuid request_id FK
+    uuid product_id FK
+    uuid swap_product_id FK
+    uuid target_product_id FK
+    integer qty
+    numeric eligible_qty
+    numeric original_unit_price
+    date original_invoice_date
+    int more_columns "+5 more"
+  }
+  public__partner_buyback_requests {
+    uuid id PK
+    uuid customer_id FK
+    uuid branch_id FK
+    uuid token_id FK
+    uuid wh_return_id FK
+    text kind
+    text status
+    text request_no UK
+    text note
+    int more_columns "+6 more"
+  }
+  public__partner_cart_lines {
+    uuid cart_id PK
+    uuid product_id PK
+    uuid reel_id FK
+    integer qty
+    timestamptz added_at
+  }
+  public__partner_carton_import_rows {
+    uuid import_id PK
+    integer row_no PK
+    uuid product_id FK
+    text brand
+    text model
+    text sku
+    text barcode
+    integer existing_qty
+    text status
+    int more_columns "+4 more"
+  }
+  public__partner_carton_imports {
+    uuid id PK
+    text file_name
+    text status
+    integer rows_total
+    integer rows_ok
+    integer rows_flagged
+    integer rows_applied
+    uuid uploaded_by
+    uuid applied_by
+    int more_columns "+2 more"
+  }
+  public__partner_commercial_settings {
+    smallint id PK
+    uuid updated_by
+    numeric margin_threshold_pct
+    integer return_window_days
+    numeric buyback_open_box_haircut_pct
+    integer risk_low_days
+    integer risk_high_days
+    integer offer_max_targets
+    int more_columns "+1 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__orders {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid approved_by FK
+    uuid driver_task_id FK
+    uuid closed_by FK
+    text status
+    numeric subtotal
+    numeric total
+    int more_columns "+40 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__salespeople ||--o{ public__orders : "approved_by"
+  public__salespeople ||--o{ public__orders : "closed_by"
+  public__customers ||--o{ public__orders : "customer_id"
+  public__salespeople ||--o{ public__orders : "salesperson_id"
+  public__customers ||--|| public__partner_accounts : "customer_id"
+  public__customers ||--|| public__partner_ai_summaries : "customer_id"
+  public__partner_accounts ||--o{ public__partner_branches : "customer_id"
+  public__products ||--o{ public__partner_buyback_lines : "product_id"
+  public__partner_buyback_requests ||--o{ public__partner_buyback_lines : "request_id"
+  public__products ||--o{ public__partner_buyback_lines : "swap_product_id"
+  public__products ||--o{ public__partner_buyback_lines : "target_product_id"
+  public__partner_branches ||--o{ public__partner_buyback_requests : "branch_id"
+  public__partner_accounts ||--o{ public__partner_buyback_requests : "customer_id"
+  public__partner_carts ||--o{ public__partner_cart_lines : "cart_id"
+  public__products ||--o{ public__partner_cart_lines : "product_id"
+  public__partner_carton_imports ||--o{ public__partner_carton_import_rows : "import_id"
+  public__products ||--o{ public__partner_carton_import_rows : "product_id"
+  public__partner_branches ||--o{ public__partner_carts : "branch_id"
+  public__partner_accounts ||--o{ public__partner_carts : "customer_id"
+  public__orders ||--o{ public__partner_carts : "order_id"
+  public__salespeople ||--o{ public__partner_carts : "suggested_by"
+  public__partner_accounts ||--o{ public__partner_events : "customer_id"
+  public__partner_users ||--o{ public__partner_events : "partner_user_id"
+  public__partner_users ||--|| public__partner_logins : "partner_user_id"
+  public__customers ||--o{ public__partner_logos : "customer_id"
+  public__partner_accounts ||--o{ public__partner_notifications : "customer_id"
+  public__partner_buyback_lines ||--o{ public__partner_offers : "source_buyback_line_id"
+  public__partner_branches ||--o{ public__partner_orders : "branch_id"
+  public__partner_carts ||--o{ public__partner_orders : "cart_id"
+  public__salespeople ||--o{ public__partner_orders : "confirmed_by"
+  public__partner_accounts ||--o{ public__partner_orders : "customer_id"
+  public__orders ||--|| public__partner_orders : "order_id"
+  public__partner_accounts ||--o{ public__partner_perks : "customer_id"
+  public__products ||--o{ public__partner_perks : "product_id"
+  public__partner_accounts ||--o{ public__partner_prices : "customer_id"
+  public__products ||--o{ public__partner_prices : "product_id"
+  public__partner_accounts ||--o{ public__partner_users : "customer_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

@@ -1,0 +1,82 @@
+%% Techana Sales OS — private.whatsapp* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__wa_ai_access {
+    uuid user_id PK
+    int more_columns "+4 more"
+  }
+  private__wa_ai_audit {
+    bigint id PK
+    int more_columns "+8 more"
+  }
+  private__wa_ai_campaigns {
+    uuid id PK
+    int more_columns "+16 more"
+  }
+  private__wa_ai_contacts {
+    uuid id PK
+    uuid customer_id FK
+    int more_columns "+16 more"
+  }
+  private__wa_ai_dropped {
+    date day PK
+    text kind PK
+    int more_columns "+1 more"
+  }
+  private__wa_ai_facts {
+    uuid id PK
+    uuid contact_id FK
+    uuid message_id FK
+    int more_columns "+2 more"
+  }
+  private__wa_ai_followups {
+    uuid id PK
+    uuid contact_id FK
+    uuid customer_id FK
+    uuid signal_id FK
+    uuid message_id FK
+    int more_columns "+13 more"
+  }
+  private__wa_ai_messages {
+    uuid id PK
+    uuid contact_id FK
+    int more_columns "+15 more"
+  }
+  private__wa_ai_recipients {
+    uuid id PK
+    uuid campaign_id FK
+    uuid contact_id FK
+    uuid customer_id FK
+    int more_columns "+12 more"
+  }
+  private__wa_ai_settings {
+    integer id PK
+    int more_columns "+20 more"
+  }
+  private__wa_ai_signals {
+    uuid id PK
+    uuid message_id FK
+    uuid contact_id FK
+    int more_columns "+11 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    int more_columns "+34 more"
+  }
+  public__customers ||--o{ private__wa_ai_contacts : "customer_id"
+  private__wa_ai_contacts ||--o{ private__wa_ai_facts : "contact_id"
+  private__wa_ai_messages ||--o{ private__wa_ai_facts : "message_id"
+  private__wa_ai_contacts ||--o{ private__wa_ai_followups : "contact_id"
+  public__customers ||--o{ private__wa_ai_followups : "customer_id"
+  private__wa_ai_messages ||--o{ private__wa_ai_followups : "message_id"
+  private__wa_ai_signals ||--|| private__wa_ai_followups : "signal_id"
+  private__wa_ai_contacts ||--o{ private__wa_ai_messages : "contact_id"
+  private__wa_ai_campaigns ||--o{ private__wa_ai_recipients : "campaign_id"
+  private__wa_ai_contacts ||--o{ private__wa_ai_recipients : "contact_id"
+  public__customers ||--o{ private__wa_ai_recipients : "customer_id"
+  private__wa_ai_contacts ||--o{ private__wa_ai_signals : "contact_id"
+  private__wa_ai_messages ||--o{ private__wa_ai_signals : "message_id"
+  public__customers ||--o{ public__customers : "merged_into"

@@ -1,0 +1,70 @@
+%% Techana Sales OS — coach tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__coach_store_checks {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    date checked_on
+    jsonb items
+    _text_arr missing
+    text note
+    uuid by_user
+    text by_label
+    int more_columns "+2 more"
+  }
+  public__coach_support_events {
+    bigint id PK
+    uuid request_id FK
+    text kind
+    timestamptz at
+    uuid by_user
+    text by_label
+    text note
+  }
+  public__coach_support_requests {
+    uuid id PK
+    uuid customer_id FK
+    uuid salesperson_id FK
+    uuid store_check_id FK
+    text status
+    text req_no UK
+    text source
+    _text_arr needs
+    text note
+    int more_columns "+10 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__customers ||--o{ public__coach_store_checks : "customer_id"
+  public__salespeople ||--o{ public__coach_store_checks : "salesperson_id"
+  public__coach_support_requests ||--o{ public__coach_support_events : "request_id"
+  public__customers ||--o{ public__coach_support_requests : "customer_id"
+  public__salespeople ||--o{ public__coach_support_requests : "salesperson_id"
+  public__coach_store_checks ||--o{ public__coach_support_requests : "store_check_id"
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

@@ -1,0 +1,79 @@
+%% Techana Sales OS — video_agent tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__pva_candidates {
+    uuid id PK
+    uuid run_id FK
+    uuid last_run_id FK
+    text source_id FK
+    uuid product_id FK
+    uuid watch_id FK
+    uuid reel_id FK
+    text brand
+    text codec
+    int more_columns "+46 more"
+  }
+  public__pva_events {
+    bigint id PK
+    uuid candidate_id FK
+    uuid run_id FK
+    text kind
+    uuid actor
+    jsonb detail
+    timestamptz at
+  }
+  public__pva_runs {
+    uuid id PK
+    date run_date
+    text status
+    text trigger
+    uuid requested_by
+    timestamptz requested_at
+    timestamptz started_at
+    timestamptz heartbeat_at
+    timestamptz finished_at
+    int more_columns "+5 more"
+  }
+  public__pva_sources {
+    text id PK
+    text brand
+    text kind
+    text base_url
+    text label
+    boolean official
+    text reuse_default
+    boolean active
+    text note
+    int more_columns "+1 more"
+  }
+  public__pva_watch {
+    uuid id PK
+    uuid product_id FK
+    text brand
+    text model
+    text supplier_sku UK
+    _text_arr keywords
+    boolean active
+    text note
+    int more_columns "+1 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__pva_runs ||--o{ public__pva_candidates : "last_run_id"
+  public__products ||--o{ public__pva_candidates : "product_id"
+  public__pva_runs ||--o{ public__pva_candidates : "run_id"
+  public__pva_sources ||--o{ public__pva_candidates : "source_id"
+  public__pva_watch ||--o{ public__pva_candidates : "watch_id"
+  public__pva_candidates ||--o{ public__pva_events : "candidate_id"
+  public__pva_runs ||--o{ public__pva_events : "run_id"
+  public__products ||--o{ public__pva_watch : "product_id"

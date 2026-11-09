@@ -1,0 +1,67 @@
+%% Map 4 — Data duplication map (current). Solid = confirmed by counts/definitions; dashed = suspected (structural signal).
+flowchart TB
+  classDef canon fill:#1f6f5f,color:#fff,stroke:#0b3b31
+  classDef copy fill:#fde8e8,stroke:#b42318,color:#5c0b0b
+  classDef legit fill:#eef7ee,stroke:#2f7d32,color:#143d16
+  subgraph CUSTOMER["Customer facts"]
+    C0["customers (625) — canonical"]:::canon
+    C1["customer_profiles — 4 contact slots, 2nd address block, 36 duplicated phones"]:::copy
+    C2["mnt_cases.customer_name — 9,701 drifted labels"]:::copy
+    C3["mnt_requests / logistics_tasks / field_reports / wh_returns name copies"]:::copy
+    C4["private.bak_* ×3 full copies of customers"]:::copy
+    C5["hh_leads — 60 leads already customers, 42+145 duplicates"]:::copy
+    C6["customer_field_sources (provenance)"]:::legit
+    C0 --> C1 & C2 & C3 & C4
+    C0 -.-> C5
+    C0 --> C6
+  end
+  subgraph PRODUCT["Product facts"]
+    P0["products (2,371; 9 dup SKU + 9 dup barcode groups) — canonical"]:::canon
+    P1["mkt_items — sku, barcode, db_name, category copies (1:1)"]:::copy
+    P2["mnt_cases / mnt_units / dsn_designs / display_sample_* / supplier_claims / wh_* — identity copies (29 tables)"]:::copy
+    P3["brand text in 6 places: products, mkt_items, cat_brands(40), pi_brands(29), product_quality, dv_brand_channels"]:::copy
+    P4["erp.items 3,072 + erp.item_map / private.inv_items 8,979 — ERP mirrors"]:::legit
+    P0 --> P1 & P2 & P3
+    P0 --> P4
+  end
+  subgraph PEOPLE["People"]
+    S0["auth.users (18)"]:::canon
+    S1["salespeople (17)"]:::copy
+    S2["ops_staff (10)"]:::copy
+    S3["partner_users (11) — different tenant"]:::legit
+    S0 --> S1 & S2
+    S0 -.-> S3
+  end
+  subgraph SALES["Sales lines"]
+    T0["one sales fact — does not exist today"]:::canon
+    T1["item_transactions 16,982"]:::copy
+    T2["sales_live_lines 1,602"]:::copy
+    T3["md_sales_lines 7,377"]:::copy
+    T4["sales 1,000 (partial, unusable)"]:::copy
+    T5["erp.invoice_lines 16,450 / erp.cardex_lines 37,277 (mirror)"]:::legit
+    T6["customer_sales_summary / sales_monthly_summary / customer_sku_metrics (derived caches)"]:::legit
+    T0 -.-> T1 & T2 & T3 & T4
+    T1 & T2 & T3 --> T6
+  end
+  subgraph FINANCE["Invoice balances"]
+    F0["erp.invoices 3,463 / erp.payments 2,078 — source of truth"]:::canon
+    F1["receivables 1,555 — overlay rewritten every 5 min"]:::copy
+    F2["private.soa_ledger 5,764"]:::copy
+    F3["invoices (app) 0 rows"]:::copy
+    F4["erp_audit.docs (raw), receivables_history"]:::legit
+    F0 --> F1 & F2 & F3
+    F0 --> F4
+  end
+  subgraph STOCK["Inventory"]
+    I0["inventory_by_warehouse 40,794 — fact"]:::canon
+    I1["inventory_snapshots 36,944 — sum of the fact (0 mismatches)"]:::copy
+    I2["partner_stock_levels / mnt stock views — different entities"]:::legit
+    I0 --> I1
+  end
+  subgraph NOTIF["Notifications"]
+    N0["nc_inbox 5,100 + nc_deliveries — canonical"]:::canon
+    N1["notifications (legacy, 85)"]:::copy
+    N2["partner_notifications 280 — tenant boundary"]:::legit
+    N3["push_log / wa_outbox — delivery logs"]:::legit
+    N0 --> N1
+  end

@@ -1,0 +1,37 @@
+%% Locationaty — current schema (from supabase/schema.sql) and proposed shape (PROPOSED, not implemented)
+erDiagram
+  admins { uuid user_id PK }
+  vendors {
+    text id PK
+    uuid user_id FK "unique, nullable (demo suppliers)"
+    text cat "cameras|production|casting|crew|vehicles"
+    text company
+    text status
+    boolean verified
+    numeric markup
+    jsonb data "contact, phone, email, website, city, about, team, onboard, payout, sync — 1NF issue"
+  }
+  items {
+    text id PK
+    text vendor_id FK
+    text cat
+    text status
+    numeric price
+    integer views
+    jsonb data "title, subtype, unit, qty, desc, photos[], f{category fields}, source — 1NF issue"
+  }
+  requests {
+    text ref PK
+    text item_id FK
+    text vendor_id FK
+    text status
+    jsonb data "dates, qty, name, company, contact, notes"
+  }
+  settings {
+    integer id PK "singleton"
+    jsonb data "markupOn, markup{cat}, round, review{cat}, showSupplierClientPrice"
+  }
+  demo_logins { text vendor_id PK  text email }
+  vendors ||--o{ items : vendor_id
+  vendors ||--o{ requests : vendor_id
+  items ||--o{ requests : item_id

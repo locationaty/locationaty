@@ -1,0 +1,96 @@
+%% Techana Sales OS — private.wl* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__wl_balances {
+    uuid location_id PK
+    uuid product_id PK
+    int more_columns "+6 more"
+  }
+  private__wl_count_lines {
+    uuid id PK
+    uuid count_id FK
+    uuid product_id FK
+    int more_columns "+10 more"
+  }
+  private__wl_counts {
+    uuid id PK
+    uuid location_id FK
+    int more_columns "+12 more"
+  }
+  private__wl_errors {
+    bigint id PK
+    int more_columns "+4 more"
+  }
+  private__wl_import_rows {
+    bigint id PK
+    uuid import_id FK
+    uuid product_id FK
+    uuid location_id FK
+    int more_columns "+16 more"
+  }
+  private__wl_imports {
+    uuid id PK
+    int more_columns "+9 more"
+  }
+  private__wl_issues {
+    uuid id PK
+    uuid location_id FK
+    uuid product_id FK
+    int more_columns "+15 more"
+  }
+  private__wl_legacy_map {
+    text label PK
+    uuid location_id FK
+    int more_columns "+13 more"
+  }
+  private__wl_locations {
+    uuid id PK
+    int more_columns "+19 more"
+  }
+  private__wl_moves {
+    bigint id PK
+    uuid product_id FK
+    uuid from_location FK
+    uuid to_location FK
+    bigint reverses FK
+    int more_columns "+14 more"
+  }
+  private__wl_picks {
+    uuid id PK
+    uuid product_id FK
+    uuid location_id FK
+    int more_columns "+9 more"
+  }
+  private__wl_staff {
+    uuid id PK
+    int more_columns "+7 more"
+  }
+  private__wl_unknown_answers {
+    text item_key PK
+    int more_columns "+8 more"
+  }
+  private__wl_wh_answers {
+    text item_key PK
+    int more_columns "+13 more"
+  }
+  public__products {
+    uuid id PK
+    int more_columns "+12 more"
+  }
+  private__wl_locations ||--o{ private__wl_balances : "location_id"
+  public__products ||--o{ private__wl_balances : "product_id"
+  private__wl_counts ||--o{ private__wl_count_lines : "count_id"
+  public__products ||--o{ private__wl_count_lines : "product_id"
+  private__wl_locations ||--o{ private__wl_counts : "location_id"
+  private__wl_imports ||--o{ private__wl_import_rows : "import_id"
+  private__wl_locations ||--o{ private__wl_import_rows : "location_id"
+  public__products ||--o{ private__wl_import_rows : "product_id"
+  private__wl_locations ||--o{ private__wl_issues : "location_id"
+  public__products ||--o{ private__wl_issues : "product_id"
+  private__wl_locations ||--o{ private__wl_legacy_map : "location_id"
+  private__wl_locations ||--o{ private__wl_moves : "from_location"
+  public__products ||--o{ private__wl_moves : "product_id"
+  private__wl_moves ||--o{ private__wl_moves : "reverses"
+  private__wl_locations ||--o{ private__wl_moves : "to_location"
+  private__wl_locations ||--o{ private__wl_picks : "location_id"
+  public__products ||--o{ private__wl_picks : "product_id"

@@ -1,0 +1,43 @@
+%% Diagram E — Full optimized Techana data architecture: products → APIs → services → schemas → normalized tables. Blue = PROPOSED (not implemented); green/grey = existing.
+flowchart LR
+  classDef ex fill:#eef7ee,stroke:#2f7d32,color:#143d16
+  classDef new fill:#e8f1ff,stroke:#2b5fa8,color:#102a4c
+  classDef db fill:#fff4e5,stroke:#c77800,color:#5a3600
+  subgraph PR["Products (existing)"]
+    A["Staff app techana.io"]:::ex
+    B["Partner portal / TV / catalog"]:::ex
+    C["Staging app"]:::ex
+  end
+  subgraph API["API layer"]
+    R["PostgREST tables + RPC (existing; app boot RPCs consolidated into one app_boot() — proposed)"]:::new
+    E["Edge Functions 61 → ~55 after retiring 3 stubs and 2 duplicates (proposed)"]:::new
+    AU["GoTrue auth (existing)"]:::ex
+    ST["Storage 35 buckets (existing)"]:::ex
+  end
+  subgraph SVC["Services"]
+    CR["pg_cron 138 jobs (existing) → tiered schedules + retention job (proposed)"]:::new
+    AI["AI gate + Anthropic/OpenAI (existing)"]:::ex
+    ERP["ERP / Brains sync → single sales_lines + invoice_balances writer (proposed)"]:::new
+  end
+  subgraph DB["PostgreSQL (one project)"]
+    direction TB
+    PUB[("public — hub entities normalized")]:::db
+    PRIV[("private — server-side working tables (existing)")]:::db
+    ERPS[("erp — mirror (existing)")]:::db
+    PUB --> T1["customers · customer_contacts · customer_addresses · customer_documents · customer_aliases · customer_merges"]:::new
+    PUB --> T2["products · brands · product_categories · product_identifiers · product_aliases · product_merges"]:::new
+    PUB --> T3["staff · staff_roles · roles · cities · city_aliases"]:::new
+    PUB --> T4["sales_documents · sales_lines · invoices · invoice_balances"]:::new
+    PUB --> T5["orders · order_approvals · shipments · order_fulfillment"]:::new
+    PUB --> T6["module tables unchanged: partner_*, mnt_*, wh_*, cr_*, ai_*, nc_*, dv_*, … (+ new FKs)"]:::ex
+    PUB --> T7["compatibility views: salespeople_v, customer_profiles_v, receivables_v, inventory_snapshots_v, item_transactions_v, mkt_catalog_v"]:::new
+  end
+  A & B & C --> R & E & AU & ST
+  R --> PUB
+  E --> R
+  E --> AI
+  CR --> PRIV
+  CR --> ERP
+  ERP --> ERPS
+  ERP --> T4
+  PRIV --> PUB

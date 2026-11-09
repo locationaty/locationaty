@@ -1,0 +1,72 @@
+%% Techana Sales OS — marketing_identity tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__mis_asset_rules {
+    text kind PK
+    text ref PK
+    boolean allow_branding
+    uuid updated_by
+    text note
+    int more_columns "+1 more"
+  }
+  public__mis_exports {
+    bigint id PK
+    uuid customer_id FK
+    uuid token_id FK
+    uuid identity_id FK
+    uuid product_id FK
+    uuid reel_id FK
+    text kind
+    text status
+    uuid partner_user_id
+    int more_columns "+14 more"
+  }
+  public__mis_identities {
+    uuid id PK
+    uuid customer_id FK
+    bigint logo_id FK
+    uuid token_id FK
+    text status
+    integer version UK
+    text logo_path
+    integer logo_w
+    integer logo_h
+    int more_columns "+11 more"
+  }
+  public__mis_scene_cache {
+    uuid customer_id PK
+    text asset_key PK
+    text model
+    jsonb analysis
+    int more_columns "+1 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__customers ||--o{ public__customers : "merged_into"
+  public__customers ||--o{ public__mis_exports : "customer_id"
+  public__mis_identities ||--o{ public__mis_exports : "identity_id"
+  public__products ||--o{ public__mis_exports : "product_id"
+  public__customers ||--o{ public__mis_identities : "customer_id"
+  public__customers ||--o{ public__mis_scene_cache : "customer_id"

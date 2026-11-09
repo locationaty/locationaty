@@ -1,0 +1,79 @@
+%% Techana Sales OS — suppliers tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__supplier_claims {
+    uuid id PK
+    uuid case_id FK
+    uuid unit_id FK
+    uuid product_id FK
+    text fault_code FK
+    text supplier_model
+    text barcode
+    date claim_date
+    text status
+    int more_columns "+19 more"
+  }
+  public__supplier_model_mapping {
+    uuid id PK
+    uuid product_id FK
+    text internal_sku
+    text supplier_model_name
+    text supplier_model_code
+    text supplier
+    boolean serialized
+    boolean media_required
+    boolean active
+    int more_columns "+4 more"
+  }
+  public__supplier_recoveries {
+    uuid id PK
+    uuid claim_id FK
+    uuid product_id FK
+    text kind
+    numeric qty
+    numeric amount
+    text recorded_by_name
+    _text_arr serials
+    text received_into
+    int more_columns "+3 more"
+  }
+  public__supplier_reports {
+    uuid id PK
+    text report_code
+    text generated_by_name
+    text status
+    text supplier UK
+    date period UK
+    integer version UK
+    uuid generated_by
+    timestamptz generated_at
+    int more_columns "+11 more"
+  }
+  public__supplier_scorecards {
+    text supplier PK
+    integer claims_total
+    jsonb best_models
+    jsonb worst_models
+    text basis
+    numeric units_sold
+    numeric sales_value
+    integer products_selling
+    integer cases
+    int more_columns "+14 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__products ||--o{ public__supplier_claims : "product_id"
+  public__products ||--o{ public__supplier_model_mapping : "product_id"
+  public__supplier_claims ||--o{ public__supplier_recoveries : "claim_id"
+  public__products ||--o{ public__supplier_recoveries : "product_id"

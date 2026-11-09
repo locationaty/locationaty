@@ -12,6 +12,7 @@ Then, in Terminal:
 
 Options:
     --name locationaty     Vercel project name (default: locationaty)
+    --root locationati     Folder to upload (default: the site; e.g. techana-audit/dist)
     --team TEAM_ID         Deploy into a team instead of your personal account
     --dry-run              List what would be uploaded, upload nothing
 
@@ -99,13 +100,19 @@ def check_config():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--name", default="locationaty")
+    ap.add_argument("--root", default="locationati", help="folder to upload, relative to this script (default: the Locationaty site)")
     ap.add_argument("--team", default=os.environ.get("VERCEL_TEAM_ID", ""))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--target", choices=["production", "preview"], default="production", help="preview = staging")
     ap.add_argument("--alias", default="", help="Also serve this deploy at this *.vercel.app name (used for staging)")
     a = ap.parse_args()
 
-    check_config()
+    global ROOT
+    ROOT = (Path(__file__).resolve().parent / a.root).resolve()
+    if not ROOT.is_dir():
+        sys.exit(f"{ROOT} is not a folder")
+    if a.root == "locationati":
+        check_config()
     files = collect()
     total = sum(f["size"] for f in files)
     print(f"{len(files)} files, {total / 1e6:.1f} MB from {ROOT}")

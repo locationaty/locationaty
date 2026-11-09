@@ -1,0 +1,102 @@
+%% Techana Sales OS — private.sn* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__sn_corrections {
+    bigint id PK
+    uuid unit_id FK
+    int more_columns "+6 more"
+  }
+  private__sn_events {
+    bigint id PK
+    uuid unit_id FK
+    int more_columns "+15 more"
+  }
+  private__sn_exceptions {
+    uuid id PK
+    uuid unit_id FK
+    int more_columns "+13 more"
+  }
+  private__sn_expected {
+    uuid session_id PK
+    text brand_key PK
+    text serial_key PK
+    uuid product_id FK
+    uuid unit_id FK
+    int more_columns "+5 more"
+  }
+  private__sn_links {
+    uuid id PK
+    uuid old_unit_id FK
+    uuid new_unit_id FK
+    int more_columns "+10 more"
+  }
+  private__sn_patterns {
+    uuid id PK
+    uuid product_id FK
+    int more_columns "+17 more"
+  }
+  private__sn_policy {
+    uuid product_id PK
+    int more_columns "+7 more"
+  }
+  private__sn_rma {
+    uuid id PK
+    int more_columns "+12 more"
+  }
+  private__sn_rma_items {
+    uuid id PK
+    uuid rma_id FK
+    uuid unit_id FK
+    uuid replacement_unit_id FK
+    int more_columns "+5 more"
+  }
+  private__sn_scans {
+    bigint id PK
+    uuid session_id FK
+    int more_columns "+15 more"
+  }
+  private__sn_session_lines {
+    uuid session_id PK
+    uuid product_id PK
+    int more_columns "+2 more"
+  }
+  private__sn_sessions {
+    uuid id PK
+    uuid parent_id FK
+    int more_columns "+17 more"
+  }
+  private__sn_sync_state {
+    integer id PK
+    int more_columns "+3 more"
+  }
+  private__sn_units {
+    uuid id PK
+    uuid product_id FK
+    uuid receiving_session_id FK
+    uuid pick_session_id FK
+    int more_columns "+29 more"
+  }
+  public__products {
+    uuid id PK
+    int more_columns "+12 more"
+  }
+  private__sn_units ||--o{ private__sn_corrections : "unit_id"
+  private__sn_units ||--o{ private__sn_events : "unit_id"
+  private__sn_units ||--o{ private__sn_exceptions : "unit_id"
+  public__products ||--o{ private__sn_expected : "product_id"
+  private__sn_sessions ||--o{ private__sn_expected : "session_id"
+  private__sn_units ||--o{ private__sn_expected : "unit_id"
+  private__sn_units ||--o{ private__sn_links : "new_unit_id"
+  private__sn_units ||--o{ private__sn_links : "old_unit_id"
+  public__products ||--o{ private__sn_patterns : "product_id"
+  public__products ||--|| private__sn_policy : "product_id"
+  private__sn_units ||--o{ private__sn_rma_items : "replacement_unit_id"
+  private__sn_rma ||--o{ private__sn_rma_items : "rma_id"
+  private__sn_units ||--o{ private__sn_rma_items : "unit_id"
+  private__sn_sessions ||--o{ private__sn_scans : "session_id"
+  public__products ||--o{ private__sn_session_lines : "product_id"
+  private__sn_sessions ||--o{ private__sn_session_lines : "session_id"
+  private__sn_sessions ||--o{ private__sn_sessions : "parent_id"
+  private__sn_sessions ||--o{ private__sn_units : "pick_session_id"
+  public__products ||--o{ private__sn_units : "product_id"
+  private__sn_sessions ||--o{ private__sn_units : "receiving_session_id"

@@ -1,0 +1,57 @@
+%% Map 1 — Global architecture: Techana products → runtime → API layer → database → schemas (current state, 2026-11-09)
+flowchart LR
+  classDef prod fill:#1f6f5f,color:#fff,stroke:#0b3b31
+  classDef svc fill:#e8f1ff,stroke:#2b5fa8,color:#102a4c
+  classDef db fill:#fff4e5,stroke:#c77800,color:#5a3600
+  classDef ext fill:#f3f3f3,stroke:#888,color:#333
+  classDef out fill:#fde8e8,stroke:#b42318,color:#5c0b0b
+  subgraph P1["Product: Techana Sales OS / Sales Hub"]
+    A1["Staff web app<br/>techana.io (Cloudflare Worker 'techana', TanStack Start SSR, 219 routes)"]:::prod
+    A2["Partner portal /p/:token<br/>(same Worker, link-token access, anon role)"]:::prod
+    A3["In-store TV /display/:token, /b/:token<br/>(same Worker)"]:::prod
+    A4["Public catalog /catalog/*, certificate verify"]:::prod
+    A5["Staging app<br/>Worker 'techana-staging' → staging project"]:::prod
+  end
+  subgraph P2["Product: techana.net.sa"]
+    B1["Marketing site (Vercel, ebnii builder) — no Techana APIs"]:::prod
+  end
+  subgraph P3["Product: Locationaty (separate venture)"]
+    C1["locationaty.vercel.app (static JS)"]:::prod
+  end
+  subgraph S["Supabase production project jzrkwelrixjieytiqeex (eu-central-1)"]
+    R1["PostgREST /rest/v1<br/>368 tables/views, 2,022 RPC functions"]:::svc
+    R2["GoTrue /auth/v1 (email+password, 18 users)"]:::svc
+    R3["Storage /storage/v1 (35 buckets, 8.9 GB)"]:::svc
+    R4["Edge Functions /functions/v1 (61, 209 actions)"]:::svc
+    R5["pg_cron 138 jobs + pg_net"]:::svc
+    D1[("PostgreSQL 17.6 — 705 MB")]:::db
+    D1 --> SC1["public: 460 tables, 12 views"]:::db
+    D1 --> SC2["private: 430 tables, 4 views, 3 matviews"]:::db
+    D1 --> SC3["erp: 25 tables (ERP mirror)"]:::db
+    D1 --> SC4["erp_audit, archive, inv_sbx, audit (views)"]:::db
+  end
+  subgraph S2["Supabase staging vuzetjspvlnlnotjxtdl (ap-northeast-2)"]
+    D2[("PostgreSQL 17.11 — 70 MB<br/>schema twin, 0 edge functions, 0 cron")]:::db
+  end
+  subgraph S3["Supabase project ewbdiuynbsmdegdurogl (Locationaty, not inspectable)"]
+    D3[("public: vendors, items, requests, settings, admins + 2 views")]:::db
+  end
+  subgraph X["External systems"]
+    E1["Frappe/ERPNext + Brains ERP"]:::ext
+    E2["Anthropic / OpenAI"]:::ext
+    E3["Meta WhatsApp, SMS OTP providers"]:::ext
+    E4["SMSA, Aramex, Salla"]:::ext
+    E5["Google Places/Drive, TikTok, Snapchat"]:::ext
+    E6["Gmail SMTP, web-push"]:::ext
+    E7["Cloudflare R2 techana-backups"]:::ext
+  end
+  A1 & A2 & A3 & A4 --> R1 & R2 & R3 & R4
+  A5 --> D2
+  R1 & R2 & R3 --> D1
+  R4 --> R1
+  R4 --> D1
+  R5 --> D1
+  R5 -. pg_net .-> R4
+  R4 --> E1 & E2 & E3 & E4 & E5 & E6
+  R5 --> E7
+  C1 --> D3

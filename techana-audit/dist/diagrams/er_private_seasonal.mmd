@@ -1,0 +1,43 @@
+%% Techana Sales OS — private.seasonal* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__si_bundle_pricing {
+    uuid bundle_id PK
+    int more_columns "+5 more"
+  }
+  private__si_bundle_pricing_log {
+    bigint id PK
+    int more_columns "+6 more"
+  }
+  private__si_finance_viewers {
+    uuid salesperson_id PK
+    int more_columns "+2 more"
+  }
+  private__si_finding_price {
+    uuid finding_id PK
+    int more_columns "+4 more"
+  }
+  private__si_job_log {
+    bigint id PK
+    int more_columns "+3 more"
+  }
+  private__si_notify_log {
+    text key PK
+    int more_columns "+2 more"
+  }
+  private__si_opportunity_finance {
+    uuid opportunity_id PK
+    int more_columns "+5 more"
+  }
+  private__si_settings {
+    text key PK
+    int more_columns "+1 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    int more_columns "+10 more"
+  }
+  public__salespeople ||--|| private__si_finance_viewers : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

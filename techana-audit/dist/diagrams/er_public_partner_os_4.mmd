@@ -1,0 +1,192 @@
+%% Techana Sales OS — partner_os tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__partner_stock_import_rows {
+    uuid import_id PK
+    integer row_no PK
+    text stock_type PK
+    uuid branch_id FK
+    uuid product_id FK
+    text code
+    text name
+    text qty_text
+    integer qty
+    int more_columns "+5 more"
+  }
+  public__partner_stock_imports {
+    uuid id PK
+    uuid customer_id FK
+    uuid default_branch_id FK
+    uuid token_id FK
+    uuid partner_user_id FK
+    text default_stock_type
+    text file_name
+    text status
+    timestamptz as_of
+    int more_columns "+5 more"
+  }
+  public__partner_stock_levels {
+    uuid branch_id PK
+    uuid product_id PK
+    text stock_type PK
+    uuid customer_id FK
+    integer qty
+    timestamptz as_of
+    timestamptz last_set_at
+    text last_set_source
+    uuid last_movement_id
+    int more_columns "+1 more"
+  }
+  public__partner_stock_movements {
+    uuid id PK
+    uuid customer_id FK
+    uuid branch_id FK
+    uuid product_id FK
+    uuid partner_user_id FK
+    uuid token_id FK
+    text stock_type
+    text kind
+    integer qty_set
+    int more_columns "+13 more"
+  }
+  public__partner_stock_request_files {
+    uuid request_id PK
+    text mime
+    bytea data
+    int more_columns "+1 more"
+  }
+  public__partner_stock_requests {
+    uuid id PK
+    uuid customer_id FK
+    uuid branch_id FK
+    uuid token_id FK
+    uuid partner_user_id FK
+    text kind
+    text system_name
+    text barcode
+    text model_text
+    int more_columns "+11 more"
+  }
+  public__partner_stock_sources {
+    uuid customer_id PK
+    text method PK
+    text status
+    uuid updated_by
+    jsonb settings
+    text note
+    timestamptz last_sync_at
+    text last_error
+    int more_columns "+1 more"
+  }
+  public__partner_stock_transfers {
+    uuid id PK
+    uuid customer_id FK
+    uuid product_id FK
+    uuid from_branch_id FK
+    uuid to_branch_id FK
+    uuid token_id FK
+    integer qty
+    text status
+    integer done_qty
+    int more_columns "+6 more"
+  }
+  public__partner_tier_prices {
+    text tier PK
+    uuid product_id PK
+    numeric unit_price
+    uuid approved_by
+    timestamptz approved_at
+  }
+  public__partner_user_roles {
+    uuid id PK
+    uuid partner_user_id FK
+    uuid branch_id FK
+    text role UK
+    int more_columns "+1 more"
+  }
+  public__portal_push_subscriptions {
+    uuid id PK
+    uuid customer_id FK
+    uuid partner_user_id FK
+    uuid token_id FK
+    text endpoint UK
+    text p256dh
+    text auth
+    text user_agent
+    timestamptz last_used_at
+    int more_columns "+1 more"
+  }
+  public__partner_accounts {
+    uuid customer_id PK
+    text display_name
+    text status
+    text price_tier
+    boolean portal_enabled
+    boolean pickup_enabled
+    boolean delivery_enabled
+    boolean show_credit
+    jsonb settings
+    int more_columns "+3 more"
+  }
+  public__partner_branches {
+    uuid id PK
+    uuid customer_id FK
+    text code UK
+    text name
+    text city
+    text address
+    text location_url
+    boolean is_main
+    boolean active
+    int more_columns "+3 more"
+  }
+  public__partner_users {
+    uuid id PK
+    uuid customer_id FK
+    text name
+    text phone
+    uuid auth_user_id UK
+    boolean active
+    int more_columns "+1 more"
+  }
+  public__products {
+    uuid id PK
+    text sku UK
+    text name
+    text brand
+    numeric selling_price
+    text barcode
+    numeric price_vat
+    text price_list
+    numeric selling_price_before_list
+    int more_columns "+4 more"
+  }
+  public__partner_accounts ||--o{ public__partner_branches : "customer_id"
+  public__partner_branches ||--o{ public__partner_stock_import_rows : "branch_id"
+  public__partner_stock_imports ||--o{ public__partner_stock_import_rows : "import_id"
+  public__products ||--o{ public__partner_stock_import_rows : "product_id"
+  public__partner_accounts ||--o{ public__partner_stock_imports : "customer_id"
+  public__partner_branches ||--o{ public__partner_stock_imports : "default_branch_id"
+  public__partner_users ||--o{ public__partner_stock_imports : "partner_user_id"
+  public__partner_branches ||--o{ public__partner_stock_levels : "branch_id"
+  public__partner_accounts ||--o{ public__partner_stock_levels : "customer_id"
+  public__products ||--o{ public__partner_stock_levels : "product_id"
+  public__partner_branches ||--o{ public__partner_stock_movements : "branch_id"
+  public__partner_accounts ||--o{ public__partner_stock_movements : "customer_id"
+  public__partner_users ||--o{ public__partner_stock_movements : "partner_user_id"
+  public__products ||--o{ public__partner_stock_movements : "product_id"
+  public__partner_stock_requests ||--|| public__partner_stock_request_files : "request_id"
+  public__partner_branches ||--o{ public__partner_stock_requests : "branch_id"
+  public__partner_accounts ||--o{ public__partner_stock_requests : "customer_id"
+  public__partner_users ||--o{ public__partner_stock_requests : "partner_user_id"
+  public__partner_accounts ||--o{ public__partner_stock_sources : "customer_id"
+  public__partner_accounts ||--o{ public__partner_stock_transfers : "customer_id"
+  public__partner_branches ||--o{ public__partner_stock_transfers : "from_branch_id"
+  public__products ||--o{ public__partner_stock_transfers : "product_id"
+  public__partner_branches ||--o{ public__partner_stock_transfers : "to_branch_id"
+  public__products ||--o{ public__partner_tier_prices : "product_id"
+  public__partner_branches ||--o{ public__partner_user_roles : "branch_id"
+  public__partner_users ||--o{ public__partner_user_roles : "partner_user_id"
+  public__partner_accounts ||--o{ public__partner_users : "customer_id"
+  public__partner_accounts ||--o{ public__portal_push_subscriptions : "customer_id"
+  public__partner_users ||--o{ public__portal_push_subscriptions : "partner_user_id"

@@ -1,0 +1,53 @@
+%% Techana Sales OS — private.xs* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__xs_candidates {
+    uuid id PK
+    uuid product_id FK
+    uuid related_product_id FK
+    int more_columns "+8 more"
+  }
+  private__xs_cust_pairs {
+    uuid gid PK
+    uuid a PK
+    uuid b PK
+    int more_columns "+2 more"
+  }
+  private__xs_cust_products {
+    uuid gid PK
+    uuid product_id PK
+    int more_columns "+5 more"
+  }
+  private__xs_events {
+    bigint id PK
+    int more_columns "+16 more"
+  }
+  private__xs_facets {
+    uuid product_id PK
+    int more_columns "+9 more"
+  }
+  private__xs_gaps {
+    uuid gid PK
+    text sig PK
+    text to_kind PK
+    int more_columns "+8 more"
+  }
+  private__xs_product_stats {
+    uuid product_id PK
+    int more_columns "+3 more"
+  }
+  private__xs_rules {
+    smallint id PK
+    int more_columns "+11 more"
+  }
+  private__xs_settings {
+    text key PK
+    int more_columns "+4 more"
+  }
+  public__products {
+    uuid id PK
+    int more_columns "+12 more"
+  }
+  public__products ||--o{ private__xs_candidates : "product_id"
+  public__products ||--o{ private__xs_candidates : "related_product_id"
+  public__products ||--|| private__xs_facets : "product_id"

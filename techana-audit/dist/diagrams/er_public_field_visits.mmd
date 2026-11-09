@@ -1,0 +1,110 @@
+%% Techana Sales OS — field_visits tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__fv_customer_sites {
+    uuid customer_id PK
+    text site_kind
+    uuid updated_by
+    integer radius_m
+    text note
+    int more_columns "+1 more"
+  }
+  public__fv_events {
+    bigint id PK
+    uuid visit_id FK
+    uuid plan_id FK
+    uuid salesperson_id
+    timestamptz at
+    uuid by_user
+    text action
+    text note
+    jsonb data
+  }
+  public__fv_photos {
+    uuid id PK
+    uuid visit_id FK
+    uuid salesperson_id FK
+    uuid duplicate_of FK
+    text duplicate_kind
+    text ai_status
+    text path UK
+    text mime
+    integer size_bytes
+    int more_columns "+8 more"
+  }
+  public__fv_plans {
+    uuid id PK
+    uuid salesperson_id FK
+    date plan_date UK
+    text area
+    text source
+    text note
+    numeric est_km
+    time_without_time_zone est_finish
+    timestamptz generated_at
+    int more_columns "+1 more"
+  }
+  public__fv_settings {
+    integer id PK
+    uuid updated_by
+    integer min_visits
+    integer max_visits
+    integer visit_minutes
+    numeric travel_kmh
+    numeric road_factor
+    time_without_time_zone work_start
+    time_without_time_zone work_end
+    int more_columns "+15 more"
+  }
+  public__fv_visits {
+    uuid id PK
+    uuid plan_id FK
+    uuid salesperson_id FK
+    uuid customer_id FK
+    uuid opportunity_id FK
+    uuid replaced_by FK
+    uuid moved_to FK
+    date plan_date
+    text status
+    int more_columns "+37 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    text customer_code UK
+    text name
+    text city
+    text status
+    text contact_phone
+    int more_columns "+29 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__salespeople ||--o{ public__customers : "created_by"
+  public__customers ||--o{ public__customers : "merged_into"
+  public__salespeople ||--o{ public__customers : "salesperson_id"
+  public__customers ||--|| public__fv_customer_sites : "customer_id"
+  public__fv_plans ||--o{ public__fv_events : "plan_id"
+  public__fv_visits ||--o{ public__fv_events : "visit_id"
+  public__fv_photos ||--o{ public__fv_photos : "duplicate_of"
+  public__salespeople ||--o{ public__fv_photos : "salesperson_id"
+  public__fv_visits ||--o{ public__fv_photos : "visit_id"
+  public__salespeople ||--o{ public__fv_plans : "salesperson_id"
+  public__customers ||--o{ public__fv_visits : "customer_id"
+  public__fv_visits ||--o{ public__fv_visits : "moved_to"
+  public__fv_plans ||--o{ public__fv_visits : "plan_id"
+  public__fv_visits ||--o{ public__fv_visits : "replaced_by"
+  public__salespeople ||--o{ public__fv_visits : "salesperson_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

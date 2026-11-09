@@ -1,0 +1,21 @@
+%% Techana Sales OS — private.pv* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__pv_cost_history {
+    text item_code PK
+    date from_date PK
+    int more_columns "+1 more"
+  }
+  private__pv_meta {
+    integer id PK
+    int more_columns "+4 more"
+  }
+  private__pv_reports {
+    date month PK
+    int more_columns "+4 more"
+  }
+  private__pv_stock {
+    text item_code PK
+    text warehouse PK
+    int more_columns "+4 more"
+  }

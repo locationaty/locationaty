@@ -1,0 +1,81 @@
+%% Techana Sales OS — private.osc* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__osc_audit_locations {
+    uuid audit_id PK
+    uuid location_id PK
+    int more_columns "+2 more"
+  }
+  private__osc_audits {
+    uuid id PK
+    uuid run_id FK
+    uuid baseline_audit_id FK
+    int more_columns "+30 more"
+  }
+  private__osc_events {
+    uuid id PK
+    int more_columns "+9 more"
+  }
+  private__osc_lines {
+    uuid id PK
+    uuid audit_id FK
+    uuid sample_id FK
+    uuid product_id FK
+    uuid expected_location_id FK
+    uuid location_id FK
+    int more_columns "+26 more"
+  }
+  private__osc_locations {
+    uuid id PK
+    int more_columns "+6 more"
+  }
+  private__osc_movements {
+    uuid id PK
+    uuid sample_id FK
+    uuid from_location_id FK
+    uuid to_location_id FK
+    uuid return_of FK
+    uuid audit_id FK
+    int more_columns "+9 more"
+  }
+  private__osc_pack_codes {
+    text code_norm PK
+    uuid product_id FK
+    int more_columns "+7 more"
+  }
+  private__osc_samples {
+    uuid id PK
+    uuid product_id FK
+    uuid location_id FK
+    int more_columns "+16 more"
+  }
+  private__osc_settings {
+    integer id PK
+    int more_columns "+13 more"
+  }
+  private__osc_snapshots {
+    bigint id PK
+    uuid audit_id FK
+    int more_columns "+4 more"
+  }
+  public__products {
+    uuid id PK
+    int more_columns "+12 more"
+  }
+  private__osc_audits ||--o{ private__osc_audit_locations : "audit_id"
+  private__osc_locations ||--o{ private__osc_audit_locations : "location_id"
+  private__osc_audits ||--o{ private__osc_audits : "baseline_audit_id"
+  private__osc_audits ||--o{ private__osc_lines : "audit_id"
+  private__osc_locations ||--o{ private__osc_lines : "expected_location_id"
+  private__osc_locations ||--o{ private__osc_lines : "location_id"
+  public__products ||--o{ private__osc_lines : "product_id"
+  private__osc_samples ||--o{ private__osc_lines : "sample_id"
+  private__osc_audits ||--o{ private__osc_movements : "audit_id"
+  private__osc_locations ||--o{ private__osc_movements : "from_location_id"
+  private__osc_movements ||--o{ private__osc_movements : "return_of"
+  private__osc_samples ||--o{ private__osc_movements : "sample_id"
+  private__osc_locations ||--o{ private__osc_movements : "to_location_id"
+  public__products ||--o{ private__osc_pack_codes : "product_id"
+  private__osc_locations ||--o{ private__osc_samples : "location_id"
+  public__products ||--o{ private__osc_samples : "product_id"
+  private__osc_audits ||--o{ private__osc_snapshots : "audit_id"

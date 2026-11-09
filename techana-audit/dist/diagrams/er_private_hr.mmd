@@ -1,0 +1,64 @@
+%% Techana Sales OS — private.hr* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__hr_adjustments {
+    uuid id PK
+    uuid employee_id FK
+    uuid advance_id FK
+    int more_columns "+19 more"
+  }
+  private__hr_advances {
+    uuid id PK
+    uuid employee_id FK
+    int more_columns "+16 more"
+  }
+  private__hr_employees {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid ops_staff_id FK
+    int more_columns "+15 more"
+  }
+  private__hr_files {
+    uuid id PK
+    uuid employee_id FK
+    int more_columns "+10 more"
+  }
+  private__hr_leaves {
+    uuid id PK
+    uuid employee_id FK
+    int more_columns "+21 more"
+  }
+  private__hr_log {
+    bigint id PK
+    int more_columns "+11 more"
+  }
+  private__hr_owner_exclusions {
+    uuid id PK
+    int more_columns "+5 more"
+  }
+  private__hr_payroll {
+    uuid employee_id PK
+    date month PK
+    int more_columns "+12 more"
+  }
+  public__ops_staff {
+    uuid id PK
+    uuid auth_user_id FK
+    text home_zone FK
+    int more_columns "+10 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    int more_columns "+10 more"
+  }
+  private__hr_advances ||--o{ private__hr_adjustments : "advance_id"
+  private__hr_employees ||--o{ private__hr_adjustments : "employee_id"
+  private__hr_employees ||--o{ private__hr_advances : "employee_id"
+  public__ops_staff ||--|| private__hr_employees : "ops_staff_id"
+  public__salespeople ||--|| private__hr_employees : "salesperson_id"
+  private__hr_employees ||--o{ private__hr_files : "employee_id"
+  private__hr_employees ||--o{ private__hr_leaves : "employee_id"
+  private__hr_employees ||--o{ private__hr_payroll : "employee_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"

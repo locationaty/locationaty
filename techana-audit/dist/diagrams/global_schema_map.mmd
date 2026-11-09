@@ -1,0 +1,163 @@
+%% Techana Sales OS — global schema map: table families and the foreign keys between them (current state)
+flowchart LR
+  private["private<br/>430 tables"]
+  public_partner_os["public:partner_os<br/>76 tables"]
+  public_maintenance["public:maintenance<br/>29 tables"]
+  erp["erp<br/>25 tables"]
+  public_ai_center["public:ai_center<br/>21 tables"]
+  public_creative["public:creative<br/>20 tables"]
+  public_customers["public:customers<br/>17 tables"]
+  public_warehouse["public:warehouse<br/>16 tables"]
+  public_expenses["public:expenses<br/>14 tables"]
+  public_display_videos["public:display_videos<br/>13 tables"]
+  public_products["public:products<br/>13 tables"]
+  public_notification_center["public:notification_center<br/>12 tables"]
+  public_tasks["public:tasks<br/>12 tables"]
+  public_social_rewards["public:social_rewards<br/>12 tables"]
+  inv_sbx["inv_sbx<br/>11 tables"]
+  public_reels["public:reels<br/>11 tables"]
+  public_seasonal["public:seasonal<br/>11 tables"]
+  public_promote_earn["public:promote_earn<br/>10 tables"]
+  public_logistics["public:logistics<br/>9 tables"]
+  public_hussam["public:hussam<br/>9 tables"]
+  public_whatsapp["public:whatsapp<br/>9 tables"]
+  public_sales["public:sales<br/>8 tables"]
+  public_marketing_catalog["public:marketing_catalog<br/>8 tables"]
+  public_orders["public:orders<br/>8 tables"]
+  public_product_identity["public:product_identity<br/>8 tables"]
+  public_ai_designer["public:ai_designer<br/>7 tables"]
+  public_headhunter["public:headhunter<br/>7 tables"]
+  public_catalog["public:catalog<br/>6 tables"]
+  public_field_visits["public:field_visits<br/>6 tables"]
+  public_customer_growth["public:customer_growth<br/>5 tables"]
+  public_price_monitor["public:price_monitor<br/>5 tables"]
+  public_video_agent["public:video_agent<br/>5 tables"]
+  public_suppliers["public:suppliers<br/>5 tables"]
+  erp_audit["erp_audit<br/>4 tables"]
+  public_backorders["public:backorders<br/>4 tables"]
+  public_master_data_upload["public:master_data_upload<br/>4 tables"]
+  public_marketing_identity["public:marketing_identity<br/>4 tables"]
+  public_opportunities["public:opportunities<br/>4 tables"]
+  public_product_assistant["public:product_assistant<br/>4 tables"]
+  public_payments["public:payments<br/>4 tables"]
+  public_smart_order_links["public:smart_order_links<br/>4 tables"]
+  archive["archive<br/>3 tables"]
+  public_coach["public:coach<br/>3 tables"]
+  public_field_reports["public:field_reports<br/>3 tables"]
+  public_push["public:push<br/>3 tables"]
+  public_secretary["public:secretary<br/>3 tables"]
+  public_aging["public:aging<br/>2 tables"]
+  public_brains_sync["public:brains_sync<br/>2 tables"]
+  public_doc_dispatch["public:doc_dispatch<br/>2 tables"]
+  public_inventory["public:inventory<br/>2 tables"]
+  public_invoices["public:invoices<br/>2 tables"]
+  public_offer_sheets["public:offer_sheets<br/>2 tables"]
+  public_salespeople["public:salespeople<br/>2 tables"]
+  public_quotations["public:quotations<br/>2 tables"]
+  public_request["public:request<br/>2 tables"]
+  public_collections["public:collections<br/>1 tables"]
+  public_settings["public:settings<br/>1 tables"]
+  public_credit["public:credit<br/>1 tables"]
+  public_imports["public:imports<br/>1 tables"]
+  public_opportunity["public:opportunity<br/>1 tables"]
+  public_owner_decisions["public:owner_decisions<br/>1 tables"]
+  public_receivables["public:receivables<br/>1 tables"]
+  public_security["public:security<br/>1 tables"]
+  public_statements["public:statements<br/>1 tables"]
+  public_work_records["public:work_records<br/>1 tables"]
+  private -->|54 FKs| public_customers
+  private -->|54 FKs| public_products
+  public_partner_os -->|30 FKs| public_products
+  private -->|28 FKs| public_salespeople
+  public_tasks -->|19 FKs| public_salespeople
+  private -->|11 FKs| public_partner_os
+  public_maintenance -->|11 FKs| public_products
+  public_customers -->|10 FKs| public_salespeople
+  public_maintenance -->|9 FKs| public_salespeople
+  public_creative -->|7 FKs| public_products
+  public_social_rewards -->|7 FKs| public_customers
+  private -->|6 FKs| public_maintenance
+  public_display_videos -->|6 FKs| public_customers
+  public_price_monitor -->|6 FKs| public_salespeople
+  public_notification_center -->|6 FKs| public_salespeople
+  public_orders -->|6 FKs| public_salespeople
+  public_reels -->|6 FKs| public_products
+  public_sales -->|6 FKs| public_salespeople
+  public_warehouse -->|6 FKs| public_products
+  private -->|5 FKs| public_orders
+  public_ai_center -->|5 FKs| public_products
+  public_creative -->|5 FKs| public_salespeople
+  public_headhunter -->|5 FKs| public_salespeople
+  public_maintenance -->|5 FKs| public_customers
+  public_partner_os -->|5 FKs| public_orders
+  public_partner_os -->|5 FKs| public_salespeople
+  public_payments -->|5 FKs| public_salespeople
+  public_product_identity -->|5 FKs| public_salespeople
+  public_warehouse -->|5 FKs| public_orders
+  private -->|4 FKs| public_seasonal
+  public_logistics -->|4 FKs| public_salespeople
+  public_display_videos -->|4 FKs| public_salespeople
+  public_display_videos -->|4 FKs| public_products
+  public_expenses -->|4 FKs| public_salespeople
+  public_invoices -->|4 FKs| public_salespeople
+  public_opportunities -->|4 FKs| public_salespeople
+  public_product_assistant -->|4 FKs| public_products
+  public_partner_os -->|4 FKs| public_customers
+  public_product_identity -->|4 FKs| public_products
+  public_seasonal -->|4 FKs| public_products
+  private -->|3 FKs| public_smart_order_links
+  public_ai_center -->|3 FKs| public_salespeople
+  public_backorders -->|3 FKs| public_orders
+  public_credit -->|3 FKs| public_salespeople
+  public_ai_designer -->|3 FKs| public_marketing_catalog
+  public_field_visits -->|3 FKs| public_salespeople
+  public_headhunter -->|3 FKs| public_customers
+  public_sales -->|3 FKs| public_customers
+  public_sales -->|3 FKs| public_products
+  public_marketing_identity -->|3 FKs| public_customers
+  public_marketing_identity -->|3 FKs| public_partner_os
+  public_push -->|3 FKs| public_salespeople
+  public_product_assistant -->|3 FKs| public_customers
+  public_product_assistant -->|3 FKs| public_partner_os
+  public_payments -->|3 FKs| public_customers
+  public_promote_earn -->|3 FKs| public_customers
+  public_promote_earn -->|3 FKs| public_partner_os
+  public_tasks -->|3 FKs| public_customers
+  public_products -->|3 FKs| public_partner_os
+  public_video_agent -->|3 FKs| public_products
+  public_smart_order_links -->|3 FKs| public_salespeople
+  public_suppliers -->|3 FKs| public_maintenance
+  public_suppliers -->|3 FKs| public_products
+  public_whatsapp -->|3 FKs| public_customers
+  public_whatsapp -->|3 FKs| public_salespeople
+  public_warehouse -->|3 FKs| public_logistics
+  public_warehouse -->|3 FKs| public_customers
+  private -->|2 FKs| public_warehouse
+  private -->|2 FKs| public_headhunter
+  private -->|2 FKs| public_hussam
+  public_ai_center -->|2 FKs| public_customers
+  public_backorders -->|2 FKs| public_products
+  public_customer_growth -->|2 FKs| public_customers
+  public_customer_growth -->|2 FKs| public_salespeople
+  public_coach -->|2 FKs| public_customers
+  public_coach -->|2 FKs| public_salespeople
+  public_logistics -->|2 FKs| public_warehouse
+  public_customers -->|2 FKs| public_products
+  public_field_reports -->|2 FKs| public_salespeople
+  public_field_visits -->|2 FKs| public_customers
+  public_inventory -->|2 FKs| public_products
+  public_invoices -->|2 FKs| public_customers
+  public_logistics -->|2 FKs| public_maintenance
+  public_marketing_identity -->|2 FKs| public_products
+  public_price_monitor -->|2 FKs| public_products
+  public_orders -->|2 FKs| public_customers
+  public_partner_os -->|2 FKs| public_warehouse
+  public_products -->|2 FKs| public_salespeople
+  public_smart_order_links -->|2 FKs| public_customers
+  public_social_rewards -->|2 FKs| public_products
+  public_orders -->|2 FKs| public_partner_os
+  public_warehouse -->|2 FKs| public_salespeople
+  public_warehouse -->|2 FKs| public_maintenance
+  public_work_records -->|2 FKs| public_salespeople
+  classDef hub fill:#1f6f5f,color:#fff,stroke:#0b3b31;
+  class public_customers,public_products,public_salespeople,public_orders hub;

@@ -1,0 +1,39 @@
+%% Techana Sales OS — private.rb* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__rb_adjustments {
+    uuid id PK
+    int more_columns "+16 more"
+  }
+  private__rb_log {
+    bigint id PK
+    int more_columns "+7 more"
+  }
+  private__rb_program_versions {
+    bigint id PK
+    uuid program_id FK
+    int more_columns "+7 more"
+  }
+  private__rb_programs {
+    uuid id PK
+    uuid customer_id FK
+    int more_columns "+21 more"
+  }
+  private__rb_promo_decisions {
+    uuid id PK
+    int more_columns "+14 more"
+  }
+  private__rb_settings {
+    text key PK
+    int more_columns "+3 more"
+  }
+  public__customers {
+    uuid id PK
+    uuid salesperson_id FK
+    uuid merged_into FK
+    uuid created_by FK
+    int more_columns "+34 more"
+  }
+  private__rb_programs ||--o{ private__rb_program_versions : "program_id"
+  public__customers ||--o{ private__rb_programs : "customer_id"
+  public__customers ||--o{ public__customers : "merged_into"

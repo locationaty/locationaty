@@ -1,0 +1,33 @@
+%% Techana Sales OS — private.ai_center* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__ai_api_calls {
+    bigint id PK
+    int more_columns "+10 more"
+  }
+  private__ai_api_settings {
+    boolean id PK
+    int more_columns "+6 more"
+  }
+  private__ai_feature_log {
+    bigint id PK
+    int more_columns "+6 more"
+  }
+  private__ai_features {
+    text fn PK
+    int more_columns "+15 more"
+  }
+  private__ai_gate_daily {
+    date day PK
+    text fn PK
+    text outcome PK
+    int more_columns "+2 more"
+  }
+  private__ai_model_prices {
+    text model PK
+    int more_columns "+3 more"
+  }
+  private__ai_run_statuses {
+    text code PK
+    int more_columns "+8 more"
+  }

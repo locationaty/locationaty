@@ -1,0 +1,38 @@
+%% Techana Sales OS — private.partner_os* server-side tables (current, keys only)
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  private__partner_store_claims {
+    uuid id PK
+    uuid customer_id FK
+    uuid branch_id FK
+    int more_columns "+7 more"
+  }
+  private__partner_store_links {
+    uuid customer_id PK
+    text platform PK
+    uuid branch_id FK
+    int more_columns "+12 more"
+  }
+  private__partner_store_pending {
+    text platform PK
+    text merchant_id PK
+    int more_columns "+7 more"
+  }
+  private__portal_health_runs {
+    bigint id PK
+    int more_columns "+7 more"
+  }
+  public__partner_accounts {
+    uuid customer_id PK
+    int more_columns "+11 more"
+  }
+  public__partner_branches {
+    uuid id PK
+    uuid customer_id FK
+    int more_columns "+10 more"
+  }
+  public__partner_branches ||--o{ private__partner_store_claims : "branch_id"
+  public__partner_accounts ||--o{ private__partner_store_claims : "customer_id"
+  public__partner_branches ||--o{ private__partner_store_links : "branch_id"
+  public__partner_accounts ||--o{ private__partner_store_links : "customer_id"
+  public__partner_accounts ||--o{ public__partner_branches : "customer_id"

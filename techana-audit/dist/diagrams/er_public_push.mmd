@@ -1,0 +1,69 @@
+%% Techana Sales OS — push tables (current) incl. referenced hub tables
+%% Generated 2026-11-09 from the live catalog of Supabase project jzrkwelrixjieytiqeex (production). Current state (AS-IS).
+erDiagram
+  public__notifications {
+    uuid id PK
+    uuid salesperson_id FK
+    text title
+    text action_type
+    text severity
+    text category
+    text body
+    uuid action_ref
+    timestamptz read_at
+    int more_columns "+1 more"
+  }
+  public__push_log {
+    bigint id PK
+    text title
+    text kind
+    _uuid_arr salesperson_ids
+    text body
+    text url
+    int more_columns "+1 more"
+  }
+  public__push_subscriptions {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid salesperson_id FK
+    uuid staff_id FK
+    text endpoint UK
+    text p256dh
+    text auth
+    text user_agent
+    timestamptz last_used_at
+    int more_columns "+1 more"
+  }
+  auth__users {
+  }
+  public__ops_staff {
+    uuid id PK
+    uuid auth_user_id FK
+    text home_zone FK
+    text name
+    text name_en
+    text email UK
+    text phone
+    text ops_role
+    integer vehicle_capacity
+    int more_columns "+4 more"
+  }
+  public__salespeople {
+    uuid id PK
+    uuid auth_user_id FK
+    uuid portfolio_salesperson_id FK
+    text name
+    text email UK
+    text role
+    boolean active
+    boolean can_see_stock
+    boolean can_manage_marketing
+    int more_columns "+4 more"
+  }
+  public__salespeople ||--o{ public__notifications : "salesperson_id"
+  auth__users ||--|| public__ops_staff : "auth_user_id"
+  auth__users ||--o{ public__push_subscriptions : "auth_user_id"
+  public__salespeople ||--o{ public__push_subscriptions : "salesperson_id"
+  public__ops_staff ||--o{ public__push_subscriptions : "staff_id"
+  auth__users ||--|| public__salespeople : "auth_user_id"
+  public__salespeople ||--o{ public__salespeople : "portfolio_salesperson_id"
