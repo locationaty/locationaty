@@ -1,0 +1,16 @@
+%% Sales representative workflow as implemented
+flowchart TD
+  A["/auth sign-in → boot<br/>salespeople row · preview_whoami · app_live_modules · 11 *_whoami · paged reads"] --> B["/home cards · /today daily workflow<br/>follow-ups · promises · invoice contacts → work_records_save"]
+  B --> C["/customers 360 · /customers/new<br/>customer_brief · customer_health · aging · statements"]
+  B --> D["/visits: fv_generate_plan → fv_check_in (GPS) → check-out · photos"]
+  B --> E["/opportunities · /quotes (work_records) · /coach · /campaigns"]
+  E --> F["/orders/new → createOrder<br/>orders new + order_items<br/>+ backorders · wh priority · quote link · opp sold · docs"]
+  F --> F1{"overdue or stock check?"}
+  F1 -->|yes| G["approval_status pending → management order_decide"]
+  F1 -->|no| H["warehouse: wh_start → wh_complete → wh_handoff"]
+  G -->|approved| H
+  B --> I["/orders list · confirm / decline portal orders<br/>/backorders · /smart-links (sol_link_create)"]
+  B --> J["/collections · /collections-queue (collections_decide)<br/>/invoices · corrections icr_* · /credit-protection pn_*"]
+  J --> K["payment recorded → submitted / handed_over<br/>accountant payment_decide → confirmed"]
+  B --> L["/requests · /creative/request · /materials · /warranty<br/>/expenses: exp_save → exp_submit · /my-day secretary"]
+  B --> M["Jeddah reps: /jeddah-deliveries · /jeddah-returns"]

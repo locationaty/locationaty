@@ -1,0 +1,11 @@
+%% Logistics driver workflow as implemented
+flowchart TD
+  A["/driver home"] --> B["/driver/plan: route_board → optimise in browser<br/>→ route_publish → route_start"]
+  B --> C["/driver/task/:id → drv_task_action"]
+  C --> D["delivery: warehouse_pickup → picked_from_warehouse<br/>→ start → on_the_way → arrive → arrived → delivered"]
+  C --> E["pick-up (warranty_pickup · customer_return):<br/>on_the_way → arrived → picked_up → handed_over"]
+  D --> F["drv_add_proof photos / signature · GPS<br/>failed → retry"]
+  E --> F
+  E --> G["hand to maintenance → mnt_receive"]
+  A --> H["/driver/with-me custody · /driver/done"]
+  I["supervisors: /logistics mnt_logistics_tasks<br/>/ops-delivery · /delivery-routes · /deliveries"] -.-> C

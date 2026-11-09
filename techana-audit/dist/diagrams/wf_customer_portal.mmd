@@ -1,0 +1,10 @@
+%% Customer portal workflow as implemented
+flowchart TD
+  A["/p → portal_login (bcrypt · 5 tries → 15 min lock)<br/>30-day token → localStorage"] --> B["/p/:token → portal_home<br/>branding · banners · catalogue · cross-sell"]
+  B --> C["portal_cart_set · portal_cart_fill"]
+  C --> D["portal_order_confirm<br/>agreement ack (SHA) · OTP above threshold"]
+  D --> E["portal_order_submit → orders CAT-… + partner_orders<br/>needs assigned salesperson · portal_enabled · duplicate-safe"]
+  E --> F["staff /orders: partner_order_confirm | decline"]
+  F --> G["warehouse wh_start → wh_complete → wh_handoff"]
+  G --> H["portal_orders · portal_order_tracking · proof · revisions"]
+  B --> I["other links: /order/:token smart order (OTP) · /f info form<br/>/locations form · buy-back · agreements ca_* · stock portal / Salla · /m content · /b bundles"]

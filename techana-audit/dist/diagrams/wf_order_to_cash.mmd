@@ -1,0 +1,43 @@
+%% Order to cash as implemented (2026-11-10): staff order, portal order, warehouse, delivery, finance
+flowchart LR
+  subgraph S["Sales representative"]
+    s1["/orders/new → createOrder<br/>orders status = new · order_items<br/>+ backorders, warehouse priority, quote link, opportunity sold"] --> s2{"customer overdue or<br/>inventory check required?"}
+  end
+  subgraph C["Customer portal"]
+    c0["/p cart → portal_order_confirm<br/>(agreement ack · OTP above threshold)<br/>→ portal_order_submit: orders CAT-…"] --> c2["staff /orders<br/>partner_order_confirm / decline"]
+  end
+  subgraph H["Marketing ops"]
+    h1["/hussam/order → hs_order_create<br/>(photo / OCR capture)"]
+  end
+  subgraph M["Management or accountant"]
+    m1["/approvals → order_decide<br/>approval_status pending → approved | rejected (reason)"]
+    m2["shortage decision on wh_issues<br/>ship_partial | wait"]
+  end
+  s2 -->|"approval_status = pending"| m1
+  s2 -->|"not_required"| w1
+  m1 -->|approved| w1
+  m1 -->|rejected| s3["rep sees the reason;<br/>order not prepared"]
+  c2 --> w1
+  h1 --> w1
+  subgraph W["Warehouse"]
+    w1["/warehouse/prepare → wh_start<br/>new / accepted → preparing<br/>wh_order_lines from order_items"] --> w2["/warehouse/order/:id<br/>wh_scan · wh_set_qty · wh_short · wh_report_issue"]
+    w2 --> w3{"shortage?"}
+    w3 -->|"yes → wh_issues"| m2 --> w4
+    w3 -->|no| w4["wh_complete → ready<br/>cartons counted · rep notified<br/>driver task created when method = driver"]
+    w4 --> w5["/warehouse/ready → wh_handoff"]
+  end
+  w5 -->|"driver (Riyadh / Jeddah local)<br/>delivery_status = handed"| d1
+  w5 -->|"courier: Aramex / SMSA AWB<br/>status = shipped"| k1["courier tracking<br/>order_tracking_job"]
+  w5 -->|"Jeddah customer → dlv_branch_send"| j1["Jeddah branch reps<br/>/jeddah-deliveries · dlv_branch_receive"]
+  w5 -->|pickup| p1["customer collects"]
+  subgraph D["Driver"]
+    d1["/driver/plan<br/>route_board → route_publish → route_start"] --> d2["/driver/task/:id → drv_task_action<br/>picked_from_warehouse → on_the_way → arrived → delivered<br/>proofs: drv_add_proof"]
+    d2 -->|failed| d3["retry / reschedule"] --> d2
+  end
+  subgraph A["Finance"]
+    a1["invoice_status not_invoiced → invoiced<br/>official invoice from ERP / Frappe<br/>/accounting addInvoice"] --> a2["payment recorded by the rep<br/>status submitted / handed_over"] --> a3["payment_decide<br/>confirmed | rejected"] --> a4["receivables_aging · statements<br/>collections_queue → collections_decide<br/>→ WhatsApp reminder · payment promises"]
+  end
+  d2 --> a1
+  k1 --> a1
+  j1 --> a1
+  p1 --> a1

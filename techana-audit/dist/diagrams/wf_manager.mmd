@@ -1,0 +1,14 @@
+%% Management workflow as implemented
+flowchart TD
+  A["sign in → company view<br/>(or own portfolio «محفظتي» · preview as a user)"] --> B["/today · /home · /manager<br/>in-memory db from 14 boot RPCs + paged reads"]
+  B --> C["/approvals — 12 queues"]
+  C --> C1["orders: order_decide<br/>approved | rejected + reason"]
+  C --> C2["AI approvals: ai_approval_decide<br/>collections_decide → WhatsApp"]
+  C --> C3["payments: payment_decide<br/>expenses: review · reimburse"]
+  C --> C4["warehouse shortages (wh_issues)<br/>maintenance replacements<br/>creative review: cr_review_decide"]
+  B --> D["/team · /tasks (tb_*) · targets<br/>/visits/manage · /leads/manage (hh_*)"]
+  B --> E["/pricing · /price-monitor · /prices · /profit<br/>only managers & accountants edit prices"]
+  B --> F["commercial: /partner-* · /offers · /cross-sell<br/>/where-to-buy · /ads · /whatsapp-ai · /seasonal"]
+  B --> G["/ai-center/* — 21 agents · decisions · settings"]
+  B --> H["admin: /master-data · /erp · /frappe-invoices<br/>/notifications/admin · HR · warehouse audit · maintenance settings"]
+  C1 --> W["warehouse flow (see order-to-cash)"]

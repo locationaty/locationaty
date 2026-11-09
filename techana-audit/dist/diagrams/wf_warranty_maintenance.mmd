@@ -1,0 +1,35 @@
+%% Warranty and maintenance as implemented (2026-11-10): mnt_requests → mnt_receive → mnt_case_action → closure
+flowchart LR
+  subgraph IN["Sales rep · customer · walk-in"]
+    r1["/maintenance/requests → mnt_requests<br/>(opened_via: rep, portal, walk-in / mnt_create_request_direct)"] --> r2["mnt_request_set_route<br/>courier | driver pick-up | walk-in"]
+  end
+  subgraph LOG["Courier / driver"]
+    l1["SMSA shipment in<br/>mnt_shipment_create · mnt_shipment_event"]
+    l2["logistics task warranty_pickup<br/>drv_task_action → picked_up → handed_over"]
+  end
+  r2 --> l1 --> rc
+  r2 --> l2 --> rc
+  r2 -->|walk-in| rc
+  subgraph MM["Maintenance manager"]
+    rc["mnt_receive → mnt_receipts<br/>one mnt_cases row per unit · mnt_units registry<br/>status received / waiting_inspection"] --> as["assign → assigned<br/>(or technician claim_self)"]
+    ap["replacement approval<br/>waiting_replacement_approval → replacement_approved"]
+    rma["/maintenance/rma<br/>mnt_claim_create → mnt_claims_ship<br/>supplier reports mnt_report_generate · recovery"]
+    risk["/maintenance/risk<br/>686 alerts · rules"]
+  end
+  subgraph T["Technician — /maintenance/cases/:id · mnt_case_action"]
+    as --> dg["start_diagnosis → under_diagnosis<br/>diagnose: fault code · warranty · supplier issue"]
+    dg --> wp["waiting_parts"] --> rp
+    dg --> rp["start_repair → repair_in_progress"] --> qa["qa → qa_required"] --> ok["repaired (resolution repair)"]
+    dg --> nf["no_fault → ready_for_customer"]
+    dg --> ow["out_of_warranty → rejected_warranty"]
+    dg --> rq["replacement requested"] --> ap --> ru["waiting_replacement_unit → replaced"]
+  end
+  ok --> rfc["ready_for_customer"]
+  ru --> rfc
+  nf --> rfc
+  ow --> rfc
+  subgraph OUT["Return to customer"]
+    rfc --> o1["SMSA label out<br/>or logistics task warranty_return"] --> o2["delivered → closed<br/>customer_update text"]
+  end
+  dg -.->|supplier fault| rma
+  o2 -.-> risk

@@ -1,0 +1,15 @@
+%% Warehouse workflow as implemented
+flowchart TD
+  A["/warehouse home · /warehouse/scan (lookup)<br/>transfers wh_transfers · tasks"] --> B["/warehouse/prepare → wh_start<br/>new / accepted → preparing · wh_order_lines"]
+  B --> C["/warehouse/order/:id<br/>wh_scan per barcode · wh_set_qty · wh_short · wh_report_issue"]
+  C --> D{"shortage or open issue?"}
+  D -->|"yes → wh_issues"| E["management: ship_partial | wait"] --> F
+  D -->|no| F["wh_complete → ready · cartons<br/>driver task auto-created · rep notified"]
+  F --> G["/warehouse/ready → wh_handoff"]
+  G --> G1["driver: local Riyadh / Jeddah<br/>logistics task · handed"]
+  G --> G2["courier: Aramex / SMSA AWB → shipped"]
+  G --> G3["pickup by customer"]
+  G --> G4["dlv_branch_send → Jeddah branch"]
+  A --> H["/warehouse/returns: wh_return_begin → add → finish → wh_return_decide"]
+  A --> I["/warehouse/checks photos (296 open) · /warehouse/cycle cc_*<br/>/warehouse/audit ma_* · /warehouse/locations wl_* (WlGate)<br/>/serials sn_* · /display-samples ds_*"]
+  A --> J["/field-reports · /materials · /expenses"]

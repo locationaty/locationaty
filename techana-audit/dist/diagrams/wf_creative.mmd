@@ -1,0 +1,10 @@
+%% Creative director workflow as implemented
+flowchart TD
+  A["requests: /creative/request → cr_request_create<br/>ideas from management: cr_idea_send → cr_idea_respond"] --> B["/creative home cr_home · /creative/content · /creative/calendar"]
+  B --> C["task: idea → planned → shooting → editing → ready_for_review<br/>(cr_task_status · cr_task_save)"]
+  B --> D["/creative/products facts & priority · /creative/reels<br/>/creative/banners cr_banner_submit · /creative/trends · AI studio cr_ai_*"]
+  C --> E["management /creative/review → cr_review_decide"]
+  E --> E1["approved → cr_asset_register → marketing library"]
+  E --> E2["revision_required (comment) → back to editing"]
+  E --> E3["rejected (reason)"]
+  E2 --> C

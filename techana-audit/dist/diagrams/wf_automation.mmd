@@ -1,0 +1,13 @@
+%% Automation as implemented
+flowchart LR
+  A["pg_cron 138 jobs<br/>18,551 runs/day"] --> B["erp-sync-tick (erp.tick)<br/>→ erp schema · receivables · aging · inventory_snapshots"]
+  A --> C["AI agents: 21 agents · ai_agent_runs 1,815<br/>→ ai_approvals 696 → /approvals"]
+  C --> C1["receivables agent → collections_queue<br/>→ collections_decide → WhatsApp"]
+  A --> D["notifications table + send-push function<br/>118 calls/day · 15 subscriptions"]
+  A --> E["task-board-tick · hh-customer-recheck · customer-identity-tick<br/>coverage-locate · sn-sync · stock-catalog-tick · stock-sheet-email<br/>price-watch · season-radar · portal-health · tech-lock"]
+  F["Edge Functions 61 (service role)<br/>couriers · transfer-reco · video-agent · secretary · market-intel …"] --> B
+  F --> D
+  B --> G[("PostgreSQL smallest tier<br/>busy 19.4 % of the day")]
+  C --> G
+  D --> G
+  E --> G
