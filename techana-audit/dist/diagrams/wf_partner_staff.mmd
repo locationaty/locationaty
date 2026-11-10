@@ -1,9 +1,0 @@
-%% Partner store staff workflow as implemented (pilot — programme tables still empty)
-flowchart TD
-  A["/s/:token → staff_home<br/>roles: owner_manager · store_manager · store_salesperson<br/>buyer · display_supervisor · inventory_counter"] --> B["rewards: staff_rewards_home → staff_rewards_sale_register<br/>(serial + product · offline ≤ 2 days · duplicate-safe)"]
-  B --> C["serial check · lost sale · return → wallet → staff_rewards_redeem"]
-  C --> D["management /partner-rewards: payout confirm · adjust"]
-  A --> E["counts: staff_count_start → lookup / search / submit → staff_count_approve · videos"]
-  A --> F["display missions & photos partner_display_* · QR rotate · review · awards"]
-  A --> G["promote & earn pe_* · tasks · notification prefs · owner home"]
-  H["management: /partner-points · /partner-deals · /partner-analytics<br/>offers · buy-back · carton imports · Salla setup"] -.-> A

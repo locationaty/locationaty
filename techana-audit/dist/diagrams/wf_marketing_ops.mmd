@@ -1,9 +1,0 @@
-%% Marketing operations («Hussam») workflow as implemented
-flowchart TD
-  A["/hussam cockpit: hs_home · hs_tasks (templates)<br/>reels-info queue rd_hussam_queue · office count"] --> B["/hussam/new-customer hs_new_customer_* · /hussam/customers"]
-  A --> C["/hussam/order: hs_capture_start → photo / voice → OCR · ai-order<br/>→ hs_order_create → orders row"]
-  C --> C1["warehouse flow: wh_start → wh_complete → wh_handoff"]
-  A --> D["/hussam/quote hs_quote_products → quote (work_records) · /hussam/quotes"]
-  A --> E["/hussam/agency hs_agency_* · /hussam/samples osc_*<br/>/hussam/documents · /hussam/opportunities · /hussam/tasks"]
-  A --> F["/marketing/* library mkt_* · display videos dv_*<br/>designs dsn_* · brands · certificates cls_* · promote & earn pe_* · reels rd_*"]
-  A --> G["/catalog-center · /materials · /field-reports<br/>/delivery-routes · /ops-delivery · /creative/request"]
