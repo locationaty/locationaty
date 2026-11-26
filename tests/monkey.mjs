@@ -17,7 +17,8 @@ const ROUTES = ["#/", "#/explore", "#/library", "#/library?g=food", "#/collectio
   "#/market", "#/market/cameras", "#/market/production", "#/market/casting", "#/market/crew", "#/market/vehicles",
   "#/item/ITM-1001", "#/item/ITM-3001", "#/item/ITM-6002", "#/supplier/V-101", "#/location/LOC-0142", "#/location/LOC-0178",
   "#/suppliers", "#/access", "#/portal", "#/portal/signup", "#/crew", "#/crew/join?kind=talent", "#/crew/join?kind=crew", "#/crew/field",
-  "#/ops", "#/ops/leads", "#/ops/market"];
+  "#/ops", "#/ops/leads", "#/ops/market",
+  "#/ops/sourcing", "#/ops/sourcing/LOC-5001", "#/ops/sourcing/LOC-5004", "#/ops/sourcing/sources", "#/ops/outreach", "#/ops/outreach/templates", "#/photo-guide", "#/location/LOC-5001"];
 // Third-party noise we don't control (fonts / analytics) is ignored; everything from our own code counts.
 const IGNORE = [/fonts\.g/i, /favicon/i, /ERR_BLOCKED_BY_CLIENT/i, /WebGL.*(warning|GPU stall)/i, /GL Driver Message/i];
 

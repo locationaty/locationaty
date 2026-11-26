@@ -34,6 +34,12 @@ Published on claude.ai: https://claude.ai/artifact/92RaJfP3w4MjgEzB2VECwo (priva
 | | `#/ops/leads` | Pipeline board; website inquiries appear in New; assign, move stage, export CSV, itemised quote with internal margin and approval rule |
 | | `#/ops/inventory` | Listing status, completeness, verification age, missing evidence |
 | | `#/ops/listing/new` | Listing editor: Basics → Photos → Rooms → Logistics → Rules → Pricing → Rights & evidence → Preview & submit. Autosaves, shows what's missing per step, blocks submit until complete, admin approves to publish. Edits to a live listing stay pending until approved; "Discard changes" restores the live version. Badges are generated from recorded evidence. |
+| | `#/ops/sourcing` | Location sourcing: every location from first find to published, with stage, flags (no decision-maker, pin unverified, possible duplicate, needs photos…), add by hand with duplicate check, import venues.csv from the venue finder |
+| | `#/ops/sourcing/LOC-5003` | Location record: next action, details, photos (approved / rejected, Google photos never publishable), spaces with measurement basis, map pin and pin research task, contacts and decision-maker, pricing and negotiation with margin, sources, history, merge duplicates. Publishing is blocked until pin, decision-maker, verification, legal clearance, price and 3 approved photos are in place |
+| | `#/ops/sourcing/sources` | Where locations come from: switch a source on or off, permission status, throttle |
+| | `#/ops/outreach` | Owner outreach: messages waiting for approval, ready to send (WhatsApp / SMS / email), new replies, follow-ups due, negotiations. Nothing is mass-sent |
+| | `#/ops/outreach/templates` | Approved message templates (Arabic and English), company profile and photo guide links |
+| | `#/photo-guide` | Public photo guide for owners |
 | | `#/preview/LOC-0231` | Full public-page preview of any draft |
 | Crew | `#/crew` | Field capture: rooms, camera input, measurements, offline queue, checklist, issue report |
 
@@ -49,6 +55,12 @@ Arabic: the عربي button switches the interface chrome to Arabic with full ri
 - All listings, companies, people and prices are fictional. Photos are Unsplash stand-ins until rights-cleared location photography exists.
 - State (shortlist, inquiries, ops changes) is kept in the browser's localStorage. Clear it to reset the demo.
 - Files: `index.html`, `css/styles.css`, `js/data.js` (demo data), `js/app.js` (router and screens).
+
+## Location inventory notes
+
+- Files: `js/db.js` (shared data layer: browser storage in demo mode, Supabase tables in live mode), `js/sourcing-data.js` + `js/sourcing.js` (Ops → Sourcing), `js/src-import.js` (venues.csv import), `js/publish.js` (published locations appear in Explore and on location pages), `js/outreach-data.js` + `js/outreach.js` (Ops → Outreach, photo guide).
+- Database: `../supabase/staff.sql`, `sourcing.sql`, `publishing.sql`, `outreach.sql` (run order in `../SETUP_LIVE.md`). Readiness is worked out from the facts, never stored. Visitors read public views without owner contacts, cost, notes or exact pins of homes.
+- Test: `cd ../tests && npm run sourcing` walks find → contact → price → approve → publish.
 
 ## Marketplace notes
 

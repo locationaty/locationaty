@@ -191,3 +191,382 @@ Views · # days	المشاهدات · # يوماً
 Remove from shortlist	أزل من القائمة
 Al Narjis Villa	فيلا النرجس
 Al Narjis Villa (pool)	فيلا النرجس (مسبح)
+Sourcing	البحث عن المواقع
+Outreach	التواصل مع الملاك
+Location sourcing	البحث عن المواقع
+Sources	المصادر
+Import venues.csv	استيراد venues.csv
+Add location	أضف موقعاً
+Need a pin	بدون دبوس خريطة
+Missing photos	صور ناقصة
+No decision-maker	بلا صاحب قرار
+Possible duplicates	تكرار محتمل
+Next action due	إجراء مستحق
+Discovered	مكتشف
+Deduplicated	تم فحص التكرار
+Reviewed	تمت المراجعة
+Contacted	تم التواصل
+Interested	مهتم
+Negotiation	تفاوض
+Contracted	تم التعاقد
+Photos & data complete	الصور والبيانات مكتملة
+Inactive	غير نشط
+All	الكل
+Any category	أي فئة
+Restaurant	مطعم
+Retail store	متجر
+Fashion shop	متجر أزياء
+Toy store	متجر ألعاب
+Supermarket	سوبرماركت
+Shopping centre	مركز تسوق
+Showroom	صالة عرض
+Theatre	مسرح
+Sports facility	منشأة رياضية
+Other controlled-access venue	مكان آخر بدخول مقيّد
+Promenade	ممشى
+Natural landscape	منظر طبيعي
+Scenic street / city area	شارع أو منطقة مميزة في المدينة
+Parking structure	مبنى مواقف
+Heritage site	موقع تراثي
+Industrial / construction site	موقع صناعي أو إنشائي
+Office / corporate space	مكتب أو مقر شركة
+Mall	مول
+Clinic	عيادة
+Hospital	مستشفى
+University	جامعة
+Park / garden	حديقة
+Desert	صحراء
+Farm	مزرعة
+Apartment	شقة
+Studio	استوديو
+Factory	مصنع
+Compound	مجمع سكني
+Commercial	تجاري
+Institutions & venues	مؤسسات وأماكن
+Outdoor & public	أماكن خارجية وعامة
+Homes, studios & industrial	منازل واستوديوهات وصناعي
+Anyone	أي شخص
+Ready to book	جاهز للحجز
+Decision-maker	صاحب القرار
+Assigned	المسؤول
+Next action	الإجراء التالي
+overdue	متأخر
+Unassigned	غير مسند
+Search name, district or ID…	ابحث بالاسم أو الحي أو الرقم…
+Assigned to	مسند إلى
+Category	الفئة
+Add a location	أضف موقعاً
+District	الحي
+At least 2 characters.	حرفان على الأقل.
+Pick a category.	اختر فئة.
+Choose…	اختر…
+Map pin	دبوس الخريطة
+(Google Maps link or "lat, lng")	(رابط خرائط Google أو "خط العرض، خط الطول")
+Leave empty if unknown — you can open a pin research task.	اتركه فارغاً إن لم يكن معروفاً — يمكنك فتح مهمة بحث عن الموقع.
+Short visual description	وصف مرئي قصير
+(optional)	(اختياري)
+Found through	وجدناه عن طريق
+Entered by staff	أدخله الفريق
+Owner sign-up form	نموذج تسجيل الملاك
+Google Places API	Google Places API
+Instagram (manual review)	إنستغرام (مراجعة يدوية)
+Source link	رابط المصدر
+Contact name	اسم جهة الاتصال
+Contact phone	هاتف جهة الاتصال
+You can still add it and merge later.	يمكنك إضافته الآن ودمجه لاحقاً.
+Run	شغّل
+on your Mac (see scraper/README.md), then choose the	على جهاز الماك (راجع scraper/README.md)، ثم اختر ملف
+it saved. Places already imported are skipped. Google photos are not imported — they can't be used on the website.	الذي حفظه. الأماكن المستوردة سابقاً تُتجاوز. صور Google لا تُستورد — لا يجوز استخدامها في الموقع.
+Import selected	استورد المحدد
+Possible duplicate	تكرار محتمل
+Already imported	مستورد سابقاً
+Closed business	نشاط مغلق
+Missing name or place_id	الاسم أو place_id ناقص
+Place	المكان
+Status	الحالة
+View on website	اعرضه في الموقع
+Move to stage	انقل إلى مرحلة
+Stage	المرحلة
+Move to	انقل إلى
+All locations	كل المواقع
+← All locations	→ كل المواقع
+added #	أضيف #
+Prospect	مرشّح
+Legally cleared	مستوفٍ قانونياً
+Priced	مسعّر
+Still needed to publish	المطلوب قبل النشر
+Verified map pin	دبوس خريطة موثّق
+Verified decision-maker	صاحب قرار موثّق
+Field-verified	تم التحقق ميدانياً
+Consent + signed agreement	موافقة + اتفاقية موقّعة
+Cost and sell price	التكلفة وسعر البيع
+3+ approved photos	٣ صور معتمدة أو أكثر
+Every open record needs one	كل سجل مفتوح يحتاج إجراءً
+e.g. Call owner about weekend access	مثال: اتصل بالمالك بخصوص الدخول في عطلة نهاية الأسبوع
+Due	الموعد
+Details	التفاصيل
+Required for every location	مطلوبة لكل موقع
+City	المدينة
+Street address	العنوان
+(where known — staff only)	(إن وُجد — للفريق فقط)
+Private home: show only the area publicly, never the address or exact pin	منزل خاص: يظهر الحي فقط للعامة، بدون العنوان أو الموقع الدقيق
+Access rules & permissions	قواعد الدخول والتصاريح
+Filming suitability	مناسب لتصوير
+Availability	التوفر
+e.g. Weekdays after 14:00, Fridays all day	مثال: أيام الأسبوع بعد ٢ ظهراً، والجمعة طوال اليوم
+Parking spaces	مواقف السيارات
+Toilets	دورات المياه
+Power	الكهرباء
+Air conditioning	التكييف
+Noise	الضوضاء
+Loading access	مدخل التحميل
+Owner consent	موافقة المالك
+Not asked	لم تُطلب
+Requested	طُلبت
+Granted	تمت الموافقة
+Refused	رُفضت
+Owner agreement signed on	تاريخ توقيع اتفاقية المالك
+Usage rights	حقوق الاستخدام
+What filming and photos the owner allowed	ما سمح به المالك من تصوير وصور
+Last verified on site	آخر تحقق ميداني
+Internal notes	ملاحظات داخلية
+(never shown outside One Click)	(لا تظهر خارج ون كليك)
+Save details	احفظ التفاصيل
+Photos	الصور
+# approved	# معتمدة
+only approved photos are published	تُنشر الصور المعتمدة فقط
+Approved	معتمد
+From owner	من المالك
+One Click photographer	مصوّر ون كليك
+From source (internal only)	من المصدر (داخلي فقط)
+Caption	وصف الصورة
+Move earlier	قدّمها
+Upload photo	رفع صورة
+or	أو
+Photo link	رابط الصورة
+Photo origin	مصدر الصورة
+Add photo	أضف صورة
+No photos yet. Ask the owner for clean landscape photos, or book a One Click photographer.	لا توجد صور بعد. اطلب من المالك صوراً أفقية واضحة، أو احجز مصوّر ون كليك.
+Spaces & measurements	المساحات والمقاسات
+Shoot-critical sizes need "Measured on site"	المقاسات المهمة للتصوير تحتاج "مقاسة في الموقع"
+Space	المساحة
+How measured	طريقة القياس
+Features	المميزات
+Unverified	غير موثّق
+Supplier reported	حسب المورّد
+Measured on site	مقاسة في الموقع
+Add a space	أضف مساحة
+Space name	اسم المساحة
+GPS / Google Maps link	إحداثيات GPS أو رابط خرائط Google
+Checked by staff (on site or against street view)	تحقق منه الفريق (في الموقع أو عبر التجوّل الافتراضي)
+Save pin	احفظ الدبوس
+Open in Google Maps	افتح في خرائط Google
+No pin	بلا دبوس
+Not verified	غير موثّق
+Open pin research task	افتح مهمة بحث عن الموقع
+Collects captions, landmarks and source links so someone can find the place. Staff verify before the pin is used.	تجمع أوصاف الصور والمعالم وروابط المصادر ليتمكن أحد من إيجاد المكان. يتحقق الفريق قبل اعتماد الدبوس.
+Pin research open	بحث الموقع مفتوح
+Pin research — pin suggested	بحث الموقع — تم اقتراح دبوس
+Search the map with these clues	ابحث في الخريطة بهذه الدلائل
+Suggested pin	الدبوس المقترح
+Suggest	اقترح
+Verify pin	وثّق الدبوس
+Close task	أغلق المهمة
+Owner & decision-maker	المالك وصاحب القرار
+Talk to whoever can say yes	تواصل مع من يملك القرار
+No contacts yet.	لا توجد جهات اتصال بعد.
+Owner	مالك
+Manager	مدير
+Agent	وسيط
+Staff	موظف
+Authority unknown	الصلاحية غير معروفة
+Says they decide	يقول إنه صاحب القرار
+Authority verified	الصلاحية موثّقة
+Role	الدور
+Authority	الصلاحية
+Phone	الهاتف
+Email	البريد الإلكتروني
+Language	اللغة
+Arabic	العربية
+English	الإنجليزية
+No contact details	لا توجد بيانات تواصل
+Add contact	أضف جهة اتصال
+Pricing & negotiation	التسعير والتفاوض
+Per day · internal	لليوم · داخلي
+Owner asked (SAR)	طلب المالك (ريال)
+Negotiation limit (SAR)	حد التفاوض (ريال)
+Agreed cost (SAR)	التكلفة المتفق عليها (ريال)
+One Click sell price (SAR)	سعر البيع من ون كليك (ريال)
+Margin	الهامش
+Gap to limit	الفرق عن الحد
+Agreed	متفق عليه
+Negotiating	قيد التفاوض
+Not started	لم يبدأ
+Above limit — admin only	فوق الحد — للمشرف فقط
+Save prices	احفظ الأسعار
+Where we found it	أين وجدناه
+No link	بلا رابط
+Add	أضف
+History	السجل
+System	النظام
+Nothing yet.	لا شيء بعد.
+Add a note to the history	أضف ملاحظة إلى السجل
+Note	ملاحظة
+Added by hand	أضيف يدوياً
+Imported from Google Places API	مستورد من Google Places API
+Pin research task opened	فُتحت مهمة بحث عن الموقع
+Possible duplicate of	تكرار محتمل لـ
+Merge into this one	ادمجه في هذا
+Not a duplicate	ليس تكراراً
+Merged into	مدموج في
+Staff only	للفريق فقط
+Where leads come from. Switch a source off and nothing more is imported from it.	من أين تأتي المواقع. أوقف أي مصدر ولن يُستورد منه شيء.
+Source	المصدر
+Access basis	أساس الوصول
+On	مفعّل
+Max / min	الحد / دقيقة
+Refresh	التحديث
+Last run	آخر تشغيل
+Found	وُجد
+Official API	واجهة رسمية
+Approved export	تصدير معتمد
+Public page	صفحة عامة
+Entered by hand	إدخال يدوي
+Permission not reviewed	لم تُراجع الصلاحية
+human review	مراجعة بشرية
+Enabled	مفعّل
+days	أيام
+Add a source	أضف مصدراً
+Add source	أضف المصدر
+New sources start as "Permission not reviewed" until someone checks the terms.	تبدأ المصادر الجديدة بحالة "لم تُراجع الصلاحية" حتى يراجع أحد الشروط.
+Requests per minute	طلبات في الدقيقة
+Refresh every N days	التحديث كل عدد من الأيام
+e.g. Haraj rental listings	مثال: إعلانات التأجير في حراج
+Source name	اسم المصدر
+Kind	النوع
+Link	الرابط
+How we may use it (terms, permission, who reviewed)	كيف يمكننا استخدامه (الشروط، الإذن، من راجع)
+Owner messages go out one by one from here, only after approval	رسائل الملاك تُرسل من هنا واحدة تلو الأخرى، بعد الموافقة فقط
+Templates & company profile	القوالب والملف التعريفي
+Waiting for approval	بانتظار الموافقة
+Ready to send	جاهزة للإرسال
+Follow-ups due	متابعات مستحقة
+New replies	ردود جديدة
+In negotiation	قيد التفاوض
+Approve or send back	اعتمد أو أعِد
+Only admins can approve	الاعتماد للمشرفين فقط
+Approve	اعتمد
+Send back	أعِد
+Pending	معلّق
+Nothing waiting.	لا شيء بالانتظار.
+Opens your WhatsApp, SMS or email with the text ready	يفتح واتساب أو الرسائل أو البريد والنص جاهز
+Nothing to send.	لا شيء للإرسال.
+Read, then move the location's stage	اقرأ ثم انقل مرحلة الموقع
+No new replies.	لا ردود جديدة.
+Open	افتح
+Sent, no reply yet	أُرسلت، ولا رد بعد
+Draft follow-up	جهّز متابعة
+No follow-ups due.	لا متابعات مستحقة.
+Negotiation queue	قائمة التفاوض
+Owner ask vs. our limit	طلب المالك مقابل حدّنا
+No locations in negotiation.	لا مواقع قيد التفاوض.
+Queue	القائمة
+Replied	تم الرد
+Sent	أُرسلت
+Cancelled	ملغاة
+Reply	الرد
+Paste their reply	الصق ردّهم
+Their reply	ردّهم
+Save reply	احفظ الرد
+Write my own (needs approval)	اكتب رسالتي (تحتاج موافقة)
+WhatsApp	واتساب
+SMS	رسالة نصية
+Phone call	مكالمة
+Edited text or your own message goes to an admin first.	النص المعدّل أو رسالتك الخاصة تذهب للمشرف أولاً.
+Approved template — ready to send straight away.	قالب معتمد — جاهزة للإرسال مباشرة.
+You're an admin: this is approved when you add it.	أنت مشرف: تُعتمد عند إضافتها.
+Add to queue	أضف إلى القائمة
+No messages yet.	لا رسائل بعد.
+Add the owner or manager above to start outreach.	أضف المالك أو المدير أعلاه لبدء التواصل.
+To	إلى
+Template	القالب
+Channel	القناة
+Send on	تاريخ الإرسال
+Pick a template or write the message	اختر قالباً أو اكتب الرسالة
+Message	الرسالة
+← Outreach	→ التواصل
+Templates	القوالب
+Only approved, active templates can be used. Changing the wording takes the approval away.	لا تُستخدم إلا القوالب المعتمدة والمفعّلة. تغيير النص يلغي الاعتماد.
+New template	قالب جديد
+Edit template	تعديل القالب
+Attachments	المرفقات
+Used by {profile} and {guide} in templates	تُستخدم عبر {profile} و{guide} في القوالب
+Company profile link (PDF)	رابط الملف التعريفي (PDF)
+Owner photo guide	دليل التصوير للملاك
+Preview the guide	معاينة الدليل
+Save links	احفظ الروابط
+Purpose	الغرض
+Introduction	تعريف
+Follow-up	متابعة
+Photo request	طلب صور
+Other	أخرى
+Not approved	غير معتمد
+Active	مفعّل
+Follow up after (days)	المتابعة بعد (أيام)
+No follow-up	بلا متابعة
+Email subject	عنوان البريد
+(email only)	(للبريد فقط)
+Fills in: {name} contact · {location} location · {staff} your name · {profile} company profile link · {guide} photo guide link	يملأ تلقائياً: {name} جهة الاتصال · {location} الموقع · {staff} اسمك · {profile} رابط الملف التعريفي · {guide} رابط دليل التصوير
+# days	# أيام
+For owners	للملاك
+How to photograph your place	كيف تصوّر مكانك
+Ten minutes with your phone is enough. Clean, straight, landscape photos get your place booked more often.	عشر دقائق بجوالك تكفي. الصور الأفقية الواضحة والمستقيمة تزيد حجوزات مكانك.
+Clean and tidy	نظّف ورتّب
+Clear tables, hide cables and personal items, open curtains, switch all lights on.	أفرغ الطاولات، أخفِ الأسلاك والأغراض الشخصية، افتح الستائر، وشغّل كل الإضاءة.
+Hold the phone sideways	امسك الجوال بالعرض
+Landscape only. Stand in a corner at chest height and keep the phone straight, not tilted.	بالوضع الأفقي فقط. قف في زاوية الغرفة بارتفاع الصدر وخلّ الجوال مستقيماً بدون ميل.
+Use the normal 1× lens	استخدم العدسة العادية 1×
+No filters, no zoom, no wide 0.5× lens. Tap the screen to focus, and turn HDR on.	بدون فلاتر أو تقريب أو العدسة الواسعة 0.5×. المس الشاشة للتركيز وشغّل HDR.
+Shoot in daylight	صوّر في النهار
+Between 9:00 and 15:00 if you can. Avoid shooting straight into a bright window.	بين ٩ صباحاً و٣ عصراً إن أمكن. تجنّب التصوير باتجاه نافذة مضيئة مباشرة.
+Photos we need	الصور المطلوبة
+Every room from two opposite corners	كل غرفة من زاويتين متقابلتين
+The entrance and the street outside	المدخل والشارع من الخارج
+Parking and the loading/access route	المواقف وطريق التحميل والدخول
+The power board, with its rating visible	لوحة الكهرباء مع ظهور قدرتها
+Toilets and a room for hair & make-up	دورات المياه وغرفة للمكياج وتصفيف الشعر
+Anything special: a view, a feature wall, a pool	أي شيء مميز: إطلالة، جدار مميز، مسبح
+Sending them	طريقة الإرسال
+Reply to our WhatsApp message with the photos as files (not compressed), or send them to the One Click team member who contacted you. If you'd rather not take them yourself, tell us and we'll book a One Click photographer.	ردّ على رسالتنا في واتساب بالصور كملفات (بدون ضغط)، أو أرسلها لعضو فريق ون كليك الذي تواصل معك. وإذا تفضّل ما تصوّر بنفسك، أخبرنا ونرسل لك مصوّر ون كليك.
+Each size is labelled with how it was measured. Only “Measured on site” sizes are shoot-critical; ask us for a measured floor plan.	كل مقاس موضّح بطريقة قياسه. المقاسات "المقاسة في الموقع" فقط يُعتمد عليها في التصوير؛ اطلب منا مخططاً مقاساً.
+Access and rules	الدخول والقواعد
+Best for	الأنسب لـ
+Shared with your quote.	تُرسل مع عرض السعر.
+Ask us.	اسألنا.
+Couldn't load operations data	تعذّر تحميل بيانات العمليات
+Moved to Published	نُقل إلى منشور
+Details saved	تم حفظ التفاصيل
+Prices saved	تم حفظ الأسعار
+Pin saved	تم حفظ الدبوس
+Contact added	تمت إضافة جهة الاتصال
+Source added	تمت إضافة المصدر
+Decision-maker set	تم تحديد صاحب القرار
+Next action saved	تم حفظ الإجراء التالي
+Sent to an admin for approval	أُرسلت للمشرف للموافقة
+Marked as sent	تم تسجيلها كمرسلة
+Reply saved	تم حفظ الرد
+Message cancelled	أُلغيت الرسالة
+Template approved	تم اعتماد القالب
+Links saved	تم حفظ الروابط
+Approved — ready to send	اعتُمدت — جاهزة للإرسال
+Follow-up ready to send	المتابعة جاهزة للإرسال
+Marked as not a duplicate	تم تأكيد أنه ليس تكراراً
+Pin verified and saved	تم توثيق الدبوس وحفظه
+Directory	دليل
+Website	موقع إلكتروني
+Social media	تواصل اجتماعي
+Listings site	موقع إعلانات
+Manual	يدوي
+Length (m)	الطول (م)
+Width (m)	العرض (م)
+Height (m)	الارتفاع (م)
