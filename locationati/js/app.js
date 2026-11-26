@@ -117,7 +117,7 @@ function card(l, crit) {
       <div class="card-top"><h3>${esc(l.name)}</h3><span class="price">${priceLine(l)}</span></div>
       <div class="area">${esc(l.area)} · ${esc(l.category)}</div>
       <div class="facts">
-        <span>${ICON.crew} ${l.crewMax}</span>
+        <span>${ICON.crew} ${l.crewMax ?? "—"}</span>
         <span>${ICON.car} ${l.parking}</span>
         <span>${ICON.size} ${Math.round(area(largest(l))).toLocaleString("en-US")} m²</span>
         <span class="mono">${l.id}</span>
@@ -223,6 +223,7 @@ function route() {
   try { renderRoute(); } finally { routing = false; }
 }
 function renderRoute() {
+  if (window.PUBLISH) PUBLISH.sync(fmtDate); // locations published from Ops → Sourcing
   const raw = location.hash.slice(1) || "/";
   let [path, qs] = raw.split("?");
   if (path.length > 1) path = path.replace(/\/+$/, ""); // "#/portal/" works like "#/portal"
@@ -460,7 +461,7 @@ function renderResults(s) {
     return;
   }
   if (s.view === "map") {
-    res.innerHTML = `<div class="map-layout"><div><div class="map-box">${mapSVG(list)}</div><p class="map-note">Schematic map. Homes are shown as an approximate area; exact addresses are shared after a booking is confirmed.</p></div><div class="map-list">${list.map((l) => `<a class="map-item" href="#/location/${l.id}" data-pin="${l.id}"><img src="${IMG(l.images[0], 300)}" alt="" loading="lazy"><div><h3>${esc(l.name)}</h3><div class="small muted">${esc(l.area)} · ${esc(l.category)}</div><div class="small" style="margin-top:6px">${priceLine(l)}</div><div class="small muted">${l.crewMax} crew · ${l.parking} vehicles</div></div></a>`).join("")}</div></div>`;
+    res.innerHTML = `<div class="map-layout"><div><div class="map-box">${mapSVG(list)}</div><p class="map-note">Schematic map. Homes are shown as an approximate area; exact addresses are shared after a booking is confirmed.</p></div><div class="map-list">${list.map((l) => `<a class="map-item" href="#/location/${l.id}" data-pin="${l.id}"><img src="${IMG(l.images[0], 300)}" alt="" loading="lazy"><div><h3>${esc(l.name)}</h3><div class="small muted">${esc(l.area)} · ${esc(l.category)}</div><div class="small" style="margin-top:6px">${priceLine(l)}</div><div class="small muted">${l.crewMax ?? "—"} crew · ${l.parking} vehicles</div></div></a>`).join("")}</div></div>`;
     const hl = (id, on) => { $$(`[data-pin="${id}"]`).forEach((x) => x.classList.toggle("hl", on)); };
     $$("[data-pin]", res).forEach((el) => { el.addEventListener("mouseenter", () => hl(el.dataset.pin, true)); el.addEventListener("mouseleave", () => hl(el.dataset.pin, false)); });
     $$(".pin", res).forEach((p) => p.addEventListener("click", () => { location.hash = "#/location/" + p.dataset.pin; }));
@@ -521,7 +522,7 @@ function detail(m, override) {
         <h1 style="margin-top:14px">${esc(l.name)}</h1>
         <div class="detail-sub"><span>${esc(l.area)}, ${zoneLabel[l.zone]}</span><span>·</span><span>${esc(l.category)}</span><span>·</span><span>${esc(l.setting)}</span><span class="mono">${l.id}</span></div>
         <div class="keyfacts">
-          <div><b>${l.crewMax}</b><span>${t("Max crew")}</span></div>
+          <div><b>${l.crewMax ?? "—"}</b><span>${t("Max crew")}</span></div>
           <div><b>${l.parking}</b><span>${t("Vehicles on site")}</span></div>
           <div><b>${Math.round(area(big)).toLocaleString("en-US")} m²</b><span>${t("Largest space")} · ${esc(big.name)}</span></div>
           <div><b style="font-size:16px;line-height:1.35;padding-top:4px">${esc(l.power.split(",")[0])}</b><span>${t("Power")}</span></div>
@@ -542,19 +543,21 @@ function detail(m, override) {
           </dl>
         </section>
 
-        <section class="block"><h2>${t("Rooms and measurements")}</h2><p class="note">Measured by the LOCATIONATY field team, ${fmtDate(l.verified)}. Laser measure, ±2 cm.</p>
+        <section class="block"><h2>${t("Rooms and measurements")}</h2><p class="note">${l.sourced ? "Each size is labelled with how it was measured. Only \u201cMeasured on site\u201d sizes are shoot-critical; ask us for a measured floor plan." : `Measured by the LOCATIONATY field team, ${fmtDate(l.verified)}. Laser measure, ±2 cm.`}</p>
           <table class="table"><thead><tr><th>Space</th><th class="num">L × W (m)</th><th class="num">Area</th><th class="num">Ceiling</th><th>Doors / access</th></tr></thead>
-          <tbody>${l.rooms.map((r, i) => `<tr data-room="${i}"><td>${esc(r.name)}</td><td class="num">${r.l > 999 ? (r.l / 1000) + " km" : r.l.toFixed(1)} × ${r.w.toFixed(1)}</td><td class="num">${r.l > 999 ? "—" : Math.round(area(r)).toLocaleString("en-US") + " m²"}</td><td class="num">${r.h ? r.h.toFixed(1) + " m" : "open"}</td><td>${esc(r.doors)}</td></tr>`).join("")}</tbody></table>
+          <tbody>${l.rooms.map((r, i) => `<tr data-room="${i}"><td>${esc(r.name)}</td><td class="num">${r.l > 999 ? (r.l / 1000) + " km" : r.l.toFixed(1)} × ${r.w.toFixed(1)}</td><td class="num">${r.l > 999 ? "—" : Math.round(area(r)).toLocaleString("en-US") + " m²"}</td><td class="num">${r.h ? r.h.toFixed(1) + " m" : "open"}</td><td>${esc(r.doors)}${r.basis && window.PUBLISH ? ` <span class="tag ${r.basis === "measured_on_site" ? "green" : "amber"}">${PUBLISH.BASIS_NOTE[r.basis]}</span>` : ""}</td></tr>`).join("")}</tbody></table>
           ${roomPlan(l)}
         </section>
 
-        <section class="block"><h2>${t("What's allowed")}</h2><p class="note">Agreed with the owner. Anything not listed — ask us before the scout.</p>
+        ${l.sourced ? `<section class="block"><h2>${t("What's allowed")}</h2><p class="note">Agreed with the owner. Anything not listed — ask us before the scout.</p>
+          ${[["Access and rules", l.rulesText], ["Best for", l.suitability], ["Availability", l.availability]].filter(([, v]) => v).map(([h, v]) => `<h3 class="small" style="margin-top:12px">${esc(h)}</h3><p>${esc(v)}</p>`).join("") || `<p class="muted">Ask us.</p>`}
+        </section>` : `<section class="block"><h2>${t("What's allowed")}</h2><p class="note">Agreed with the owner. Anything not listed — ask us before the scout.</p>
           <div class="rules">
             <div class="ok"><h3>${t("Allowed")}</h3><ul>${l.rules.allowed.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>
             <div class="ask"><h3>${t("On request")}</h3><ul>${l.rules.onRequest.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>
             <div class="no"><h3>${t("Not allowed")}</h3><ul>${l.rules.notAllowed.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>
           </div>
-        </section>
+        </section>`}
 
         <section class="block"><h2>${t("Verification")}</h2><p class="note">What each label on this page is based on.</p>
           <div class="evidence">${l.badges.map((b) => `<div><span>${badgeHTML([b], true)}</span><span>${esc(b.evidence)}</span></div>`).join("")}
@@ -574,8 +577,8 @@ function detail(m, override) {
           <div class="rows">
             ${p.half ? `<div><span>${t("Half day")}</span><span>${fmtSAR(p.half)}</span></div>` : ""}
             ${p.overtimeHr ? `<div><span>${t("Overtime / hour")}</span><span>${fmtSAR(p.overtimeHr)}</span></div>` : ""}
-            <div><span>${t("Minimum")}</span><span>${p.minHours} hours</span></div>
-            <div><span>${t("Refundable deposit")}</span><span>${fmtSAR(p.deposit)}</span></div>
+            ${p.minHours ? `<div><span>${t("Minimum")}</span><span>${p.minHours} hours</span></div>` : ""}
+            ${p.deposit ? `<div><span>${t("Refundable deposit")}</span><span>${fmtSAR(p.deposit)}</span></div>` : ""}
             <div><span>${t("VAT")}</span><span>15%, added on quote</span></div>
           </div>
           <div class="actions">
@@ -765,7 +768,7 @@ function shortlist(m, q) {
       <tbody>
         ${row("Day rate", (l) => l.pricing.mode === "request" ? `<span class="muted">${t("Rate on request")}</span>` : `<span class="${l.pricing.day === minPrice ? "best" : ""}">${fmtSAR(l.pricing.day)}</span>`)}
         ${row("Deposit", (l) => fmtSAR(l.pricing.deposit))}
-        ${row(t("Max crew"), (l) => `<span class="${l.crewMax === maxCrew ? "best" : ""}">${l.crewMax}</span>`)}
+        ${row(t("Max crew"), (l) => `<span class="${l.crewMax === maxCrew ? "best" : ""}">${l.crewMax ?? "—"}</span>`)}
         ${row("Parking", (l) => `<span class="${l.parking === maxPark ? "best" : ""}">${l.parking} vehicles</span>`)}
         ${row(t("Largest space"), (l) => { const r = largest(l); return `<span class="${area(r) === maxArea ? "best" : ""}">${r.l > 999 ? "Road, " + r.l / 1000 + " km" : Math.round(area(r)) + " m²"}</span><div class="small muted">${esc(r.name)}${r.h ? ", " + r.h + " m ceiling" : ""}</div>`; })}
         ${row("Power", (l) => esc(l.power))}
