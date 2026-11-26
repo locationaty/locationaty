@@ -198,6 +198,7 @@ async function loadDemo(vendors, items, reqs) {
 
 return {
   enabled: true,
+  client: sb,
   async init(opts) { toast = opts.toast || toast; await load(); sb.auth.onAuthStateChange((ev) => { if (ev === "TOKEN_REFRESHED") return; }); },
   reload: load,
   get: (kind) => clone(st[kind]),

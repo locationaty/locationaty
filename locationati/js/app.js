@@ -208,7 +208,7 @@ const routes = [
   [/^\/owners$/, () => ownerPage()],
   [/^\/sent$/, (p, q) => sent(q)],
   [/^\/how$/, how],
-  [/^\/ops(?:\/(\w+))?$/, ops],
+  [/^\/ops(?:\/(\w+))?(?:\/([\w-]+))?$/, ops],
   [/^\/crew\/field$/, (m, q) => { if (!(window.TALENT && TALENT.fieldGate())) crew(m, q); }]
 ];
 
@@ -1022,6 +1022,8 @@ function how() {
 }
 
 /* ================= OPS ================= */
+/* Ops tabs added by separate modules (sourcing, outreach…): { key, label, count(), render(main, q, sub) }. */
+const OPS_TABS = [];
 const STAGES = ["New", "Qualified", "Shortlist sent", "Scout scheduled", "Quote sent", "Won", "Lost"];
 function ops(m, q, listingId) {
   const tab = m[1] || "today";
@@ -1030,7 +1032,8 @@ function ops(m, q, listingId) {
   const inv = invRows();
   const unassigned = leads.filter((l) => !l.owner && l.stage !== "Lost").length;
   const due = leads.filter((l) => l.due && l.due <= TODAY && !["Won", "Lost"].includes(l.stage));
-  const nav = [["today", "Today", due.length], ["leads", "Leads", unassigned], ["inventory", "Inventory", inv.filter((r) => r.status !== "Published" && r.status !== "Archived").length], ["calendar", "Calendar", null], ["market", "Marketplace", window.MARKET ? MARKET.pendingCount() : null]];
+  const nav = [["today", "Today", due.length], ["leads", "Leads", unassigned], ["inventory", "Inventory", inv.filter((r) => r.status !== "Published" && r.status !== "Archived").length], ["calendar", "Calendar", null], ["market", "Marketplace", window.MARKET ? MARKET.pendingCount() : null],
+    ...OPS_TABS.map((x) => [x.key, x.label, x.count ? x.count() : null])];
   view.innerHTML = `<div class="ops">
     <nav class="ops-side" aria-label="Ops">
       <a class="brand-logo" href="#/ops"><img src="img/brand/logo-white.svg" alt="LOCATIONATY" width="93" height="20"><small>OPS</small></a>
@@ -1043,7 +1046,9 @@ function ops(m, q, listingId) {
   </div>
   <div class="modal" id="qModal" hidden></div>`;
   const main = $("#opsMain");
+  const ext = OPS_TABS.find((x) => x.key === tab);
   if (listingId) opsWizard(main, listingId, q && q.get("step"));
+  else if (ext) ext.render(main, q, m[2]);
   else if (tab === "leads") opsLeads(main);
   else if (tab === "inventory") opsInventory(main, inv);
   else if (tab === "calendar") opsCalendar(main);
@@ -1780,12 +1785,20 @@ if (/staging|localhost|127\.0\.0\.1/.test(location.hostname)) {
   const bar = document.querySelector(".demo-bar");
   if (bar) bar.insertAdjacentHTML("afterbegin", `<span class="env-tag">${/staging/.test(location.hostname) ? "STAGING" : "LOCAL"}</span>`);
 }
+/* One Click operations modules (each in its own file). */
+const OPS_API = { $, $$, esc, toast, t, fmtSAR, fmtDate, view, setTitle, shrinkImage, TODAY, IMG, routes, opsTabs: OPS_TABS,
+  go: (h) => { if (location.hash === h) route(); else location.hash = h; },
+  goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } };
+if (window.SOURCING) SOURCING.init(OPS_API);
+if (window.OUTREACH) OUTREACH.init(OPS_API);
 if (window.TALENT) TALENT.init({ $, $$, view, setTitle, toast, TODAY, routes, go: (h) => { if (location.hash === h) route(); else location.hash = h; } });
 if (window.ACCESS) ACCESS.init({ $, $$, view, setTitle, toast, store, routes });
 if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });
-/* Live backend: load from Supabase first. If it can't be reached, fall back to demo data. */
+/* Live backend: load from Supabase first. If it can't be reached, fall back to demo data.
+   The operations modules' tables (js/db.js) load after the marketplace. */
+const loadDB = () => (window.DB ? DB.ready({ toast }).catch((e) => { console.error(e); toast("Couldn't load operations data", 5000); }) : Promise.resolve());
 if (window.LIVE && LIVE.enabled) {
   view.innerHTML = `<div class="wrap empty"><p class="muted">Loading…</p></div>`;
-  LIVE.init({ toast }).then(route, (e) => { console.error(e); LIVE.enabled = false; toast("Couldn't reach the database — showing demo data", 5000); route(); });
-} else route();
+  LIVE.init({ toast }).then(loadDB).then(route, (e) => { console.error(e); LIVE.enabled = false; toast("Couldn't reach the database — showing demo data", 5000); loadDB().then(route); });
+} else loadDB().then(route);
 })();
