@@ -1421,3 +1421,17 @@ tr[data-room].on { background: #e3f3ef; }
 .src-contact .s { white-space: normal; }
 @media (max-width: 900px) { .src-grid3 { grid-template-columns: 1fr 1fr; } .src-cols { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .src-grid3 { grid-template-columns: 1fr; } }
+
+/* ---------- Ops: owner outreach (js/outreach.js) ---------- */
+.oc-msg { padding: 11px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.oc-msg-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.oc-body { margin: 0; white-space: pre-line; font-size: 13.5px; max-height: 9em; overflow: auto; }
+.oc-reply { margin: 0; padding: 6px 10px; background: var(--green-wash); border-radius: 3px; font-size: 13.5px; }
+.qrow .oc-body { color: var(--charcoal); margin-top: 4px; max-height: 4.6em; }
+.oc-act { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.oc-clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.oc-guide .oc-steps { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; counter-reset: g; }
+.oc-guide .oc-steps li { background: var(--surface); border: 1px solid var(--line); padding: 18px; counter-increment: g; }
+.oc-guide .oc-steps li::before { content: counter(g); font-family: var(--mono); color: var(--teal); font-size: 13px; }
+.oc-guide .oc-steps h2 { font-family: var(--serif); font-size: 20px; margin: 6px 0; }
+.oc-check { padding-inline-start: 20px; display: grid; gap: 6px; }
