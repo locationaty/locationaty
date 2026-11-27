@@ -153,6 +153,7 @@ grant select on public.public_item_busy to anon, authenticated;
 
 revoke execute on function public.guard_project_line() from public, anon, authenticated;
 revoke execute on function public.line_vendor(public.project_lines) from public, anon;
+grant execute on function public.line_vendor(public.project_lines) to authenticated;   -- used by the supplier_jobs view
 
 -- ---------- Row level security: One Click staff only (suppliers use supplier_jobs and respond_job) ----------
 alter table public.projects enable row level security;
