@@ -39,6 +39,10 @@ jobs:
         working-directory: tests
         env: { BASE_URL: "http://localhost:8099" }
         run: node sourcing.mjs
+      - name: Supplier marketplace flow (list, confirm, 4 reminders, costed extra)
+        working-directory: tests
+        env: { BASE_URL: "http://localhost:8099" }
+        run: node marketplace.mjs
 
   deploy:
     needs: monkey-test

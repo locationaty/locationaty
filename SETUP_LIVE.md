@@ -37,7 +37,15 @@ on conflict (id) do nothing;
 ```
 Before the first venues.csv import, open **Ops → Sourcing → Sources**, confirm the Google Places source is switched on and its permission is set (it ships as "Official API"). In **Ops → Outreach → Templates**, add the company profile link, then write and approve the message templates staff will use (the live database starts with none).
 
-## 4. Deploys (GitHub → Vercel)
+## 4. Supplier marketplace (Ops → Projects and Reliability, Supplier studio → Jobs)
+Run these in **SQL Editor** after step 3, one at a time and in this order (each is safe to run again):
+`supabase/calendar.sql` → `supabase/projects.sql` → `supabase/notifications.sql` → `supabase/addons.sql` → `supabase/messages.sql` → `supabase/reliability.sql`.
+
+- `reliability.sql` hides suspended suppliers from the marketplace by redefining two views from `schema.sql`. If you ever run `schema.sql` again, run `reliability.sql` straight after it.
+- Job reminders (48, 24, 3 and 1 hours before) and the monthly "is your calendar up to date?" check are sent whenever someone opens the site. To send them on time even when nobody is on the site, switch on **Database → Extensions → pg_cron** and run `notifications.sql` again; it then runs every 5 minutes. This is optional.
+- Notifications show inside Supplier studio. Email, push and SMS need a sending provider and are not built.
+
+## 5. Deploys (GitHub → Vercel)
 Code lives in the private repo `locationaty/locationaty`. Every push deploys automatically (GitHub Actions → "Deploy to Vercel"):
 - `staging` → https://locationaty-staging.vercel.app (Vercel sign-in required)
 - `main` → https://locationaty.vercel.app (production)
@@ -51,6 +59,7 @@ Always push to `staging`, check it, then fast-forward `main`.
 | Supplier accounts and logins | Location listings, Explore, Shortlist |
 | Supplier listings and photos | Ops Today / Leads / Inventory / Calendar |
 | Location sourcing, owner outreach and published locations (after step 3) | |
+| Projects, quotes, supplier jobs, calendars, reminders, extras, job messages and reliability points (after step 4) | |
 | Booking requests to suppliers | Crew app |
 | Service fee and review settings, approvals | "Scan website" (sample results; the real scraper runs on your Mac) |
 
