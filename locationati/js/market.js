@@ -1280,5 +1280,5 @@ function init(api) {
     [/^\/portal(?:\/(\w+))?(?:\/([\w-]+))?$/, portal]
   );
 }
-return { init, homeSection, opsMarket, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, signIn, nextId, me, vendorOf, itemOf } };
+return { init, homeSection, opsMarket, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice } };
 })();

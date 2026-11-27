@@ -44,13 +44,17 @@ create trigger availability_confirmations_guard before insert on public.availabi
 revoke execute on function public.guard_confirmation() from public, anon, authenticated;
 
 -- What visitors see: busy ranges only (no notes, no reason). projects.sql adds confirmed bookings.
-drop view if exists public.public_item_busy;
-create view public.public_item_busy as
-select b.id, b.item_id, b.location_id, b.starts_on, b.ends_on
-from public.availability_blocks b
-left join public.items i on i.id = b.item_id
-left join public.locations l on l.id = b.location_id
-where i.status = 'live' or (l.stage = 'published' and l.duplicate_of is null);
+-- (Created here only the first time: projects.sql replaces it to add confirmed bookings.)
+do $$ begin
+  if not exists (select 1 from pg_views where schemaname = 'public' and viewname = 'public_item_busy') then
+    create view public.public_item_busy as
+    select b.id, b.item_id, b.location_id, b.starts_on, b.ends_on
+    from public.availability_blocks b
+    left join public.items i on i.id = b.item_id
+    left join public.locations l on l.id = b.location_id
+    where i.status = 'live' or (l.stage = 'published' and l.duplicate_of is null);
+  end if;
+end $$;
 grant select on public.public_item_busy to anon, authenticated;
 
 -- ---------- Row level security ----------
