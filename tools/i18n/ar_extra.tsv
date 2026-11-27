@@ -570,3 +570,228 @@ Manual	يدوي
 Length (m)	الطول (م)
 Width (m)	العرض (م)
 Height (m)	الارتفاع (م)
+Projects	المشاريع
+Reliability	الموثوقية
+One brief per project · One Click sets every client price · suppliers get the job after the client confirms	ملخص واحد لكل مشروع · ون كليك تحدد كل سعر للعميل · يصل العمل إلى المورد بعد تأكيد العميل
+New project	مشروع جديد
+Quotes waiting on the client	عروض أسعار بانتظار العميل
+Confirmed projects	مشاريع مؤكدة
+Jobs waiting for a supplier	أعمال بانتظار المورد
+Drafts	المسودات
+Completed	مكتمل
+Project	المشروع
+Client	العميل
+Starts	يبدأ
+Services	الخدمات
+Desert road series — recce week	مسلسل طريق الصحراء — أسبوع المعاينة
+Pharma spot — two-day shoot	إعلان دوائي — تصوير يومين
+Corporate interview	مقابلة لشركة
+1 waiting	# بالانتظار
+Client name	اسم العميل
+Client phone or email	هاتف العميل أو بريده
+(never shown to suppliers)	(لا يظهر للموردين أبداً)
+From a website request	من طلب عبر الموقع
+Create project	إنشاء المشروع
+from request	من طلب
+Close project	إغلاق المشروع
+Cancel project	إلغاء المشروع
+Client total	إجمالي العميل
+Client total · 1 not priced	إجمالي العميل · # بدون سعر
+1 not priced	# بدون سعر
+Supplier costs	تكاليف الموردين
+Services confirmed	الخدمات المؤكدة
+Service	الخدمة
+When	الموعد
+Supplier cost	تكلفة المورد
+Client price	سعر العميل
+Waiting for supplier	بانتظار المورد
+Add a service	إضافة خدمة
+Prices fill in from the listing; change them if agreed otherwise	تُملأ الأسعار من الإعلان؛ غيّرها إن اتُّفق على غير ذلك
+Supplier listing	إعلان مورد
+One Click location	موقع من ون كليك
+Custom service	خدمة مخصصة
+Listing	الإعلان
+What they provide	ما يقدمه
+Ends	ينتهي
+Quantity	الكمية
+Client & notes	العميل والملاحظات
+Client details are never shown to suppliers	لا تظهر بيانات العميل للموردين أبداً
+Phone or email	الهاتف أو البريد
+e.g. Canopy fitted to the production truck	مثلاً: مظلة مركّبة على شاحنة الإنتاج
+Supplier cost (SAR, internal)	تكلفة المورد (ريال، داخلي)
+Client price (SAR)	سعر العميل (ريال)
+Address	العنوان
+Map link	رابط الخريطة
+Instructions for the supplier	تعليمات للمورد
+The supplier sees changes straight away.	يرى المورد التغييرات فوراً.
+Reminders to the supplier	التذكيرات المرسلة للمورد
+Skipped (job confirmed later)	تم التخطي (تأكد العمل لاحقاً)
+Sent 27 Nov, 23:31	أُرسل #، #:#
+not seen	لم يُطّلع عليه
+Seen 27 Nov, 23:31	اطُّلع عليه #، #:#
+Due 28 Nov, 16:00	موعده #، #:#
+Seen	تم الاطلاع
+Extras and special requests	الإضافات والطلبات الخاصة
+Second silent generator for the make-up room	مولد صامت ثانٍ لغرفة المكياج
+Shade canopy fitted to the grip truck for the desert unit base	مظلة مركّبة على شاحنة المعدات لقاعدة الفريق في الصحراء
+Ask for a price	اطلب سعراً
+Messages with the supplier	الرسائل مع المورد
+Hi Saad, the client asked for the caravan to be on site an hour before call time. Is that fine?	مرحباً سعد، طلب العميل أن يكون الكرفان في الموقع قبل موعد البدء بساعة. هل هذا مناسب؟
+Yes, no problem. If the driver gets lost he will call [hidden by One Click].	نعم، لا مشكلة. إذا ضلّ السائق الطريق سيتصل على [أخفته ون كليك].
+contact details hidden	بيانات التواصل مخفية
+Contact details were removed	أُزيلت بيانات التواصل
+Send	إرسال
+Supplier reliability	موثوقية المورد
+Good	جيد
+Supplier failed — record	أخفق المورد — سجّل ذلك
+Client price for this extra	سعر العميل لهذه الإضافة
+Ask the supplier for something extra, e.g. a canopy on the truck	اطلب من المورد شيئاً إضافياً، مثلاً مظلة على الشاحنة
+Write to the supplier…	اكتب إلى المورد…
+9 of 10	# من #
+No extras on this job.	لا توجد إضافات على هذا العمل.
+Client approved the quote	وافق العميل على عرض السعر
+Back to draft	إرجاع إلى مسودة
+Suppliers are offered their jobs once the client approves the quote.	تُعرض الأعمال على الموردين بعد موافقة العميل على عرض السعر.
+Not offered	لم يُعرض
+Print or save as PDF	طباعة أو حفظ PDF
+Qty	الكمية
+Price	السعر
+Total (excluding VAT)	الإجمالي (بدون ضريبة القيمة المضافة)
+Prices are set by One Click and include coordination of every service on the day. Changes and extras are quoted separately before they are added.	تحدد ون كليك الأسعار وتشمل تنسيق كل خدمة يوم التصوير. تُسعَّر التغييرات والإضافات بشكل منفصل قبل إضافتها.
+Everyone starts at 10 points · suspended at 6 or fewer · every change has a reason and evidence	يبدأ الجميع بـ# نقاط · يُعلَّق الحساب عند # أو أقل · لكل تغيير سبب ودليل
+Points	النقاط
+Standing	الحالة
+Calendar confirmed	تم تأكيد التقويم
+Never	أبداً
+Pick a supplier to see their history or record a change.	اختر مورداً لرؤية سجله أو تسجيل تغيير.
+9 points · Good	# نقاط · جيد
+9 points	# نقاط
+Failed after accepting	أخفق بعد القبول
+Crew van arrived 90 minutes after call time; the client's crew waited at the tower. Driver confirmed the delay by phone.	وصلت حافلة الطاقم بعد موعد البدء بـ# دقيقة؛ وانتظر طاقم العميل عند البرج. أكد السائق التأخير هاتفياً.
+Record a deduction	تسجيل خصم
+Only with evidence	بدليل فقط
+Reason	السبب
+Declined on days shown as free	رفض في أيام ظاهرة كمتاحة
+Job	العمل
+Evidence	الدليل
+Record deduction	سجّل الخصم
+Reinstate or correct	إعادة أو تصحيح
+Admins only · after a review	للمسؤولين فقط · بعد المراجعة
+Reinstate after review	إعادة بعد المراجعة
+Correct a mistake	تصحيح خطأ
+Add points back	إعادة النقاط
+What happened, who confirmed it, messages or photos on file	ماذا حدث، ومن أكده، والرسائل أو الصور المحفوظة
+Owner's blocked days and confirmed shoots	الأيام التي أغلقها المالك والتصويرات المؤكدة
+Unavailable	غير متاح
+Tentative hold	حجز مبدئي
+Booked	محجوز
+November 2026	نوفمبر #
+December 2026	ديسمبر #
+Sa	سب
+Su	أح
+Mo	إث
+Tu	ث
+We	أر
+Th	خ
+Fr	ج
+Tap a free day to mark it unavailable; tap it again for a tentative hold, and once more to free it. Booked days come from confirmed jobs.	اضغط على يوم متاح لجعله غير متاح، ومرة أخرى لحجز مبدئي، ومرة ثالثة لإتاحته. الأيام المحجوزة تأتي من الأعمال المؤكدة.
+Café closed for a family event	المقهى مغلق لمناسبة عائلية
+Private event	مناسبة خاصة
+Previous month	الشهر السابق
+Next month	الشهر التالي
+Optional, only One Click sees it	اختياري، لا يراه إلا ون كليك
+Not available	غير متاح
+Jobs	الأعمال
+Notifications	الإشعارات
+Work One Click has booked for you. Accept or decline every offer — the client is waiting on your answer.	أعمال حجزتها لك ون كليك. اقبل أو ارفض كل عرض — العميل بانتظار ردك.
+Waiting for your answer	بانتظار ردك
+Nothing to answer.	لا شيء بانتظار الرد.
+Coming up	القادمة
+Past and declined	السابقة والمرفوضة
+← Jobs	← الأعمال
+Starts in 19 hours	يبدأ خلال # ساعة
+Where	المكان
+Open map ↗	افتح الخريطة ↗
+Instructions	التعليمات
+Park on the side street. Generator on, AC running by 6:00. Ask for Noura on arrival.	اركن في الشارع الجانبي. المولد يعمل والمكيف شغّال قبل #:#. اسأل عن نورة عند الوصول.
+Your pay	أجرك
+Reminders	التذكيرات
+48, 24, 3 and 1 hours before	قبل # و# و# و# ساعة
+Extras	الإضافات
+Anything beyond the job, priced and approved first	أي شيء خارج العمل، يُسعَّر ويُوافق عليه أولاً
+Waiting for One Click	بانتظار ون كليك
+Waiting for supplier's price	بانتظار سعر المورد
+Propose	اقترح
+Messages with One Click	الرسائل مع ون كليك
+Changes and questions about this job	التغييرات والأسئلة حول هذا العمل
+Phone numbers and emails are hidden. All contact with clients goes through One Click.	أرقام الهواتف والبريد الإلكتروني مخفية. كل تواصل مع العملاء يتم عبر ون كليك.
+Offer an extra, e.g. canopy fitted to the truck	اعرض إضافة، مثلاً مظلة مركّبة على الشاحنة
+Price (SAR)	السعر (ريال)
+Write to One Click…	اكتب إلى ون كليك…
+Job not found.	العمل غير موجود.
+All jobs	كل الأعمال
+Job offers, reminders before each job and calendar checks. Tap “Got it” so One Click knows you've seen it.	عروض الأعمال، والتذكيرات قبل كل عمل، ومراجعات التقويم. اضغط «تم» لتعرف ون كليك أنك اطلعت عليها.
+Mark all as seen	تحديد الكل كمقروء
+Is your calendar up to date? Open Calendar and confirm, so clients only see days you can really work.	هل تقويمك محدّث؟ افتح التقويم وأكّد، حتى لا يرى العملاء إلا الأيام التي يمكنك العمل فيها فعلاً.
+Got it	تم
+Open	فتح
+No notifications yet.	لا توجد إشعارات بعد.
+Clients only see you as available on free days. Keep it current — a job you can't take after showing a day as free costs reliability points.	يراك العملاء متاحاً في الأيام الحرة فقط. حافظ على تحديثه — رفض عمل في يوم أظهرته متاحاً يكلفك نقاط موثوقية.
+Please confirm your calendar	يرجى تأكيد تقويمك
+My calendar is up to date	تقويمي محدّث
+Every supplier starts with 10 points. Clients see reliable suppliers first.	يبدأ كل مورد بـ# نقاط. يرى العملاء الموردين الموثوقين أولاً.
+of 10 points	من # نقاط
+How points work	كيف تعمل النقاط
+Declining a job on days your calendar showed as free can cost a point. Keep your calendar current and you're never penalised.	رفض عمل في أيام أظهرها تقويمك متاحة قد يكلفك نقطة. حافظ على تحديث تقويمك ولن تُخصم منك أي نقطة.
+Not delivering a job you accepted can cost more.	عدم تنفيذ عمل قبلته قد يكلفك أكثر.
+Blocked days, tentative holds and requests outside your calendar never cost points.	الأيام المغلقة والحجوزات المبدئية والطلبات خارج تقويمك لا تكلف نقاطاً أبداً.
+At 6 points or fewer your account is suspended until One Click reviews it.	عند # نقاط أو أقل يُعلَّق حسابك حتى تراجعه ون كليك.
+1 changes	# تغييرات
+Quote sent	تم إرسال العرض
+Confirmed	مؤكد
+Accepted	مقبول
+Declined	مرفوض
+Cancelled	ملغى
+Approved	تمت الموافقة
+Draft	مسودة
+Quote	عرض السعر
+Accept	قبول
+Decline	رفض
+Add a start and end time	أضف وقت البداية والنهاية
+Add at least one service first	أضف خدمة واحدة على الأقل أولاً
+Add the evidence	أضف الدليل
+Add your price	أضف سعرك
+Added to your calendar	أُضيف إلى تقويمك
+Agree the supplier's cost before offering the job	اتفق على تكلفة المورد قبل عرض العمل
+Approved — it's on the client's revised quote	تمت الموافقة — أُضيفت إلى عرض السعر المعدّل للعميل
+Booked through One Click — it can't be changed here	محجوز عبر ون كليك — لا يمكن تغييره هنا
+Check the start and end times	تحقق من وقتي البداية والنهاية
+Client name is required	اسم العميل مطلوب
+Describe the extra	صف الإضافة
+Describe what you need	صف ما تحتاجه
+Give every service a client price before sending the quote	ضع سعراً للعميل لكل خدمة قبل إرسال العرض
+No location to choose yet	لا يوجد موقع للاختيار بعد
+Pick the job this is about	اختر العمل المعني
+Price sent to One Click	أُرسل السعر إلى ون كليك
+Project created — add its services	أُنشئ المشروع — أضف خدماته
+Removed	تمت الإزالة
+Saved	تم الحفظ
+Say what the custom service is	اذكر ما هي الخدمة المخصصة
+Say why	اذكر السبب
+Sent to the supplier	أُرسل إلى المورد
+Sent — One Click will confirm with the client	أُرسل — ستؤكد ون كليك مع العميل
+Service added	أُضيفت الخدمة
+Set the client price first	حدد سعر العميل أولاً
+Some jobs haven't finished yet	بعض الأعمال لم تنتهِ بعد
+Thanks — we'll arrange it another way	شكراً — سنرتب الأمر بطريقة أخرى
+Thanks — your calendar is confirmed	شكراً — تم تأكيد تقويمك
+That day is part of a longer block — remove it from the list below	هذا اليوم جزء من فترة أطول — احذفها من القائمة أدناه
+The end date is before the start date	تاريخ النهاية قبل تاريخ البداية
+The end is before the start	النهاية قبل البداية
+This job is no longer waiting for your answer	لم يعد هذا العمل بانتظار ردك
+This request has already been answered	تم الرد على هذا الطلب مسبقاً
+You have a confirmed job on those dates — talk to One Click first	لديك عمل مؤكد في هذه التواريخ — تحدث مع ون كليك أولاً
+Not available on those dates	غير متاح في هذه التواريخ
+Sent — phone numbers and emails were removed. Keep contact through One Click.	أُرسل — أُزيلت أرقام الهواتف والبريد الإلكتروني. أبقِ التواصل عبر ون كليك.
+Sent	أُرسل
+No messages yet.	لا توجد رسائل بعد.
