@@ -60,6 +60,8 @@ function hoursUntil(iso) { return (Date.parse(iso) - Date.now()) / H; }
 const booked = (t) => DB.all("project_lines", (l) => ["accepted", "completed"].includes(l.status) && ((t.item_id && l.item_id === t.item_id) || (t.location_id && l.location_id === t.location_id)))
   .map((l) => ({ id: l.id, starts_on: riyDay(l.starts_at), ends_on: riyDay(new Date(Date.parse(l.ends_at) - 1000).toISOString()), label: projectTitle(l) }));
 
+/* Other modules add checks before a job is offered: (line) => reason it can't be, or "". */
+const offerChecks = [];
 /* Same checks as public.guard_project_line(): returns why a line can't be offered/accepted, or "". */
 function cannotBook(l, next) {
   const p = projectOf(l.project_id);
@@ -67,6 +69,7 @@ function cannotBook(l, next) {
     if (!["draft", "declined"].includes(l.status)) return "Only a draft or declined line can be offered.";
     if (!p || p.status !== "confirmed") return "Offer suppliers the job after the client confirms the quote.";
     if (!lineVendor(l)) return "A location has no supplier to offer it to. Mark it accepted once the owner agrees.";
+    const why = offerChecks.map((f) => f(l)).find(Boolean); if (why) return why;
   }
   const t = l.item_id ? { item_id: l.item_id } : l.location_id ? { location_id: l.location_id } : null;
   if (!t || !window.CALENDAR) return "";
@@ -387,5 +390,5 @@ function init(api) {
   MARKET.hooks.portalTabs.unshift({ key: "jobs", label: "Jobs", icon, count: (v) => myJobs(v).filter((l) => l.status === "offered").length || null, render: portalJobs });
   if (window.CALENDAR) CALENDAR.bookingSources.push(booked);
 }
-return { init, linePanels, jobPanels, extras, lineName, lineVendor, projectTitle, myJobs, when, fmtTime, hoursUntil, L_STATUS, tag };
+return { init, linePanels, jobPanels, extras, offerChecks, lineName, lineVendor, projectTitle, myJobs, when, fmtTime, hoursUntil, L_STATUS, tag };
 })();
