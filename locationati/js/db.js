@@ -16,12 +16,15 @@ const PREFIX = "oc_db_v1_";
 let toast = () => {};
 let mode = "demo";
 let staffMe = null;          // the signed-in staff row (live), or the demo staff member
+let signedIn = false, isStaffNow = false;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const live = () => !!(window.LIVE && LIVE.enabled && LIVE.client);
 const sb = () => LIVE.client;
 
+/* opt.own: signed-in suppliers also read this table (row level security returns only their own rows);
+   a string names the view they read instead (one that leaves out internal columns). */
 function define(name, opt = {}) {
-  defs.set(name, { key: opt.key || "id", seed: opt.seed || [], view: opt.view || null, order: opt.order || null });
+  defs.set(name, { key: opt.key || "id", seed: opt.seed || [], view: opt.view || null, order: opt.order || null, own: opt.own || null });
 }
 
 /* ---------- Load ---------- */
@@ -36,10 +39,10 @@ function persistDemo(name) {
   catch { toast("This browser's demo storage is full — remove a photo", 4000); return false; }
 }
 
-async function loadLive(name, staff) {
+async function loadLive(name, staff, user) {
   const d = defs.get(name);
-  // Staff read the table itself (RLS lets them). Visitors read the public view, if the table has one.
-  const src = staff ? name : d.view;
+  // Staff read the table itself (RLS lets them). Suppliers read their own rows. Visitors read the public view, if the table has one.
+  const src = staff ? name : user && d.own ? (d.own === true ? name : d.own) : d.view;
   if (!src) { mem.set(name, []); return; }
   let q = sb().from(src).select("*");
   if (d.order) q = q.order(d.order, { ascending: true });
@@ -59,11 +62,13 @@ async function ready(opts = {}) {
   mode = "live";
   let staff = false;
   const user = LIVE.user();
+  signedIn = !!user;
   if (user) {
     const { data } = await sb().rpc("is_staff");
     staff = !!data;
   }
-  await Promise.all([...defs.keys()].map((n) => loadLive(n, staff)));
+  isStaffNow = staff;
+  await Promise.all([...defs.keys()].map((n) => loadLive(n, staff, !!user)));
   staffMe = staff ? ((mem.get("staff") || []).find((s) => s.user_id === user.id) || { id: null, name: user.email }) : null;
 }
 
@@ -127,6 +132,17 @@ function remove(name, id) {
   return true;
 }
 
+/* Run a database function (live) or its demo twin, then reload the tables it changes.
+   Used where a supplier may only act through a function (accept a job, price an add-on…). */
+async function call(fn, args, demo, tables = []) {
+  if (mode !== "live") { const r = demo(); changed(); return r; }
+  const { data, error } = await sb().rpc(fn, args);
+  if (error) { toast(error.message, 5000); return { error: error.message }; }
+  await Promise.all(tables.map((n) => loadLive(n, isStaffNow, signedIn)));
+  changed();
+  return data ?? true;
+}
+
 /* Demo only: put every table back to its demo rows. */
 function reset(names) {
   for (const n of names || defs.keys()) { try { localStorage.removeItem(PREFIX + n); } catch {} loadDemo(n); }
@@ -138,7 +154,7 @@ function changed() { listeners.forEach((f) => { try { f(); } catch (e) { console
 define("staff", { order: "name", seed: () => (typeof STAFF !== "undefined" ? STAFF : []).map((name) => ({ id: "ST-" + name.toLowerCase(), user_id: null, name })) });
 
 return {
-  define, ready, all, get, insert, update, remove, reset, uid,
+  define, ready, all, get, insert, update, remove, reset, uid, call,
   onChange: (f) => listeners.add(f),
   get mode() { return mode; },
   me: () => staffMe && clone(staffMe),

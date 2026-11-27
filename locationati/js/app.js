@@ -1794,6 +1794,7 @@ const OPS_API = { $, $$, esc, toast, t, fmtSAR, fmtDate, view, setTitle, shrinkI
   goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } };
 if (window.SOURCING) SOURCING.init(OPS_API);
 if (window.OUTREACH) OUTREACH.init(OPS_API);
+if (window.CALENDAR) CALENDAR.init(OPS_API);
 if (window.TALENT) TALENT.init({ $, $$, view, setTitle, toast, TODAY, routes, go: (h) => { if (location.hash === h) route(); else location.hash = h; } });
 if (window.ACCESS) ACCESS.init({ $, $$, view, setTitle, toast, store, routes });
 if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });

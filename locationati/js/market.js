@@ -9,6 +9,11 @@ const esc = (s) => A.esc(s);
 const K = { vendors: "loc_mk_vendors_v1", items: "loc_mk_items_v1", settings: "loc_mk_settings_v1", reqs: "loc_mk_requests_v1", session: "loc_mk_session" };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const CAT_KEYS = Object.keys(MARKET_CATS);
+/* Added by other modules (calendar, jobs, reliability…):
+   portalTabs: { key, label, icon, count(v), render(main, v, q, sub) } — extra Supplier studio pages
+   itemHooks: { html(item), wire(item, form) } — extra blocks in a listing's booking panel
+   rank(vendorId): ordering weight; suppliers with a lower score are listed lower */
+const hooks = { portalTabs: [], itemHooks: [], rank: () => 0, bookable: () => true };
 
 /* ---------- Storage ---------- */
 /* LIVE = Supabase backend (js/live.js + js/config.js). Otherwise demo data in browser storage. */
@@ -41,7 +46,7 @@ const itemOf = (id) => getItems().find((i) => i.id === id);
 const me = () => { if (isLive()) return LIVE.me(); const id = A.store.get(K.session, null); return id ? vendorOf(id) : null; };
 const signIn = (id) => isLive() ? LIVE.actAs(id) : A.store.set(K.session, id);
 const signOut = () => { try { localStorage.removeItem(K.session); } catch {} };
-const isPublic = (i) => i.status === "live" && (vendorOf(i.vendor)?.status || "Active") === "Active";
+const isPublic = (i) => i.status === "live" && (vendorOf(i.vendor)?.status || "Active") === "Active" && hooks.bookable(i.vendor);
 let idSeq = 0;
 const nextId = (prefix, list, start) => isLive() ? `${prefix}-${Date.now()}${String(idSeq++ % 100).padStart(2, "0")}` : `${prefix}-${Math.max(start, ...list.map((x) => +String(x.id).split("-")[1] || 0)) + 1}`;
 const mkRef = () => { const d = new Date(); return `MKT-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}-${Math.floor(1000 + Math.random() * 9000)}`; };
@@ -155,7 +160,7 @@ function market(m, q) {
 
   if (!catKey) {
     A.view.innerHTML = `<div class="wrap" style="padding-bottom:96px">${head}
-      ${CAT_KEYS.map((k) => { const c = MARKET_CATS[k]; const list = all.filter((i) => i.cat === k).sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 4); return `<section class="section-tight"><div class="section-head"><div><h2>${c.label}</h2><p>${esc(c.blurb)}</p></div><a class="link arrow" href="#/market/${k}">See all ${all.filter((i) => i.cat === k).length}</a></div><div class="mk-grid">${list.map((i) => mkCard(i)).join("") || `<p class="muted">Nothing listed yet.</p>`}</div></section>`; }).join("")}
+      ${CAT_KEYS.map((k) => { const c = MARKET_CATS[k]; const list = all.filter((i) => i.cat === k).sort((a, b) => hooks.rank(b.vendor) - hooks.rank(a.vendor) || (b.views || 0) - (a.views || 0)).slice(0, 4); return `<section class="section-tight"><div class="section-head"><div><h2>${c.label}</h2><p>${esc(c.blurb)}</p></div><a class="link arrow" href="#/market/${k}">See all ${all.filter((i) => i.cat === k).length}</a></div><div class="mk-grid">${list.map((i) => mkCard(i)).join("") || `<p class="muted">Nothing listed yet.</p>`}</div></section>`; }).join("")}
       ${supplierCTA()}</div>`;
     return;
   }
@@ -170,7 +175,7 @@ function market(m, q) {
   if (s.sort === "low") list.sort((a, b) => (clientPrice(a) || 1e9) - (clientPrice(b) || 1e9));
   else if (s.sort === "high") list.sort((a, b) => (clientPrice(b) || 0) - (clientPrice(a) || 0));
   else if (s.sort === "new") list.sort((a, b) => String(b.created).localeCompare(String(a.created)));
-  else list.sort((a, b) => (b.views || 0) - (a.views || 0));
+  else list.sort((a, b) => hooks.rank(b.vendor) - hooks.rank(a.vendor) || (b.views || 0) - (a.views || 0));
   const subs = cat.subtypes.filter((x) => all.some((i) => i.cat === catKey && i.subtype === x));
   const lookOpts = MARKET_CATS.casting.fields.find((f) => f.k === "look").options;
 
@@ -242,6 +247,7 @@ function itemPage(m) {
         <div style="font-size:24px;font-weight:500">${priceHTML(item)}</div>
         ${f.week ? `<div class="muted small">${A.fmtSAR(clientPriceFor(item, f.week))} / week</div>` : ""}
         <p class="muted small" style="margin:8px 0 18px">${cat.person ? `Rate set by ${v.individual ? "them" : "the agency"}. Usage rights for ads are quoted separately.` : `${qtyMax > 1 ? `${qtyMax} available. ` : ""}LOCATIONATY confirms availability with the supplier, usually within 2 working hours.`}</p>
+        ${hooks.itemHooks.map((h) => h.html(item)).join("")}
         <form class="form" id="reqForm" novalidate style="gap:14px">
           <div class="row2"><div class="field"><label for="rf">From</label><input type="date" id="rf" name="from" min="${A.TODAY}" required><span class="err">Pick a date.</span></div><div class="field"><label for="rt">To</label><input type="date" id="rt" name="to" min="${A.TODAY}"></div></div>
           ${qtyMax > 1 || item.unit === "person" ? `<div class="field"><label for="rq">${item.unit === "person" ? "People" : "Quantity"}</label><input type="number" id="rq" name="qty" min="1" ${qtyMax > 1 && item.unit !== "person" ? `max="${qtyMax}"` : ""} value="1"></div>` : ""}
@@ -258,6 +264,7 @@ function itemPage(m) {
   </div>`);
   A.$$("[data-ph]").forEach((b) => b.addEventListener("click", () => { A.$(".mk-hero img").src = A.IMG(photos[+b.dataset.ph]); }));
   const form = A.$("#reqForm"), panel = A.$("#reqPanel");
+  hooks.itemHooks.forEach((h) => h.wire && h.wire(item, form));
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!form.isConnected) return;                                   // page already changed
@@ -362,14 +369,15 @@ function portal(m, q) {
   const mine = getItems().filter((i) => i.vendor === v.id);
   const newReqs = getReqs().filter((r) => r.vendor === v.id && r.status === "New").length;
   const pct = obPct(v);
-  const nav = v.individual ? [["", "Overview", "home", null], ["items", "My profile", "user", null], ...(mine.length ? [] : [["new", "Create profile", "plus", null]]), ["requests", "Requests", "inbox", newReqs], ["profile", "Account", "box", null]] : [...(pct < 100 ? [["setup", "Setup guide", "flag", `${pct}%`]] : []), ["", "Overview", "home", null], ["items", cat.person ? "My talent" : `My ${cat.nounPl}`, "box", mine.length], ["new", cat.person ? "Add talent" : `Add ${cat.noun}`, "plus", null], ["import", v.cat === "casting" ? "Upload cast" : "Import from website", "globe", null], ["requests", "Requests", "inbox", newReqs], ["team", "Team & roles", "users", (v.team || []).length || null], ["profile", "Profile", "user", null]];
+  const extTabs = hooks.portalTabs.map((t) => [t.key, t.label, t.icon, t.count ? t.count(v) : null]);
+  const nav = v.individual ? [["", "Overview", "home", null], ["items", "My profile", "user", null], ...(mine.length ? [] : [["new", "Create profile", "plus", null]]), ["requests", "Requests", "inbox", newReqs], ...extTabs, ["profile", "Account", "box", null]] : [...(pct < 100 ? [["setup", "Setup guide", "flag", `${pct}%`]] : []), ["", "Overview", "home", null], ["items", cat.person ? "My talent" : `My ${cat.nounPl}`, "box", mine.length], ["new", cat.person ? "Add talent" : `Add ${cat.noun}`, "plus", null], ["import", v.cat === "casting" ? "Upload cast" : "Import from website", "globe", null], ["requests", "Requests", "inbox", newReqs], ...extTabs, ["team", "Team & roles", "users", (v.team || []).length || null], ["profile", "Profile", "user", null]];
   const active = sec === "item" ? (m[2] === "new" ? "new" : "items") : sec;
   const first = (v.contact || v.company).split(" ")[0];
   view(`<div class="pt" style="--acc:${cat.accent}">
     <aside class="pt-side" aria-label="Supplier portal">
       <a class="pt-brand" href="#/portal"><span class="pt-logo has-mark"><img src="img/brand/mark.svg" alt=""></span><span>LOCATIONATY<small>${v.individual ? (v.cat === "crew" ? "Crew profile" : "Talent profile") : "Supplier studio"}</small></span></a>
       <div class="pt-co"><span class="pt-co-ic">${ICONS[CAT_ICON[v.cat]]}</span><span><b>${esc(v.company)}</b><small>${esc(cat.supplier)}</small></span></div>
-      <nav class="pt-nav">${nav.map(([k, lb, ic, n]) => `<a href="#/portal${k === "new" ? "/item/new" : k ? "/" + k : ""}" class="${active === k ? "on" : ""}">${UI[ic]}<span>${lb}</span>${n ? `<em>${n}</em>` : ""}</a>`).join("")}</nav>
+      <nav class="pt-nav">${nav.map(([k, lb, ic, n]) => `<a href="#/portal${k === "new" ? "/item/new" : k ? "/" + k : ""}" class="${active === k ? "on" : ""}">${UI[ic] || ic}<span>${lb}</span>${n ? `<em>${n}</em>` : ""}</a>`).join("")}</nav>
       <div class="pt-side-foot">
         <a href="#/supplier/${v.id}">${UI.ext}<span>My public page</span></a>
         <a href="#/market/${v.cat}">${UI.ext}<span>Marketplace</span></a>
@@ -386,6 +394,7 @@ function portal(m, q) {
   else if (sec === "profile") pProfile(main, v);
   else if (sec === "setup") pSetup(main, v, q);
   else if (sec === "team") pTeam(main, v);
+  else if (hooks.portalTabs.some((t) => t.key === sec)) hooks.portalTabs.find((t) => t.key === sec).render(main, v, q, m[2]);
   else pDash(main, v, q);
 }
 
@@ -1271,5 +1280,5 @@ function init(api) {
     [/^\/portal(?:\/(\w+))?(?:\/([\w-]+))?$/, portal]
   );
 }
-return { init, homeSection, opsMarket, pendingCount, api: { getVendors, saveVendors, getItems, saveItems, signIn, nextId, me } };
+return { init, homeSection, opsMarket, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, signIn, nextId, me, vendorOf, itemOf } };
 })();
