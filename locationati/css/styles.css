@@ -1505,3 +1505,11 @@ tr[data-room].on { background: #e3f3ef; }
 .nt-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .nt-tl li { display: flex; gap: 10px; align-items: center; font-size: 14px; }
 .nt-tl b { width: 36px; font-family: var(--mono); font-weight: 500; }
+
+/* ---------- Add-ons (js/addons.js) ---------- */
+.ad-list { display: grid; gap: 8px; margin-bottom: 8px; }
+.ad-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ad-act { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ad-act input, .ad-ask input { height: 34px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 8px; font: inherit; font-size: 14px; width: 130px; }
+.ad-ask { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.ad-ask input[name="description"] { flex: 1 1 240px; width: auto; }

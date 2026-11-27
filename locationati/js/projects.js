@@ -37,9 +37,13 @@ function lineName(l) {
 const lineKind = (l) => (l.item_id ? "Listing" : l.location_id ? "Location" : "Custom");
 const linesOf = (pid) => DB.all("project_lines", (l) => l.project_id === pid).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
 const live = (l) => !["cancelled", "declined"].includes(l.status);
+/* Other modules add approved extras to a project: (projectId) => [{ line, label, sell, cost }]. */
+const extras = [];
+const extrasOf = (pid) => extras.flatMap((f) => f(pid));
 function totals(pid) {
-  const ls = linesOf(pid).filter(live);
-  const sell = ls.reduce((a, l) => a + (+l.sell_price || 0), 0), cost = ls.reduce((a, l) => a + (+l.supplier_cost || 0), 0);
+  const ls = linesOf(pid).filter(live); const xs = extrasOf(pid);
+  const sell = ls.reduce((a, l) => a + (+l.sell_price || 0), 0) + xs.reduce((a, x) => a + (+x.sell || 0), 0);
+  const cost = ls.reduce((a, l) => a + (+l.supplier_cost || 0), 0) + xs.reduce((a, x) => a + (+x.cost || 0), 0);
   return { sell, cost, margin: sell - cost, unpriced: ls.filter((l) => l.sell_price == null).length };
 }
 /* Riyadh time (UTC+3, no daylight saving). */
@@ -307,6 +311,7 @@ function quoteView(main, p) {
       <h1>${esc(p.title)}</h1>
       <table class="dtable"><thead><tr><th>Service</th><th>When</th><th>Qty</th><th style="text-align:end">Price</th></tr></thead><tbody>
         ${ls.map((l) => `<tr><td>${esc(l.item_id ? (itemOf(l.item_id) || {}).subtype || lineName(l) : lineName(l))}${l.item_id ? `<div class="muted small">${esc(lineName(l))}</div>` : ""}</td><td class="small">${when(l)}</td><td>${l.qty}</td><td class="mono" style="text-align:end">${A.fmtSAR(l.sell_price)}</td></tr>`).join("")}
+        ${extrasOf(p.id).map((x) => `<tr><td>${esc(x.label)}<div class="muted small">Extra · ${esc(lineName(x.line))}</div></td><td></td><td>1</td><td class="mono" style="text-align:end">${A.fmtSAR(x.sell)}</td></tr>`).join("")}
       </tbody><tfoot><tr><th colspan="3">Total (excluding VAT)</th><th class="mono" style="text-align:end">${A.fmtSAR(t.sell)}</th></tr></tfoot></table>
       <p class="muted small">Prices are set by One Click and include coordination of every service on the day. Changes and extras are quoted separately before they are added.</p>
     </article>`;
@@ -382,5 +387,5 @@ function init(api) {
   MARKET.hooks.portalTabs.unshift({ key: "jobs", label: "Jobs", icon, count: (v) => myJobs(v).filter((l) => l.status === "offered").length || null, render: portalJobs });
   if (window.CALENDAR) CALENDAR.bookingSources.push(booked);
 }
-return { init, linePanels, jobPanels, lineName, lineVendor, projectTitle, myJobs, when, fmtTime, hoursUntil, L_STATUS, tag };
+return { init, linePanels, jobPanels, extras, lineName, lineVendor, projectTitle, myJobs, when, fmtTime, hoursUntil, L_STATUS, tag };
 })();
