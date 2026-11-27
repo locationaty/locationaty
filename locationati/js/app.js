@@ -1798,6 +1798,7 @@ if (window.CALENDAR) CALENDAR.init(OPS_API);
 if (window.PROJECTS) PROJECTS.init(OPS_API);
 if (window.NOTIFY) NOTIFY.init(OPS_API);
 if (window.ADDONS) ADDONS.init(OPS_API);
+if (window.MESSAGES) MESSAGES.init(OPS_API);
 if (window.TALENT) TALENT.init({ $, $$, view, setTitle, toast, TODAY, routes, go: (h) => { if (location.hash === h) route(); else location.hash = h; } });
 if (window.ACCESS) ACCESS.init({ $, $$, view, setTitle, toast, store, routes });
 if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });
