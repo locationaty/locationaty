@@ -1605,3 +1605,11 @@ tr[data-room].on { background: #e3f3ef; }
 .po-sum b { font-size: 20px; }
 @media (max-width: 640px) { .po-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .po-sum { grid-template-columns: 1fr; } }
 @media print { .pt-side, .pt-head .pt-btn { display: none !important; } }
+/* Project closeout */
+.co-table td { vertical-align: top; }
+.co-cell { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.co-pics { display: flex; gap: 4px; }
+.co-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; background: var(--line); flex: none; }
+.co-open { padding: 10px 14px 12px; border-top: 1px solid var(--line); }
+.co-open ul { margin: 6px 0 0; padding-inline-start: 18px; columns: 2 280px; }
+.co-lbl { width: 42px; flex: none; }
