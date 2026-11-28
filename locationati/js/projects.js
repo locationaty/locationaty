@@ -87,6 +87,7 @@ const projectPanels = []; // …and under the whole project: { render(project), 
 const prefetch = [];
 const confirmChecks = []; // (project) => why the client can't confirm yet, or ""
 const acceptChecks = [];  // (line) => why the supplier can't accept yet, or ""
+const views = {};         // other printable views of a project: ?view=name → (main, project, q)
 function loadFor(lineIds, projectIds) { return Promise.all(prefetch.map((f) => f(lineIds, projectIds))).catch((e) => console.warn(e)); }
 
 function opsList(main, q) {
@@ -217,6 +218,7 @@ function projectPage(main, q, id) {
   if (!p) { main.innerHTML = `<div class="box" style="padding:20px">No project called ${esc(id)}. <a href="#/ops/projects">All projects</a></div>`; return; }
   A.setTitle(`${p.title} — Ops`);
   if (q.get("view") === "quote") return quoteView(main, p);
+  if (views[q.get("view")]) return views[q.get("view")](main, p, q);
   const ls = linesOf(p.id), t = totals(p.id);
   const open = ls.find((l) => l.id === q.get("line"));
   const next = { draft: [["quoted", "Mark quote sent"]], quoted: [["confirmed", "Client approved the quote"], ["draft", "Back to draft"]], confirmed: [["completed", "Close project"]], completed: [], cancelled: [["draft", "Reopen"]] }[p.status];
@@ -410,5 +412,5 @@ function init(api) {
   MARKET.hooks.portalTabs.unshift({ key: "jobs", label: "Jobs", icon, count: (v) => myJobs(v).filter((l) => l.status === "offered").length || null, render: portalJobs });
   if (window.CALENDAR) CALENDAR.bookingSources.push(booked);
 }
-return { init, linePanels, jobPanels, projectPanels, prefetch, confirmChecks, acceptChecks, extras, offerChecks, lineName, lineKind, lineVendor, projectTitle, myJobs, linesOf, totals, when, fmtTime, hoursUntil, riyDay, L_STATUS, P_STATUS, tag, itemOf };
+return { init, linePanels, jobPanels, projectPanels, prefetch, views, extrasOf, confirmChecks, acceptChecks, extras, offerChecks, lineName, lineKind, lineVendor, projectTitle, myJobs, linesOf, totals, when, fmtTime, hoursUntil, riyDay, L_STATUS, P_STATUS, tag, itemOf };
 })();
