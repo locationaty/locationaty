@@ -82,6 +82,12 @@ function cannotBook(l, next) {
 /* ---------- Ops → Projects ---------- */
 const linePanels = [];   // other modules add { render(line), wire(root, line, redraw) } under a line (add-ons, messages…)
 const jobPanels = [];    // …and under a job in Supplier studio
+const projectPanels = []; // …and under the whole project: { render(project), wire(root, project, redraw) } (closeout, invoices…)
+/* Modules whose tables load on demand say what a project or job needs: (lineIds, projectIds) => Promise. */
+const prefetch = [];
+const confirmChecks = []; // (project) => why the client can't confirm yet, or ""
+const acceptChecks = [];  // (line) => why the supplier can't accept yet, or ""
+function loadFor(lineIds, projectIds) { return Promise.all(prefetch.map((f) => f(lineIds, projectIds))).catch((e) => console.warn(e)); }
 
 function opsList(main, q) {
   A.setTitle("Projects — Ops");
@@ -229,6 +235,7 @@ function projectPage(main, q, id) {
       ${ls.map((l) => lineRow(l, p, open && open.id === l.id)).join("") || `<tr><td colspan="6" class="muted">No services yet.</td></tr>`}
     </tbody></table></div>
     ${open ? lineDetail(open) : ""}
+    ${projectPanels.map((x) => x.render(p)).join("")}
     ${["completed", "cancelled"].includes(p.status) ? "" : addLineForm(p)}
     <section class="box" style="margin-top:16px"><div class="box-h"><h2>Client &amp; notes</h2><span class="muted small">Client details are never shown to suppliers</span></div>
       <form class="src-form" data-kind="project"><div class="prj-grid">
@@ -281,6 +288,7 @@ function projectPage(main, q, id) {
       const to = b.dataset.ps;
       if (to === "quoted" && !linesOf(p.id).filter(live).length) return A.toast("Add at least one service first");
       if (to === "quoted" && totals(p.id).unpriced) return A.toast("Give every service a client price before sending the quote");
+      if (to === "confirmed") { const why = confirmChecks.map((f) => f(p)).find(Boolean); if (why) return A.toast(why, 5000); }
       if (to === "completed" && linesOf(p.id).some((l) => ["offered", "accepted"].includes(l.status) && Date.parse(l.ends_at) > Date.now())) return A.toast("Some jobs haven't finished yet");
       if (to === "cancelled") linesOf(p.id).filter((l) => !["cancelled", "completed", "declined"].includes(l.status)).forEach((l) => DB.update("project_lines", l.id, { status: "cancelled" }));
       DB.update("projects", p.id, { status: to });
@@ -300,8 +308,10 @@ function projectPage(main, q, id) {
       return redraw();
     }
     linePanels.forEach((x) => x.click && x.click(b, open, redraw));
+    projectPanels.forEach((x) => x.click && x.click(b, p, redraw));
   };
   if (open) linePanels.forEach((x) => x.wire && x.wire(main, open, redraw));
+  projectPanels.forEach((x) => x.wire && x.wire(main, p, redraw));
 }
 
 /* A clean quote to print or save as PDF. Only client prices; no supplier names or costs. */
@@ -320,7 +330,13 @@ function quoteView(main, p) {
     </article>`;
 }
 
-function opsPage(main, q, sub) { if (sub) projectPage(main, q, sub); else opsList(main, q); }
+function opsPage(main, q, sub) {
+  if (!sub) return opsList(main, q);
+  const ids = linesOf(sub).map((l) => l.id);
+  if (DB.mode !== "live" || !prefetch.length) return projectPage(main, q, sub);
+  main.innerHTML = `<p class="muted">Loading…</p>`;
+  loadFor(ids, [sub]).then(() => { if (main.isConnected) projectPage(main, q, sub); });
+}
 
 /* ---------- Supplier studio → Jobs ---------- */
 const myJobs = (v) => DB.all("project_lines", (l) => l.status !== "draft" && lineVendor(l) === v.id);
@@ -329,7 +345,11 @@ function jobCard(l) {
   return `<a class="pt-req job-card" href="#/portal/jobs/${l.id}"><span class="pt-req-img">${it ? MARKET.thumb(it, { small: true }) : ""}</span><span style="min-width:0"><b>${esc(lineName(l))}</b><br><span class="muted small">${esc(projectTitle(l))} · ${when(l)}</span></span><span>${tag(L_STATUS, l.status)}</span></a>`;
 }
 function portalJobs(main, v, q, sub) {
-  if (sub) return portalJob(main, v, sub);
+  if (sub) {
+    if (DB.mode !== "live" || !prefetch.length) return portalJob(main, v, sub);
+    main.innerHTML = `<p class="muted">Loading…</p>`;
+    return loadFor([sub], []).then(() => { if (main.isConnected) portalJob(main, v, sub); });
+  }
   A.setTitle("Jobs");
   const js = myJobs(v).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const waiting = js.filter((l) => l.status === "offered");
@@ -377,7 +397,7 @@ function respond(lineId, accept, reason) {
   return DB.call("respond_job", { p_line: lineId, p_accept: accept, p_reason: reason }, () => {
     const l = DB.get("project_lines", lineId);
     if (!l || l.status !== "offered") { A.toast("This job is no longer waiting for your answer"); return { error: "not offered" }; }
-    if (accept) { const why = cannotBook(l, "accepted"); if (why) { A.toast(why, 5000); return { error: why }; } }
+    if (accept) { const why = cannotBook(l, "accepted") || acceptChecks.map((f) => f(l)).find(Boolean); if (why) { A.toast(why, 5000); return { error: why }; } }
     DB.update("project_lines", lineId, { status: accept ? "accepted" : "declined", responded_at: nowISO(), decline_reason: accept ? null : reason });
     return true;
   }, ["project_lines"]);
@@ -390,5 +410,5 @@ function init(api) {
   MARKET.hooks.portalTabs.unshift({ key: "jobs", label: "Jobs", icon, count: (v) => myJobs(v).filter((l) => l.status === "offered").length || null, render: portalJobs });
   if (window.CALENDAR) CALENDAR.bookingSources.push(booked);
 }
-return { init, linePanels, jobPanels, extras, offerChecks, lineName, lineVendor, projectTitle, myJobs, when, fmtTime, hoursUntil, L_STATUS, tag };
+return { init, linePanels, jobPanels, projectPanels, prefetch, confirmChecks, acceptChecks, extras, offerChecks, lineName, lineKind, lineVendor, projectTitle, myJobs, linesOf, totals, when, fmtTime, hoursUntil, riyDay, L_STATUS, P_STATUS, tag, itemOf };
 })();

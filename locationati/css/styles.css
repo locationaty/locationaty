@@ -1537,3 +1537,21 @@ tr[data-room].on { background: #e3f3ef; }
 .rl-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .rl-cols > section:first-child { grid-row: span 2; }
 @media (max-width: 1000px) { .rl-cols { grid-template-columns: 1fr; } }
+
+/* ---------- Arrival check-ins and field evidence (js/checkins.js, js/evidence.js) ---------- */
+.ev { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eef1f1; border-radius: 3px; }
+.ev-none { display: grid; place-items: center; color: var(--muted); font-size: 12.5px; }
+.ev-pick { display: block; cursor: pointer; }
+.ev-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ev-pick span { display: grid; place-items: center; min-height: 52px; border: 1.5px dashed var(--line-strong); border-radius: 12px; font-weight: 500; background: #fafbfb; }
+.ev-pick input:focus-visible + span { outline: 2px solid var(--teal); }
+.ci-form { display: grid; gap: 10px; }
+.ci-form input[name=note] { height: 42px; border: 1px solid var(--line-strong); border-radius: 12px; padding: 0 12px; font: inherit; }
+.ci-form .pt-btn { min-height: 52px; justify-content: center; }
+.ci-prev img { max-height: 180px; border-radius: 8px; }
+.ci-loc { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.ci-proof { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start; }
+.ci-proof .ev { border-radius: 6px; }
+@media (max-width: 520px) { .ci-proof { grid-template-columns: 1fr; } }
+
+.ops-filters a.btn-ink { background: var(--ink); color: #fff; border-color: var(--ink); }

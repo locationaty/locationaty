@@ -84,11 +84,12 @@ function need(...names) {
 }
 /* … or only the rows for the records on screen, e.g. fetch("job_checkins", "line_id", ids).
    Values already read are not asked for again, and ids are sent in batches that fit a URL. */
-async function fetchRows(name, col, values) {
-  if (mode !== "live" || loaded.has(name)) return;
+async function fetchRows(name, col, values, opts = {}) {
+  if (mode !== "live" || (loaded.has(name) && !opts.fresh)) return;
   const d = defs.get(name); const src = sourceOf(d, name, isStaffNow, signedIn); if (!src) return;
   const seen = fetched.get(name) || new Set(); fetched.set(name, seen);
-  const want = [...new Set(values.filter((v) => v != null))].filter((v) => !seen.has(col + "=" + v));
+  // fresh: read again even if read before (a live board refreshing).
+  const want = [...new Set(values.filter((v) => v != null))].filter((v) => opts.fresh || !seen.has(col + "=" + v));
   if (!want.length) return;
   want.forEach((v) => seen.add(col + "=" + v));
   for (let i = 0; i < want.length; i += 100) {
@@ -194,6 +195,12 @@ async function call(fn, args, demo, tables = []) {
   return data ?? true;
 }
 
+/* Read tables again from the database (live), e.g. after a function created rows. */
+async function reload(names) {
+  if (mode !== "live") return;
+  await Promise.all(names.map((n) => (defs.get(n).lazy && !loaded.has(n) ? reloadPart(n) : loadLive(n, isStaffNow, signedIn))));
+  changed();
+}
 function reloadPart(name) {
   const seen = fetched.get(name); if (!seen || !seen.size) return Promise.resolve();
   const byCol = new Map();
@@ -213,7 +220,7 @@ function changed() { listeners.forEach((f) => { try { f(); } catch (e) { console
 define("staff", { order: "name", seed: () => (typeof STAFF !== "undefined" ? STAFF : []).map((name) => ({ id: "ST-" + name.toLowerCase(), user_id: null, name })) });
 
 return {
-  define, ready, all, get, insert, update, remove, reset, uid, call, need, fetch: fetchRows,
+  define, ready, all, get, insert, update, remove, reset, uid, call, need, fetch: fetchRows, reload,
   onChange: (f) => listeners.add(f),
   get mode() { return mode; },
   me: () => staffMe && clone(staffMe),
