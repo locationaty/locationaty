@@ -72,6 +72,7 @@ await page.fill('#addLine [name="ends_at"]', local(new Date(start.getTime() + 10
 await page.click('#addLine [type="submit"]'); await page.waitForTimeout(300);
 ok((await text()).includes("Production truck with canopy rails"), "the asset is added to the project with prices");
 await page.click('[data-ps="quoted"]'); await page.waitForTimeout(200);
+await page.click('#agClient [type="submit"]'); await page.waitForTimeout(200);   // client accepted the booking terms
 await page.click('[data-ps="confirmed"]'); await page.waitForTimeout(200);
 ok((await text()).includes("Confirmed"), "the client confirms the quote");
 await page.click('[data-to="offered"]'); await page.waitForTimeout(300);

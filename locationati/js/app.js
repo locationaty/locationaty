@@ -1789,7 +1789,7 @@ if (/staging|localhost|127\.0\.0\.1/.test(location.hostname)) {
   if (bar) bar.insertAdjacentHTML("afterbegin", `<span class="env-tag">${/staging/.test(location.hostname) ? "STAGING" : "LOCAL"}</span>`);
 }
 /* One Click operations modules (each in its own file). */
-const OPS_API = { $, $$, esc, toast, t, fmtSAR, fmtDate, view, setTitle, shrinkImage, TODAY, IMG, routes, opsTabs: OPS_TABS,
+const OPS_API = { $, $$, esc, toast, t, fmtSAR, fmtDate, view, setTitle, shrinkImage, armed, TODAY, IMG, routes, opsTabs: OPS_TABS,
   go: (h) => { if (location.hash === h) route(); else location.hash = h; },
   goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } };
 if (window.SOURCING) SOURCING.init(OPS_API);
@@ -1804,6 +1804,7 @@ if (window.EVIDENCE) EVIDENCE.init(OPS_API);
 if (window.CHECKINS) CHECKINS.init(OPS_API);
 if (window.FIELD) FIELD.init(OPS_API);
 if (window.INSPECT) INSPECT.init(OPS_API);
+if (window.AGREEMENTS) AGREEMENTS.init(OPS_API);
 if (window.TALENT) TALENT.init({ $, $$, view, setTitle, toast, TODAY, routes, go: (h) => { if (location.hash === h) route(); else location.hash = h; } });
 if (window.ACCESS) ACCESS.init({ $, $$, view, setTitle, toast, store, routes });
 if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });

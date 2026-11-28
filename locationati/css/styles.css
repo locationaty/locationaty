@@ -1582,3 +1582,9 @@ tr[data-room].on { background: #e3f3ef; }
 .dmg { border: 1px solid var(--line); border-radius: 4px; padding: 10px; margin-bottom: 8px; display: grid; gap: 8px; }
 .dmg-new { display: flex; gap: 8px; flex-wrap: wrap; }
 .dmg-new input { flex: 1 1 200px; }
+
+/* ---------- Agreements (js/agreements.js) ---------- */
+.ag-body { max-height: 420px; overflow-y: auto; font-size: 14px; line-height: 1.55; padding-inline-end: 6px; }
+.ag-body p { margin: 0 0 10px; }
+.ag-accept { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--pt-line, var(--line)); }
+.ag-accept input[name=name] { height: 42px; border: 1px solid var(--line-strong); border-radius: 12px; padding: 0 12px; font: inherit; }
