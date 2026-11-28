@@ -1042,7 +1042,7 @@ function ops(m, q, listingId) {
       <a class="brand-logo" href="#/ops"><img src="img/brand/logo-white.svg" alt="LOCATIONATY" width="93" height="20"><small>OPS</small></a>
       ${nav.map(([k, lb, n]) => `<a href="#/ops/${k}" class="${tab === k ? "on" : ""}">${lb}${n ? `<span class="n">${n}</span>` : ""}</a>`).join("")}
       <div class="sep"></div>
-      <a href="#/crew/field">Scout app</a><a href="#/crew">Crew &amp; talent</a><a href="#/portal">Supplier portal</a><a href="#/">Public site</a>
+      <a href="#/crew/field">Scout app</a>${window.INSPECT ? `<a href="#/crew/site">Location manager</a>` : ""}<a href="#/crew">Crew &amp; talent</a><a href="#/portal">Supplier portal</a><a href="#/">Public site</a>
       <div class="me">Signed in as Abdullah · Admin</div>
     </nav>
     <div class="ops-main" id="opsMain"></div>
@@ -1803,6 +1803,7 @@ if (window.RELIABILITY) RELIABILITY.init(OPS_API);
 if (window.EVIDENCE) EVIDENCE.init(OPS_API);
 if (window.CHECKINS) CHECKINS.init(OPS_API);
 if (window.FIELD) FIELD.init(OPS_API);
+if (window.INSPECT) INSPECT.init(OPS_API);
 if (window.TALENT) TALENT.init({ $, $$, view, setTitle, toast, TODAY, routes, go: (h) => { if (location.hash === h) route(); else location.hash = h; } });
 if (window.ACCESS) ACCESS.init({ $, $$, view, setTitle, toast, store, routes });
 if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });

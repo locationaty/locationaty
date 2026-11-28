@@ -1560,3 +1560,25 @@ tr[data-room].on { background: #e3f3ef; }
 .fd-stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
 .stat.on { border-color: var(--ink); }
 .ops-filters a.btn-ink { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* ---------- Location manager condition reports (js/inspect.js) ---------- */
+.ins-card { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
+.ins-area { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 10px; display: grid; gap: 10px; }
+.ins-area.on { border-color: #b9d6c0; }
+.ins-area-h { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.ins-add { display: grid; gap: 8px; }
+.ins-add select, .ins-add input[name=note], .ins-new input, .ins-submit input, .ins-submit textarea, .ins-head select, .dmg-new select, .dmg-new input { min-height: 40px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 15px; background: #fff; }
+.ins-got { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; }
+.ins-cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ins-cmp > div { display: grid; gap: 4px; min-width: 0; }
+.ins-new { display: flex; gap: 8px; margin: 6px 0 16px; }
+.ins-new input { flex: 1; }
+.ins-submit { display: grid; gap: 8px; position: sticky; bottom: 0; background: var(--surface); padding: 12px 0; border-top: 1px solid var(--line); }
+.ins-submit .btn { height: 52px; }
+.ins-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
+.ins-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ins-cell { border: 1px solid var(--line); border-radius: 4px; padding: 8px; display: grid; gap: 6px; }
+.ins-cell.bad { border-color: var(--red); background: var(--red-wash); }
+.dmg { border: 1px solid var(--line); border-radius: 4px; padding: 10px; margin-bottom: 8px; display: grid; gap: 8px; }
+.dmg-new { display: flex; gap: 8px; flex-wrap: wrap; }
+.dmg-new input { flex: 1 1 200px; }
