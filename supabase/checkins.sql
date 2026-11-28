@@ -14,7 +14,7 @@
 -- ---------- Private bucket for field evidence (arrival photos, inspection photos and videos) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('field-evidence', 'field-evidence', false, 26214400,
-        array['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm'])
+        array['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm', 'application/pdf'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "field evidence staff" on storage.objects;

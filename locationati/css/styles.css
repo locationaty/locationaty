@@ -1590,3 +1590,18 @@ tr[data-room].on { background: #e3f3ef; }
 .ag-accept input[name=name] { height: 42px; border: 1px solid var(--line-strong); border-radius: 12px; padding: 0 12px; font: inherit; }
 /* Client invoices */
 .inv-form { display: grid; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); }
+/* Supplier settlement */
+.po-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 10px; }
+.po-grid > div { display: grid; gap: 2px; min-width: 0; }
+.po-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.po-row select { height: 32px; margin-inline-start: 6px; }
+.po-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; align-items: center; }
+.po-form input, .po-form select { height: 36px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; font: inherit; min-width: 0; }
+.po-form .wide { grid-column: 1 / -1; }
+.po-inv { padding: 12px 6px 6px; }
+.po-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.po-sum .pt-card { display: grid; gap: 4px; }
+.po-sum span { color: var(--pt-sub); font-size: 12.5px; }
+.po-sum b { font-size: 20px; }
+@media (max-width: 640px) { .po-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .po-sum { grid-template-columns: 1fr; } }
+@media print { .pt-side, .pt-head .pt-btn { display: none !important; } }
