@@ -23,8 +23,10 @@ const sb = () => LIVE.client;
 
 /* opt.own: signed-in suppliers also read this table (row level security returns only their own rows);
    a string names the view they read instead (one that leaves out internal columns). */
+/* opt.lazy: in live mode the table is not loaded up front; a screen asks for the rows it shows
+   with DB.need(name) or DB.fetch(name, column, values), so big history tables never slow start-up. */
 function define(name, opt = {}) {
-  defs.set(name, { key: opt.key || "id", seed: opt.seed || [], view: opt.view || null, order: opt.order || null, own: opt.own || null });
+  defs.set(name, { key: opt.key || "id", seed: opt.seed || [], view: opt.view || null, order: opt.order || null, own: opt.own || null, lazy: !!opt.lazy });
 }
 
 /* ---------- Load ---------- */
@@ -39,16 +41,62 @@ function persistDemo(name) {
   catch { toast("This browser's demo storage is full — remove a photo", 4000); return false; }
 }
 
+/* The API returns at most 1000 rows per request, so read in pages until a short page comes back. */
+const PAGE = 1000;
+async function readAll(build) {
+  const out = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await build().range(from, from + PAGE - 1);
+    if (error) return { error };
+    out.push(...data);
+    if (data.length < PAGE) return { data: out };
+  }
+}
+// Staff read the table itself (RLS lets them). Suppliers read their own rows. Visitors read the public view, if the table has one.
+const sourceOf = (d, name, staff, user) => (staff ? name : user && d.own ? (d.own === true ? name : d.own) : d.view);
+
+const loaded = new Set();    // lazy tables read in full
+const fetched = new Map();   // lazy table -> Set of "column=value" already read
 async function loadLive(name, staff, user) {
   const d = defs.get(name);
-  // Staff read the table itself (RLS lets them). Suppliers read their own rows. Visitors read the public view, if the table has one.
-  const src = staff ? name : user && d.own ? (d.own === true ? name : d.own) : d.view;
+  const src = sourceOf(d, name, staff, user);
   if (!src) { mem.set(name, []); return; }
-  let q = sb().from(src).select("*");
-  if (d.order) q = q.order(d.order, { ascending: true });
-  const { data, error } = await q;
+  const { data, error } = await readAll(() => { let q = sb().from(src).select("*"); if (d.order) q = q.order(d.order, { ascending: true }); return q.order(d.key, { ascending: true }); });
   if (error) { console.warn(`${src}:`, error.message); mem.set(name, []); return; }
   mem.set(name, data);
+  loaded.add(name);
+}
+/* Merge rows read on demand into memory, keeping any newer local copy. */
+function merge(name, rows) {
+  const k = defs.get(name).key; const list = mem.get(name) || [];
+  const have = new Map(list.map((r, i) => [r[k], i]));
+  for (const r of rows) { const i = have.get(r[k]); if (i == null) list.push(r); else list[i] = r; }
+  mem.set(name, list);
+}
+/* Lazy tables: read the whole table once (small lookups) … */
+const needing = new Map();
+function need(...names) {
+  return Promise.all(names.flat().map((name) => {
+    if (mode !== "live" || loaded.has(name)) return null;
+    if (!needing.has(name)) needing.set(name, loadLive(name, isStaffNow, signedIn).then(() => needing.delete(name)));
+    return needing.get(name);
+  }));
+}
+/* … or only the rows for the records on screen, e.g. fetch("job_checkins", "line_id", ids).
+   Values already read are not asked for again, and ids are sent in batches that fit a URL. */
+async function fetchRows(name, col, values) {
+  if (mode !== "live" || loaded.has(name)) return;
+  const d = defs.get(name); const src = sourceOf(d, name, isStaffNow, signedIn); if (!src) return;
+  const seen = fetched.get(name) || new Set(); fetched.set(name, seen);
+  const want = [...new Set(values.filter((v) => v != null))].filter((v) => !seen.has(col + "=" + v));
+  if (!want.length) return;
+  want.forEach((v) => seen.add(col + "=" + v));
+  for (let i = 0; i < want.length; i += 100) {
+    const part = want.slice(i, i + 100);
+    const { data, error } = await readAll(() => sb().from(src).select("*").in(col, part).order(d.key, { ascending: true }));
+    if (error) { part.forEach((v) => seen.delete(col + "=" + v)); console.warn(`${src}:`, error.message); continue; }
+    merge(name, data);
+  }
 }
 
 async function ready(opts = {}) {
@@ -60,15 +108,17 @@ async function ready(opts = {}) {
     return;
   }
   mode = "live";
-  let staff = false;
-  const user = LIVE.user();
+  const user = LIVE.sessionUser ? await LIVE.sessionUser() : LIVE.user();
   signedIn = !!user;
-  if (user) {
-    const { data } = await sb().rpc("is_staff");
-    staff = !!data;
-  }
-  isStaffNow = staff;
-  await Promise.all([...defs.keys()].map((n) => loadLive(n, staff, !!user)));
+  // Whether this login is staff decides which tables to read. The answer from last time is used
+  // straight away and checked at the same time; only if it changed are the tables read again.
+  const memo = user ? "oc_staff_" + user.id : null;
+  let guess = false; try { guess = !!memo && localStorage.getItem(memo) === "1"; } catch {}
+  const check = user ? sb().rpc("is_staff").then(({ data }) => !!data, () => false) : Promise.resolve(false);
+  const loadAll = (staff) => { isStaffNow = staff; loaded.clear(); fetched.clear(); for (const n of defs.keys()) if (defs.get(n).lazy) mem.set(n, []); return Promise.all([...defs.keys()].filter((n) => !defs.get(n).lazy).map((n) => loadLive(n, staff, !!user))); };
+  const [staff] = await Promise.all([check, loadAll(guess)]);
+  try { if (memo) localStorage.setItem(memo, staff ? "1" : "0"); } catch {}
+  if (staff !== guess) await loadAll(staff);
   staffMe = staff ? ((mem.get("staff") || []).find((s) => s.user_id === user.id) || { id: null, name: user.email }) : null;
 }
 
@@ -138,9 +188,18 @@ async function call(fn, args, demo, tables = []) {
   if (mode !== "live") { const r = demo(); changed(); return r; }
   const { data, error } = await sb().rpc(fn, args);
   if (error) { toast(error.message, 5000); return { error: error.message }; }
-  await Promise.all(tables.map((n) => loadLive(n, isStaffNow, signedIn)));
+  // A lazy table read only in part is reloaded for those rows; the rest are read in full.
+  await Promise.all(tables.map((n) => (defs.get(n).lazy && !loaded.has(n) ? reloadPart(n) : loadLive(n, isStaffNow, signedIn))));
   changed();
   return data ?? true;
+}
+
+function reloadPart(name) {
+  const seen = fetched.get(name); if (!seen || !seen.size) return Promise.resolve();
+  const byCol = new Map();
+  for (const x of seen) { const [c, ...v] = x.split("="); if (!byCol.has(c)) byCol.set(c, []); byCol.get(c).push(v.join("=")); }
+  seen.clear();
+  return Promise.all([...byCol].map(([c, vs]) => fetchRows(name, c, vs)));
 }
 
 /* Demo only: put every table back to its demo rows. */
@@ -154,7 +213,7 @@ function changed() { listeners.forEach((f) => { try { f(); } catch (e) { console
 define("staff", { order: "name", seed: () => (typeof STAFF !== "undefined" ? STAFF : []).map((name) => ({ id: "ST-" + name.toLowerCase(), user_id: null, name })) });
 
 return {
-  define, ready, all, get, insert, update, remove, reset, uid, call,
+  define, ready, all, get, insert, update, remove, reset, uid, call, need, fetch: fetchRows,
   onChange: (f) => listeners.add(f),
   get mode() { return mode; },
   me: () => staffMe && clone(staffMe),

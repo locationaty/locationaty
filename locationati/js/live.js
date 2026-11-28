@@ -34,14 +34,25 @@ function fail(what, err) {
 }
 
 /* ---------- Load everything this visitor is allowed to see ---------- */
+/* The saved sign-in is read from this browser (no network), so the operations data (js/db.js)
+   can start loading at the same time as the marketplace. */
+let firstSession = sb.auth.getSession();
+async function sessionUser() { const { data: { session } } = await firstSession; return session?.user || null; }
 async function load() {
-  const { data: { session } } = await sb.auth.getSession();
+  const { data: { session } } = await firstSession;
+  firstSession = sb.auth.getSession();   // later reloads (after sign-in or sign-out) read it fresh
   st.user = session?.user || null;
-  const [mi, pv, fl, ad] = await Promise.all([
+  // Everything this visitor may read, in one round of parallel requests.
+  const none = Promise.resolve({ data: null });
+  const [mi, pv, fl, ad, v2, i2, r2, s2] = await Promise.all([
     sb.from("market_items").select("*"),
     sb.from("public_vendors").select("*"),
     sb.rpc("review_flags"),
-    st.user ? sb.rpc("is_admin") : Promise.resolve({ data: false })
+    st.user ? sb.rpc("is_admin") : Promise.resolve({ data: false }),
+    st.user ? sb.from("vendors").select("*") : none,
+    st.user ? sb.from("items").select("*").order("created_at", { ascending: false }) : none,
+    st.user ? sb.from("requests").select("*").order("created_at", { ascending: false }) : none,
+    st.user ? sb.from("settings").select("*").eq("id", 1).maybeSingle() : none   // only admins get a row
   ]);
   for (const r of [mi, pv]) if (r.error) throw r.error;
   st.admin = !!ad.data;
@@ -53,18 +64,12 @@ async function load() {
   let reqs = [];
   st.settings = null;
   if (st.user) {
-    const [v2, i2, r2, s2] = await Promise.all([
-      sb.from("vendors").select("*"),
-      sb.from("items").select("*").order("created_at", { ascending: false }),
-      sb.from("requests").select("*").order("created_at", { ascending: false }),
-      st.admin ? sb.from("settings").select("*").eq("id", 1).maybeSingle() : Promise.resolve({ data: null })
-    ]);
     for (const r of [v2, i2, r2]) if (r.error) throw r.error;
     for (const r of v2.data) { const v = vFrom(r); vendors.set(v.id, v); st.ro.vendors.delete(v.id); st.snap.vendors[v.id] = JSON.stringify(v); }
     for (const r of i2.data) { const i = iFrom(r); items.set(i.id, i); st.ro.items.delete(i.id); st.snap.items[i.id] = JSON.stringify(i); }
     reqs = r2.data.map(rFrom);
     reqs.forEach((q) => { st.snap.reqs[q.ref] = JSON.stringify(q); });
-    st.settings = s2.data ? s2.data.data : null;
+    st.settings = st.admin && s2.data ? s2.data.data : null;
   }
   // Newest first, like the demo data.
   st.vendors = [...vendors.values()];
@@ -206,6 +211,7 @@ return {
   settings: () => (st.settings ? clone(st.settings) : null),
   flags: () => st.flags,
   user: () => st.user,
+  sessionUser,
   isAdmin: () => st.admin,
   me, signIn, signUp, adminSignUp, signOut, actAs, bumpViews, loadDemo
 };

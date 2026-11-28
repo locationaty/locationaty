@@ -1808,6 +1808,7 @@ if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, ro
 const loadDB = () => (window.DB ? DB.ready({ toast }).catch((e) => { console.error(e); toast("Couldn't load operations data", 5000); }) : Promise.resolve());
 if (window.LIVE && LIVE.enabled) {
   view.innerHTML = `<div class="wrap empty"><p class="muted">Loading…</p></div>`;
-  LIVE.init({ toast }).then(loadDB).then(route, (e) => { console.error(e); LIVE.enabled = false; toast("Couldn't reach the database — showing demo data", 5000); loadDB().then(route); });
+  // The marketplace and the operations tables load side by side, not one after the other.
+  Promise.all([LIVE.init({ toast }), loadDB()]).then(route, (e) => { console.error(e); LIVE.enabled = false; toast("Couldn't reach the database — showing demo data", 5000); loadDB().then(route); });
 } else loadDB().then(route);
 })();
