@@ -5,7 +5,7 @@ Film-location marketplace for Riyadh: public site, location library, supplier po
 | Folder | What |
 |---|---|
 | `locationati/` | The website (plain HTML/CSS/JS, no build). This is what Vercel serves. |
-| `supabase/` | Database setup (`schema.sql`), demo logins (`demo_accounts.sql`), and location inventory (`staff.sql`, `sourcing.sql`, `publishing.sql`, `outreach.sql`) and the supplier marketplace (`calendar.sql`, `projects.sql`, `notifications.sql`, `addons.sql`, `messages.sql`, `reliability.sql`); see SETUP_LIVE.md. |
+| `supabase/` | Database setup (`schema.sql`), demo logins (`demo_accounts.sql`), and location inventory (`staff.sql`, `sourcing.sql`, `publishing.sql`, `outreach.sql`) and the supplier marketplace (`calendar.sql`, `projects.sql`, `notifications.sql`, `addons.sql`, `messages.sql`, `reliability.sql`) and field execution and finance (`performance.sql`, `checkins.sql`, `field.sql`, `inspections.sql`, `agreements.sql`, `invoices.sql`, `payouts.sql`); see SETUP_LIVE.md. |
 | `scraper/` | Imports a supplier's items from their website, and finds Riyadh venues for Ops → Sourcing (`scrape_places.py`). |
 
 ## Branches and deploys

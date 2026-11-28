@@ -43,6 +43,10 @@ jobs:
         working-directory: tests
         env: { BASE_URL: "http://localhost:8099" }
         run: node marketplace.mjs
+      - name: Field and finance flow (check-in, condition reports, damage, invoices, payouts, closeout)
+        working-directory: tests
+        env: { BASE_URL: "http://localhost:8099" }
+        run: node fieldfinance.mjs
 
   deploy:
     needs: monkey-test

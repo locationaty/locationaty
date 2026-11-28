@@ -45,7 +45,17 @@ Run these in **SQL Editor** after step 3, one at a time and in this order (each 
 - Job reminders (48, 24, 3 and 1 hours before) and the monthly "is your calendar up to date?" check are sent whenever someone opens the site. To send them on time even when nobody is on the site, switch on **Database → Extensions → pg_cron** and run `notifications.sql` again; it then runs every 5 minutes. This is optional.
 - Notifications show inside Supplier studio. Email, push and SMS need a sending provider and are not built.
 
-## 5. Deploys (GitHub → Vercel)
+## 5. Field execution and finance (Ops → Field, Agreements, Finance; Supplier studio → Earnings)
+Run these in **SQL Editor** after step 4, one at a time and in this order (each is safe to run again):
+`supabase/performance.sql` → `supabase/checkins.sql` → `supabase/field.sql` → `supabase/inspections.sql` → `supabase/agreements.sql` → `supabase/invoices.sql` → `supabase/payouts.sql`, then `supabase/performance.sql` once more (it adds indexes for the new tables and makes every security rule run once per query).
+
+- Arrival photos, condition-report photos/videos and supplier invoices go to a **private** storage bucket (`field-evidence`) created by `checkins.sql`. Only staff and the supplier on that job can open them, through links that expire after an hour.
+- The supplier terms and client booking terms are saved as **unpublished drafts**. Saudi counsel must finalise the wording; then an admin publishes them from **Ops → Agreements**. Until a version is published, nothing is blocked.
+- Late/absent alerts are worked out whenever someone opens the site. With **pg_cron** switched on, run `field.sql` again and they run every 5 minutes.
+- Check **Ops → Finance → Invoice settings** (VAT number, CR number, bank details) before issuing the first real invoice.
+- Money is not moved by the site: client payments and supplier payouts are recorded after they happen (bank transfer or a licensed payment provider).
+
+## 6. Deploys (GitHub → Vercel)
 Code lives in the private repo `locationaty/locationaty`. Every push deploys automatically (GitHub Actions → "Deploy to Vercel"):
 - `staging` → https://locationaty-staging.vercel.app (Vercel sign-in required)
 - `main` → https://locationaty.vercel.app (production)
@@ -60,6 +70,7 @@ Always push to `staging`, check it, then fast-forward `main`.
 | Supplier listings and photos | Ops Today / Leads / Inventory / Calendar |
 | Location sourcing, owner outreach and published locations (after step 3) | |
 | Projects, quotes, supplier jobs, calendars, reminders, extras, job messages and reliability points (after step 4) | |
+| Check-ins, field board, condition reports, damage, agreements, invoices, payments and supplier payouts (after step 5) | |
 | Booking requests to suppliers | Crew app |
 | Service fee and review settings, approvals | "Scan website" (sample results; the real scraper runs on your Mac) |
 
