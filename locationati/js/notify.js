@@ -12,7 +12,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const H = 36e5, DAY = 24 * H;
 const HOURS = [48, 24, 3, 1];
 const nowISO = () => new Date().toISOString();
-const KIND = { job_offer: "New job", reminder: "Reminder", availability_check: "Calendar", addon: "Extra", message: "Message" };
+const KIND = { job_offer: "New job", reminder: "Reminder", availability_check: "Calendar", addon: "Extra", message: "Message", checkin_due: "Check in", late: "Late", agreement: "Agreement", payout: "Payment" };
 
 DB.define("notifications", { own: true, seed: [] });
 
@@ -54,7 +54,10 @@ async function sync() {
   if (DB.mode === "demo") return demoSync();
   if (queued || !(window.LIVE && LIVE.user())) return;
   queued = true;
-  await DB.call("queue_due_notifications", {}, () => 0, ["notifications"]);
+  // Reminders and field alerts together (supabase/field.sql); before that file is run, reminders only.
+  const all = await LIVE.client.rpc("queue_all_due");
+  if (all.error) await DB.call("queue_due_notifications", {}, () => 0, ["notifications"]);
+  else await DB.reload(["notifications"]);
 }
 
 function markRead(ids) {

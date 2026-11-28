@@ -1554,4 +1554,9 @@ tr[data-room].on { background: #e3f3ef; }
 .ci-proof .ev { border-radius: 6px; }
 @media (max-width: 520px) { .ci-proof { grid-template-columns: 1fr; } }
 
+/* ---------- Ops → Field (js/field.js) ---------- */
+.fd-day { display: flex; gap: 8px; align-items: center; }
+.fd-day b { min-width: 110px; text-align: center; font-weight: 500; }
+.fd-stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.stat.on { border-color: var(--ink); }
 .ops-filters a.btn-ink { background: var(--ink); color: #fff; border-color: var(--ink); }
