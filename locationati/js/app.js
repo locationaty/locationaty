@@ -256,7 +256,7 @@ function home() {
   const types = [...new Set(LOCATIONS.map((l) => l.category))];
   view.innerHTML = `
   <section class="hero">
-    <img class="hero-img" src="${IMG(hero.images[0], 2000)}" alt="Tiled courtyard with arches and an upper gallery" fetchpriority="high">
+    <img class="hero-img" src="${IMG(hero.images[0], 2000)}" alt="Tiled courtyard with arches and an upper gallery" fetchpriority="high" decoding="async">
     <a class="hero-caption" href="#/location/${hero.id}">${hero.id} · ${esc(hero.name)}</a>
     <div class="wrap hero-inner">
       <h1>${t("Filming locations in Riyadh, checked in person.")}</h1>
@@ -317,7 +317,7 @@ function home() {
   ${window.LIB ? LIB.homeSection() : ""}
 
   <section class="band"><div class="wrap section split">
-    <img src="${IMG("photo-1652047567284-66229598070d", 1200)}" alt="Warehouse roof structure" loading="lazy">
+    <img src="${IMG("photo-1652047567284-66229598070d", 1200)}" alt="Warehouse roof structure" loading="lazy" decoding="async">
     <div>
       <h2 style="font-family:var(--serif);font-size:36px;line-height:1.15">${t("Can't find it? Send us the brief.")}</h2>
       <p class="muted" style="margin:16px 0 28px;font-size:17px">${t("Paste the scene list or treatment. An account manager builds a shortlist from verified inventory and locations we can source.")}</p>
@@ -332,7 +332,7 @@ function home() {
 
 function collCard(c) {
   const l = byId(c.ids[0]);
-  return `<a class="coll" href="#/collection/${c.slug}"><img src="${IMG(l.images[0], 700)}" alt="" loading="lazy"><div><span class="label">${c.ids.length} ${t("locations")}</span><h3 style="margin-top:8px">${esc(t(c.title))}</h3><p>${esc(c.note)}</p><span class="link arrow">${t("View collection")}</span></div></a>`;
+  return `<a class="coll" href="#/collection/${c.slug}"><img src="${IMG(l.images[0], 700)}" alt="" loading="lazy" decoding="async"><div><span class="label">${c.ids.length} ${t("locations")}</span><h3 style="margin-top:8px">${esc(t(c.title))}</h3><p>${esc(c.note)}</p><span class="link arrow">${t("View collection")}</span></div></a>`;
 }
 
 function paramsFromQuery(q) {
@@ -461,7 +461,7 @@ function renderResults(s) {
     return;
   }
   if (s.view === "map") {
-    res.innerHTML = `<div class="map-layout"><div><div class="map-box">${mapSVG(list)}</div><p class="map-note">Schematic map. Homes are shown as an approximate area; exact addresses are shared after a booking is confirmed.</p></div><div class="map-list">${list.map((l) => `<a class="map-item" href="#/location/${l.id}" data-pin="${l.id}"><img src="${IMG(l.images[0], 300)}" alt="" loading="lazy"><div><h3>${esc(l.name)}</h3><div class="small muted">${esc(l.area)} · ${esc(l.category)}</div><div class="small" style="margin-top:6px">${priceLine(l)}</div><div class="small muted">${l.crewMax ?? "—"} crew · ${l.parking} vehicles</div></div></a>`).join("")}</div></div>`;
+    res.innerHTML = `<div class="map-layout"><div><div class="map-box">${mapSVG(list)}</div><p class="map-note">Schematic map. Homes are shown as an approximate area; exact addresses are shared after a booking is confirmed.</p></div><div class="map-list">${list.map((l) => `<a class="map-item" href="#/location/${l.id}" data-pin="${l.id}"><img src="${IMG(l.images[0], 300)}" alt="" loading="lazy" decoding="async"><div><h3>${esc(l.name)}</h3><div class="small muted">${esc(l.area)} · ${esc(l.category)}</div><div class="small" style="margin-top:6px">${priceLine(l)}</div><div class="small muted">${l.crewMax ?? "—"} crew · ${l.parking} vehicles</div></div></a>`).join("")}</div></div>`;
     const hl = (id, on) => { $$(`[data-pin="${id}"]`).forEach((x) => x.classList.toggle("hl", on)); };
     $$("[data-pin]", res).forEach((el) => { el.addEventListener("mouseenter", () => hl(el.dataset.pin, true)); el.addEventListener("mouseleave", () => hl(el.dataset.pin, false)); });
     $$(".pin", res).forEach((p) => p.addEventListener("click", () => { location.hash = "#/location/" + p.dataset.pin; }));
@@ -514,7 +514,7 @@ function detail(m, override) {
   view.innerHTML = `
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="#/explore">${t("Explore")}</a><span>/</span><a href="#/explore?type=${encodeURIComponent(l.category)}">${esc(l.category)}</a><span>/</span><span class="mono">${l.id}</span></nav>
-    <div class="gallery">${g.slice(0, 3).map((id, i) => `<button type="button" data-lb="${i}" aria-label="Open photo: ${esc(l.captions[i])}"><img src="${IMG(id, i === 0 ? 1400 : 700)}" alt="${esc(l.captions[i])}">${i === 2 ? `<span class="more">All ${l.images.length} photos${l.badges.some((b) => b.code === "360") ? " · 360" : ""}</span>` : ""}</button>`).join("")}</div>
+    <div class="gallery">${g.slice(0, 3).map((id, i) => `<button type="button" data-lb="${i}" aria-label="Open photo: ${esc(l.captions[i])}"><img src="${IMG(id, i === 0 ? 1400 : 700)}" alt="${esc(l.captions[i])}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>${i === 2 ? `<span class="more">All ${l.images.length} photos${l.badges.some((b) => b.code === "360") ? " · 360" : ""}</span>` : ""}</button>`).join("")}</div>
 
     <div class="detail">
       <article>
@@ -764,7 +764,7 @@ function shortlist(m, q) {
       </div>
     </div>
     <div class="compare-wrap"><table class="compare">
-      <thead><tr><td></td>${cmp.map((l) => `<td><a href="#/location/${l.id}"><img src="${IMG(l.images[0], 500)}" alt="" loading="lazy">${esc(l.name)}</a><div class="small muted">${esc(l.area)} · <span class="mono">${l.id}</span></div>${shared ? "" : `<button class="link small" type="button" data-save="${l.id}" style="margin-top:6px">${t("Remove")}</button>`}</td>`).join("")}</tr></thead>
+      <thead><tr><td></td>${cmp.map((l) => `<td><a href="#/location/${l.id}"><img src="${IMG(l.images[0], 500)}" alt="" loading="lazy" decoding="async">${esc(l.name)}</a><div class="small muted">${esc(l.area)} · <span class="mono">${l.id}</span></div>${shared ? "" : `<button class="link small" type="button" data-save="${l.id}" style="margin-top:6px">${t("Remove")}</button>`}</td>`).join("")}</tr></thead>
       <tbody>
         ${row("Day rate", (l) => l.pricing.mode === "request" ? `<span class="muted">${t("Rate on request")}</span>` : `<span class="${l.pricing.day === minPrice ? "best" : ""}">${fmtSAR(l.pricing.day)}</span>`)}
         ${row("Deposit", (l) => fmtSAR(l.pricing.deposit))}
@@ -804,7 +804,7 @@ function requestForm(q) {
           <div class="seg" role="radiogroup">${[["scout", "Scout visit"], ["quote", "Quote"], ["availability", "Availability only"]].map(([v, lb]) => `<label><input type="radio" name="type" value="${v}" ${v === type ? "checked" : ""}> ${lb}</label>`).join("")}</div>
         </fieldset>
         <fieldset><legend>Locations</legend>
-          ${ids.length ? `<div class="picked">${ids.map(byId).map((l) => `<label><input type="checkbox" name="loc" value="${l.id}" checked><img src="${IMG(l.images[0], 200)}" alt=""><span><b style="font-weight:500">${esc(l.name)}</b><br><span class="small muted">${esc(l.area)} · ${l.id}</span></span></label>`).join("")}</div>` : `<p class="muted">No location selected — that's fine. Tell us what you need in the notes and we'll suggest options. <a href="#/explore">Browse locations</a></p>`}
+          ${ids.length ? `<div class="picked">${ids.map(byId).map((l) => `<label><input type="checkbox" name="loc" value="${l.id}" checked><img src="${IMG(l.images[0], 200)}" alt="" loading="lazy" decoding="async"><span><b style="font-weight:500">${esc(l.name)}</b><br><span class="small muted">${esc(l.area)} · ${l.id}</span></span></label>`).join("")}</div>` : `<p class="muted">No location selected — that's fine. Tell us what you need in the notes and we'll suggest options. <a href="#/explore">Browse locations</a></p>`}
         </fieldset>
         <fieldset><legend>Your shoot</legend>
           <div class="row2">
@@ -953,7 +953,7 @@ function ownerPage() {
       <h1 style="font-family:var(--serif);font-size:44px;line-height:1.1;color:#fff;margin-top:12px">Earn from your space without losing control of it.</h1>
       <p class="muted" style="font-size:17px;margin:18px 0 0">Homes, shops, clinics, workshops, offices — productions in Riyadh need ordinary places as much as unusual ones.</p>
     </div>
-    <img src="${IMG("photo-1618221381711-42ca8ab6e908", 1200)}" alt="Living room with orange sofa" loading="lazy">
+    <img src="${IMG("photo-1618221381711-42ca8ab6e908", 1200)}" alt="Living room with orange sofa" loading="lazy" decoding="async">
   </div></section>
   <div class="wrap">
     <div class="facts-row">
@@ -1530,7 +1530,7 @@ function opsWizard(main, id, stepKey) {
       <h2>Photos</h2><p class="help">Wide, level shots from the corners at 1.5 m, lights on. The first photo is the cover. Only upload photos we're allowed to publish.</p>
       <div class="ph-grid">${d.photos.map((p, i) => `
         <div class="ph ${p.rights ? "" : "warn"}">
-          <div class="ph-img"><img src="${IMG(p.src, 500)}" alt="${esc(p.caption)}">${i === 0 ? `<span class="badge" style="position:absolute;top:8px;inset-inline-start:8px">Cover</span>` : ""}</div>
+          <div class="ph-img"><img src="${IMG(p.src, 500)}" alt="${esc(p.caption)}" loading="lazy" decoding="async">${i === 0 ? `<span class="badge" style="position:absolute;top:8px;inset-inline-start:8px">Cover</span>` : ""}</div>
           <div class="pb">
             <input data-ph="${i}" data-pk="caption" value="${val(p.caption)}" placeholder="Caption, e.g. Kitchen, island view" aria-label="Caption for photo ${i + 1}">
             <select data-ph="${i}" data-pk="room" aria-label="Room for photo ${i + 1}"><option value="">Room…</option>${[...new Set([...d.rooms.map((r) => r.name), ...d.photos.map((x) => x.room), "Exterior", "Parking", "Other"].filter(Boolean))].map((r) => `<option ${p.room === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>

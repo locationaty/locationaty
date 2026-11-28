@@ -2,8 +2,16 @@
    Every listing, company and person here is fictional. Photos are Unsplash
    stock used as stand-ins until rights-cleared location photography exists. */
 
-/* Photos are bundled in img/ (Unsplash licence) so they load on hosts that block outside images. */
-const IMG = (id) => /^(data:|blob:|https?:)/.test(id) ? id : `img/${id}.jpg`;
+/* Photos are bundled in img/ (Unsplash licence) so they load on hosts that block outside images.
+   Each one comes in three WebP widths (img/400, img/800, img/1200; made by tools/images.py).
+   IMG(id, width) picks the smallest that is sharp at that width on this screen, so a card
+   thumbnail downloads ~20 KB instead of the full photo. */
+const IMG_W = [400, 800, 1200];
+const IMG = (id, w = 800) => {
+  if (/^(data:|blob:|https?:)/.test(id)) return id;
+  const need = w * Math.min(2, (typeof devicePixelRatio === "number" && devicePixelRatio) || 1);
+  return `img/${IMG_W.find((x) => x >= need) || 1200}/${id}.webp`;
+};
 
 const LOCATIONS = [
   {

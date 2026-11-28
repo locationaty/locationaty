@@ -279,7 +279,7 @@ function boxDetails(l) {
 function boxPhotos(l) {
   const ph = DB.all("location_photos", (p) => p.location_id === l.id).sort((a, b) => a.sort - b.sort);
   return `<section class="box"><div class="box-h"><h2>Photos</h2><span class="muted small">${ph.filter((p) => p.approved).length} approved · only approved photos are published</span></div>
-    <div class="src-photos">${ph.map((p, i) => `<figure class="${p.approved ? "on" : ""}" data-ph="${p.id}"><img src="${A.IMG(p.url)}" alt="${esc(p.caption || "")}" loading="lazy">
+    <div class="src-photos">${ph.map((p, i) => `<figure class="${p.approved ? "on" : ""}" data-ph="${p.id}"><img src="${A.IMG(p.url)}" alt="${esc(p.caption || "")}" loading="lazy" decoding="async">
       <figcaption><input value="${esc(p.caption || "")}" data-cap="${p.id}" placeholder="Caption" aria-label="Caption"><span class="small muted">${esc(SRC_ORIGINS[p.origin])}</span>
       <span class="src-ph-act"><label class="check small"><input type="checkbox" data-appr="${p.id}" ${p.approved ? "checked" : ""} ${p.origin === "source" ? "disabled title=\"Third-party photos can't be published\"" : ""}> Approved</label>
       <button class="link small" type="button" data-up="${p.id}" ${i ? "" : "disabled"} aria-label="Move earlier">↑</button><button class="link small" type="button" data-del-ph="${p.id}">Remove</button></span></figcaption></figure>`).join("") || `<p class="muted small" style="padding:12px 14px;margin:0">No photos yet. Ask the owner for clean landscape photos, or book a One Click photographer.</p>`}</div>

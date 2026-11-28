@@ -113,7 +113,7 @@ const SUB_ICON = {
 const CAT_ICON = { cameras: "camera", production: "tent", casting: "person", crew: "camera", vehicles: "caravan" };
 function thumb(item, opts = {}) {
   const ph = item.photos && item.photos[0];
-  if (ph) return `<img src="${esc(A.IMG(ph))}" alt="${esc(item.title)}" loading="lazy">`;
+  if (ph) return `<img src="${esc(A.IMG(ph, opts.small ? 200 : 600))}" alt="${esc(item.title)}" loading="lazy" decoding="async">`;
   const cat = MARKET_CATS[item.cat] || MARKET_CATS.cameras;
   if (item.f?.body && window.MANNEQUIN) return `<div class="mk-fig"><span class="mq-load">Loading 3D…</span><img data-fig="${esc(JSON.stringify(item.f.body))}" alt="${esc(item.title)}: physical profile"></div>`;
   return `<div class="mk-ph" style="--acc:${cat.accent}">${ICONS[SUB_ICON[item.subtype] || CAT_ICON[item.cat] || "box"]}${opts.small ? "" : `<span>${esc(cat.person ? "Photo on request" : item.subtype || cat.label)}</span>`}</div>`;
@@ -233,7 +233,7 @@ function itemPage(m) {
     <div class="detail" style="padding-top:8px">
       <div style="min-width:0">
         <div class="mk-hero ${cat.person ? "tall" : ""}">${thumb(item)}</div>
-        ${photos.length > 1 ? `<div class="mk-strip">${photos.map((p, i) => `<button type="button" data-ph="${i}" aria-label="Photo ${i + 1}"><img src="${esc(A.IMG(p))}" alt=""></button>`).join("")}</div>` : ""}
+        ${photos.length > 1 ? `<div class="mk-strip">${photos.map((p, i) => `<button type="button" data-ph="${i}" aria-label="Photo ${i + 1}"><img src="${esc(A.IMG(p, 200))}" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>` : ""}
         <h1 style="font-family:var(--serif);font-size:38px;line-height:1.15;margin-top:24px">${esc(item.title)}</h1>
         <div class="detail-sub"><span class="tag">${esc(item.subtype)}</span><span>by <a href="#/supplier/${v.id}">${esc(v.company)}</a>${v.verified ? ` <span class="badge flat b-VERIFIED">${v.individual ? "Verified" : "Verified supplier"}</span>` : ""}</span><span class="mono">${item.id}</span></div>
         ${item.desc ? `<p style="font-size:17px;max-width:68ch">${esc(item.desc)}</p>` : ""}
@@ -749,7 +749,7 @@ function pEditor(main, v, id) {
   };
   const renderPhotos = () => {
     if (!A.$("#phGrid")) return;
-    A.$("#phGrid").innerHTML = photos.map((p, i) => `<div class="ph"><div class="ph-img"><img src="${esc(A.IMG(p))}" alt=""></div><div class="pb"><div class="ph-act">${i === 0 ? `<span class="tag teal">Cover</span>` : `<button type="button" class="link" data-cover="${i}">Make cover</button>`}<button type="button" class="link" data-rm="${i}">Remove</button></div></div></div>`).join("")
+    A.$("#phGrid").innerHTML = photos.map((p, i) => `<div class="ph"><div class="ph-img"><img src="${esc(A.IMG(p, 400))}" alt="" loading="lazy" decoding="async"></div><div class="pb"><div class="ph-act">${i === 0 ? `<span class="tag teal">Cover</span>` : `<button type="button" class="link" data-cover="${i}">Make cover</button>`}<button type="button" class="link" data-rm="${i}">Remove</button></div></div></div>`).join("")
       + (photos.length < 6 ? `<label class="ph-add"><input type="file" accept="image/*" multiple id="phIn"><span><b style="font-weight:500">+ Add photos</b><br><span class="muted small">JPG or PNG, from your phone or computer</span></span></label>` : "");
     const inp = A.$("#phIn");
     if (inp) inp.addEventListener("change", async () => {
