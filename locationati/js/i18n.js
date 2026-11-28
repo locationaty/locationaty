@@ -51,7 +51,10 @@
     [/^Open portal as (.+)$/, (m) => `افتح البوابة باسم ${m[1]}`],
     [/^(.+) added as a draft$/, (m) => `أُضيف ${m[1]} كمسودة`],
     [/^Assigned to (.+)$/, (m) => `أُسند إلى ${tr(m[1]) || m[1]}`],
-    [/^Couldn't read (.+)$/, (m) => `تعذّرت قراءة ${m[1]}`]
+    [/^Couldn't read (.+)$/, (m) => `تعذّرت قراءة ${m[1]}`],
+    [/^You accepted version (\d+) on (.+) as (.+)\.$/, (m) => `وافقت على الإصدار ${m[1]} بتاريخ ${tr(m[2]) || m[2]} باسم ${m[3]}.`],
+    [/^Submitted (.+?) by (.+?)(?: · agreed with (.+))?\.$/, (m) => `أُرسل ${tr(m[1]) || m[1]} بواسطة ${m[2]}${m[3] ? ` · بحضور ${m[3]}` : ""}.`],
+    [/^Your invoice (.+) was received\.$/, (m) => `استُلمت فاتورتك ${m[1]}.`]
   ];
 
   function core(s, depth = 0) {
@@ -76,7 +79,7 @@
     }
     // "Label: value"
     const c = s.match(/^([^:]{2,40}):\s+(.+)$/);
-    if (c) { const a = core(c[1], depth + 1); if (a) return `${a}: ${core(c[2], depth + 1) || c[2]}`; }
+    if (c) { const a = core(c[1], depth + 1), b = core(c[2], depth + 1); if (a || b) return `${a || c[1]}: ${b || c[2]}`; }   // "Name: known phrase" too
     // "Saudi, Gulf, Mixed" when every piece is known
     if (s.includes(", ")) { const out = s.split(", ").map((x) => core(x, depth + 1)); if (out.every(Boolean)) return out.join("، "); }
     // Leading/trailing punctuation, arrows or reference IDs around a known phrase.
@@ -143,7 +146,7 @@
   window.LOC_I18N.tr = (s) => tr(s) || s;
   window.LOC_I18N.ready = new Promise((ok) => {
     const s = document.createElement("script");
-    s.src = "js/i18n-ar.js?v=3";
+    s.src = "js/i18n-ar.js?v=4";
     s.onload = () => {
       D = window.LOC_AR || {};
       const start = () => {

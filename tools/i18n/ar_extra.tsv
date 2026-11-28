@@ -795,3 +795,431 @@ Not available on those dates	غير متاح في هذه التواريخ
 Sent — phone numbers and emails were removed. Keep contact through One Click.	أُرسل — أُزيلت أرقام الهواتف والبريد الإلكتروني. أبقِ التواصل عبر ون كليك.
 Sent	أُرسل
 No messages yet.	لا توجد رسائل بعد.
+Field	الميدان
+Agreements	الاتفاقيات
+Finance	المالية
+Arrivals and check-ins	الوصول وتسجيل الحضور
+refreshed every minute	يُحدَّث كل دقيقة
+times in Riyadh	الأوقات بتوقيت الرياض
+On time	في الموعد
+Approaching	يقترب الموعد
+Late	متأخر
+Absent	غائب
+Arrived late	وصل متأخراً
+Arrived on time	وصل في الموعد
+Location reports due	تقارير مواقع مستحقة
+Alerts	التنبيهات
+Handled	تمت المعالجة
+Marked handled	عُلِّم كمُعالَج
+escalated	تم التصعيد
+all of Ops	كل فريق العمليات
+for Noura	لنورة
+All #	الكل #
+Needs action #	يحتاج إجراء #
+Start	البداية
+Checked in	سجّل الحضور
+Record no-show	سجّل عدم الحضور
+photo	صورة
+position	الموقع الجغرافي
+Previous day	اليوم السابق
+Next day	اليوم التالي
+Field — Ops — LOCATIONATY	الميدان — العمليات — LOCATIONATY
+no check-in # minutes after the #:# start.	لم يسجّل الحضور بعد # دقيقة من بداية #:#.
+still no check-in an hour after the #:# start. Call the supplier and find a replacement.	لم يسجّل الحضور بعد ساعة من بداية #:#. اتصل بالمورد وابحث عن بديل.
+Draft wording — Saudi counsel must finalise it before it's published	صياغة مبدئية — يجب أن يعتمدها مستشار قانوني سعودي قبل النشر
+Supplier terms	شروط الموردين
+Client booking terms	شروط الحجز للعميل
+In force: version #	السارية: الإصدار #
+since #	منذ #
+Nothing published yet	لم يُنشر شيء بعد
+New version	إصدار جديد
+Draft version #	مسودة الإصدار #
+Admins only	للمشرفين فقط
+Text	النص
+Save draft	احفظ المسودة
+Publish as a new version	انشر كإصدار جديد
+Publish version #	انشر الإصدار #
+Not accepted yet	لم يوافق بعد
+# of # suppliers	# من # مورد
+Every active supplier has accepted.	وافق كل الموردين النشطين.
+Acceptance log	سجل الموافقات
+No acceptances yet.	لا موافقات بعد.
+Version	الإصدار
+How	الطريقة
+Evidence / browser	الدليل / المتصفح
+Account owner	مالك الحساب
+Accepted in Supplier studio	وافق في استوديو الموردين
+Demo browser	متصفح تجريبي
+Accepted by email	وافق بالبريد الإلكتروني
+Accepted in the app	وافق داخل التطبيق
+Signed document	مستند موقّع
+by Noura	بواسطة نورة
+Reply to the quote email accepting the booking terms	رد على بريد عرض السعر بالموافقة على شروط الحجز
+One Click booking terms v#	شروط حجز ون كليك، الإصدار #
+One Click booking terms	شروط حجز ون كليك
+One Click supplier terms	شروط موردي ون كليك
+One Click supplier terms v#	شروط موردي ون كليك، الإصدار #
+Non-circumvention: suppliers and owners on this project may not serve this client directly until #.	عدم التجاوز: لا يجوز لموردي هذا المشروع وملاك مواقعه خدمة هذا العميل مباشرة حتى #.
+Not recorded for this project. Send the client the terms with the quote and record how they accepted.	لم تُسجَّل لهذا المشروع. أرسل الشروط للعميل مع عرض السعر وسجّل طريقة موافقته.
+Needed before the project can be confirmed. Send the client the terms with the quote and record how they accepted.	مطلوبة قبل تأكيد المشروع. أرسل الشروط للعميل مع عرض السعر وسجّل طريقة موافقته.
+By email	بالبريد الإلكتروني
+Signed copy	نسخة موقّعة
+Record acceptance	سجّل الموافقة
+Who accepted (client's name)	من وافق (اسم العميل)
+Evidence, e.g. email of #, subject…	الدليل، مثل بريد بتاريخ #، الموضوع…
+Client acceptance recorded	سُجّلت موافقة العميل
+Who accepted?	من وافق؟
+Add a title and the full text	أضف عنواناً والنص كاملاً
+Publish — suppliers must accept again?	نشر — يجب على الموردين الموافقة من جديد؟
+Draft saved	حُفظت المسودة
+The terms you work with One Click under. You accept them once per version.	الشروط التي تعمل بها مع ون كليك. توافق عليها مرة واحدة لكل إصدار.
+Please read and accept these terms. You can't accept new jobs until you do.	يرجى قراءة هذه الشروط والموافقة عليها. لا يمكنك قبول أعمال جديدة قبل ذلك.
+No terms to accept right now.	لا توجد شروط للموافقة عليها الآن.
+Version # · published #	الإصدار # · نُشر #
+published #	نُشر #
+Your acceptances	موافقاتك
+I have read and accept these terms	قرأت هذه الشروط وأوافق عليها
+Your full name	اسمك الكامل
+Accept terms	وافق على الشروط
+Thank you — terms accepted	شكراً — تمت الموافقة على الشروط
+Tick the box to confirm you've read them	ضع علامة في المربع لتأكيد أنك قرأتها
+Type your full name	اكتب اسمك الكامل
+Protected client.	عميل محمي.
+This client was introduced by One Click. Until # any work with them goes through One Click (supplier terms §#).	عرّفتك ون كليك بهذا العميل. حتى # يتم أي عمل معه عبر ون كليك (شروط الموردين §#).
+Accept One Click's current supplier terms before accepting this job.	وافق على شروط موردي ون كليك الحالية قبل قبول هذا العمل.
+Read and accept	اقرأ ووافق
+Accept One Click's current supplier terms (Supplier studio → Agreements) before accepting a job.	وافق على شروط موردي ون كليك الحالية (استوديو الموردين ← الاتفاقيات) قبل قبول أي عمل.
+Record the client's acceptance of the booking terms before confirming.	سجّل موافقة العميل على شروط الحجز قبل التأكيد.
+What clients owe, what suppliers are owed	ما يدين به العملاء وما يُستحق للموردين
+amounts include VAT	المبالغ شاملة ضريبة القيمة المضافة
+Owed by clients	مستحق على العملاء
+Overdue invoices	فواتير متأخرة
+Received this month	المستلم هذا الشهر
+Ready to pay suppliers (#)	جاهز للدفع للموردين (#)
+Unpaid invoices and refunds to send	فواتير غير مدفوعة ومبالغ مستردة للإرسال
+Nothing outstanding.	لا مبالغ مستحقة.
+Invoice	الفاتورة
+Balance	الرصيد
+Overdue	متأخرة
+Unpaid	غير مدفوعة
+Partly paid	مدفوعة جزئياً
+Void	ملغاة
+To refund	للاسترداد
+Refunded	مُسترد
+Supplier settlements	تسويات الموردين
+# held	# معلّق
+Ended	انتهى
+Left to pay	المتبقي للدفع
+Ready to pay	جاهز للدفع
+Job not done yet	العمل لم يُنجز بعد
+Waiting for the client's payment	بانتظار دفع العميل
+Held until handover is accepted	معلّق حتى قبول التسليم
+Held: open damage or dispute	معلّق: ضرر أو نزاع مفتوح
+Nothing due	لا شيء مستحق
+Nothing owed to suppliers.	لا مستحقات للموردين.
+Location owner	مالك الموقع
+Recent payouts	آخر المدفوعات للموردين
+Paid early	دُفع مبكراً
+Recent payments and refunds	آخر المدفوعات والمبالغ المستردة
+None yet.	لا شيء بعد.
+Method	الطريقة
+Amount	المبلغ
+Bank transfer	تحويل بنكي
+Payment link	رابط دفع
+Card	بطاقة
+Cash	نقداً
+Payout provider	مزود مدفوعات
+Invoice settings	إعدادات الفواتير
+VAT number	الرقم الضريبي
+CR number	رقم السجل التجاري
+VAT %	ضريبة القيمة المضافة %
+Deposit %	العربون %
+Days to pay	أيام السداد
+Bank details printed on invoices	البيانات البنكية المطبوعة على الفواتير
+Save settings	احفظ الإعدادات
+Changes apply to new invoices only.	تسري التغييرات على الفواتير الجديدة فقط.
+Ask an admin to change these	اطلب من المشرف تغييرها
+Finance — Ops — LOCATIONATY	المالية — العمليات — LOCATIONATY
+find a replacement	ابحث عن بديل
+owner via One Click	المالك عبر ون كليك
+Closeout	الإغلاق
+Client paid	العميل دفع
+Client overdue	العميل متأخر في الدفع
+# to collect	# للتحصيل
+# open	# مفتوح
+All settled	كل شيء مُسوّى
+Arrival proof	إثبات الوصول
+Location before / after	الموقع قبل / بعد
+Damage	الأضرار
+Supplier payment	دفع المورد
+Approaching — not checked in	يقترب الموعد — لم يسجّل الحضور
+Before	قبل
+After	بعد
+In progress	قيد التنفيذ
+# area worse after	منطقة واحدة أسوأ بعد التصوير
+# areas worse after	# مناطق أسوأ بعد التصوير
+Before closing	قبل الإغلاق
+supplier not paid yet	لم يُدفع للمورد بعد
+no arrival check-in	لا يوجد تسجيل وصول
+before report not submitted	لم يُرسل تقرير ما قبل التصوير
+after report not submitted	لم يُرسل تقرير ما بعد التصوير
+not marked done	لم يُعلَّم كمُنجز
+# open damage report	تقرير ضرر مفتوح واحد
+# open damage reports	# تقارير أضرار مفتوحة
+Client not invoiced yet	لم تُصدر فاتورة للعميل بعد
+Client hasn't paid everything invoiced	العميل لم يدفع كامل المفوتر
+Invoices and payments	الفواتير والمدفوعات
+Client has paid	العميل دفع
+Not invoiced	لم تُصدر فاتورة
+# outstanding	# مستحق
+Quote incl. #% VAT	عرض السعر شامل #% ضريبة
+Invoiced	المفوتر
+Received (less refunds)	المستلم (بعد المبالغ المستردة)
+Outstanding	المستحق
+Issued	تاريخ الإصدار
+Issued #	صدرت #
+Due #	تستحق #
+Total	الإجمالي
+Paid	مدفوع
+Deposit invoice	فاتورة عربون
+Final invoice	فاتورة نهائية
+Credit note	إشعار دائن
+for #	عن #
+No invoices yet.	لا فواتير بعد.
+Invoice the #% deposit	أصدر فاتورة العربون #%
+Invoice the balance	أصدر فاتورة الرصيد
+Client statement	كشف حساب العميل
+Record payment	سجّل دفعة
+Record refund	سجّل استرداداً
+Amount received (SAR)	المبلغ المستلم (ر.س)
+Provider	المزود
+Bank or provider reference	مرجع البنك أو المزود
+e.g. Moyasar (optional)	مثل ميسّر (اختياري)
+Note	ملاحظة
+Received on	تاريخ الاستلام
+Gives money back on INV-# (up to SAR # before VAT is left on it). Then record the refund on the credit note.	يعيد مبلغاً على INV-# (حتى # قبل الضريبة متبقٍ عليها). ثم سجّل الاسترداد على الإشعار الدائن.
+Amount before VAT (SAR)	المبلغ قبل الضريبة (ر.س)
+Reason (printed on the credit note)	السبب (يُطبع على الإشعار الدائن)
+e.g. Cancellation of day # — #% refund under the booking terms	مثل إلغاء اليوم # — استرداد #% وفق شروط الحجز
+Why is INV-# void?	لماذا أُلغيت INV-#؟
+e.g. Issued to the wrong company name	مثل صدرت باسم شركة خاطئ
+Issue credit note	أصدر إشعاراً دائناً
+Void invoice	ألغِ الفاتورة
+Credit note issued — record the refund when it's sent	صدر الإشعار الدائن — سجّل الاسترداد عند إرساله
+Invoice the client after they confirm the quote.	أصدر فاتورة للعميل بعد أن يؤكد عرض السعر.
+Nothing left to invoice	لا شيء متبقٍ للفوترة
+Enter the amount	أدخل المبلغ
+Give the reason	اذكر السبب
+That is more than is left on the invoice.	هذا أكثر من المتبقي على الفاتورة.
+This invoice is void.	هذه الفاتورة ملغاة.
+Void its credit notes first.	ألغِ إشعاراتها الدائنة أولاً.
+Invoice # issued	صدرت الفاتورة #
+INV-# is void	INV-# ملغاة
+Print or save as PDF	اطبع أو احفظ PDF
+Tax invoice	فاتورة ضريبية
+Tax credit note	إشعار دائن ضريبي
+Project PRJ-#	المشروع PRJ-#
+Description	الوصف
+Amount (SAR)	المبلغ (ر.س)
+Less deposit INV-#	ناقص العربون INV-#
+Total before VAT	الإجمالي قبل الضريبة
+VAT #%	ضريبة القيمة المضافة #%
+VAT no. #	الرقم الضريبي #
+CR #	س.ت #
+Pay by bank transfer to: #	ادفع بتحويل بنكي إلى: #
+Please quote INV-#.	يرجى ذكر INV-#.
+Prices are set by One Click. Booking terms apply.	الأسعار تحددها ون كليك. تسري شروط الحجز.
+Refunded	مُسترد
+Statement	كشف حساب
+Invoices, payments and refunds	الفواتير والمدفوعات والمبالغ المستردة
+Item	البند
+Deposit invoice INV-#	فاتورة عربون INV-#
+Final invoice INV-#	فاتورة نهائية INV-#
+Credit note INV-#	إشعار دائن INV-#
+Balance due	الرصيد المستحق
+Nothing invoiced yet.	لم يُفوتر شيء بعد.
+Approved extra	إضافة معتمدة
+All amounts include VAT. Thank you for booking with One Click.	كل المبالغ شاملة الضريبة. شكراً لحجزك مع ون كليك.
+#% to secure the booking	#% لتأكيد الحجز
+Deposit — #% of quote PRJ-#	عربون — #% من عرض السعر PRJ-#
+Starts #, #:#. No check-in yet.	يبدأ #، #:#. لا تسجيل حضور بعد.
+Owed	المستحق
+Left	المتبقي
+Their invoice	فاتورتهم
+Not sent yet	لم تُرسل بعد
+Payment rule	قاعدة الدفع
+Default (pay once done and paid)	افتراضي (الدفع بعد الإنجاز ودفع العميل)
+Default (hold until handover)	افتراضي (تعليق حتى التسليم)
+Hold until handover accepted	علّق حتى قبول التسليم
+Pay once done and client paid	ادفع بعد الإنجاز ودفع العميل
+Record payment sent	سجّل الدفعة المرسلة
+Transfer reference	مرجع التحويل
+Sent on	تاريخ الإرسال
+Amount (SAR)	المبلغ (ر.س)
+Admin: why pay before the rules allow (required)	المشرف: لماذا الدفع قبل أن تسمح القواعد (مطلوب)
+Accept handover	اقبل التسليم
+Mark the job done first	علّم العمل كمُنجز أولاً
+Handover accepted #, #:#	قُبل التسليم #، #:#
+Handover accepted	قُبل التسليم
+Undo	تراجع
+Accept the handover — the supplier can be paid?	قبول التسليم — يمكن الدفع للمورد؟
+Payment rule saved	حُفظت قاعدة الدفع
+Payment recorded — the supplier has been told	سُجّلت الدفعة — تم إبلاغ المورد
+The job isn't marked done yet.	لم يُعلَّم العمل كمُنجز بعد.
+The client hasn't paid everything invoiced yet.	لم يدفع العميل كامل المفوتر بعد.
+Held until Ops accepts the handover.	معلّق حتى يقبل فريق العمليات التسليم.
+Held: a damage report or dispute on this job is still open.	معلّق: يوجد تقرير ضرر أو نزاع مفتوح على هذا العمل.
+Already paid in full.	مدفوع بالكامل.
+An admin can pay anyway with a written reason.	يمكن للمشرف الدفع مع ذكر سبب مكتوب.
+That is more than the supplier is owed for this job (SAR # left).	هذا أكثر مما يُستحق للمورد عن هذا العمل (المتبقي #).
+Earnings	الأرباح
+One Click pays you once the client has paid and your job is done. Location, set construction and cleaning jobs are paid after One Click accepts the handover.	تدفع لك ون كليك بعد أن يدفع العميل وتنجز عملك. أعمال المواقع وبناء الديكور والتنظيف تُدفع بعد أن تقبل ون كليك التسليم.
+Download CSV	نزّل CSV
+Still to come	قادم
+Paid to you	مدفوع لك
+Being paid now	قيد الدفع الآن
+Your jobs	أعمالك
+When you're paid	متى تُدفع
+Your invoice	فاتورتك
+After the job	بعد العمل
+When the client has paid	بعد أن يدفع العميل
+After One Click accepts the handover	بعد أن تقبل ون كليك التسليم
+After the damage report is resolved	بعد حل تقرير الضرر
+No jobs yet.	لا أعمال بعد.
+Send invoice	أرسل الفاتورة
+Sending…	جارٍ الإرسال…
+Your invoice number	رقم فاتورتك
+Total incl. VAT (SAR)	الإجمالي شامل الضريبة (ر.س)
+VAT (SAR, if any)	الضريبة (ر.س، إن وجدت)
+Attach PDF or photo	أرفق PDF أو صورة
+Invoice sent to One Click	أُرسلت الفاتورة إلى ون كليك
+Earnings — LOCATIONATY	الأرباح — LOCATIONATY
+Statement from One Click	كشف حساب من ون كليك
+Supplier statement	كشف حساب المورد
+Job	العمل
+Payment	الدفعة
+Still owed to you	المتبقي لك
+Amounts are before VAT. Jobs not yet done are included at the agreed amount.	المبالغ قبل الضريبة. الأعمال غير المنجزة مدرجة بالمبلغ المتفق عليه.
+Statement — LOCATIONATY	كشف حساب — LOCATIONATY
+# of # paid.	# من # مدفوع.
+Arrival	الوصول
+Arrival check-in	تسجيل الوصول
+Arrival photo	صورة الوصول
+Arrived #, #:#	وصل #، #:#
+Checked in #, #:#	سجّل الحضور #، #:#
+(server time)	(توقيت الخادم)
+# min before the start	قبل البداية بـ # دقيقة
+# min after the start	بعد البداية بـ # دقيقة
+Position shared ↗	تمت مشاركة الموقع ↗
+Position not shared	لم تتم مشاركة الموقع
+Check in for them	سجّل الحضور عنهم
+Arrived — confirmed by phone with… (required)	وصل — تم التأكد هاتفياً مع… (مطلوب)
+Not seen and the job starts within # hours — call the supplier.	لم يظهر والعمل يبدأ خلال # ساعات — اتصل بالمورد.
+No check-in	لا تسجيل حضور
+No check-in yet	لم يسجّل الحضور بعد
+Directors are exempt from arrival check-in.	المخرجون معفون من تسجيل الوصول.
+Directors don't need to check in	لا يحتاج المخرجون لتسجيل الحضور
+Exempt	معفى
+Upcoming	قادم
+This job has ended without a check-in.	انتهى هذا العمل دون تسجيل حضور.
+You're late. Check in as soon as you arrive, or message One Click now.	أنت متأخر. سجّل حضورك فور وصولك، أو راسل ون كليك الآن.
+Take one clear photo that shows you're here: the parked vehicle, the delivered kit or the finished setup.	التقط صورة واضحة تثبت وجودك: المركبة المتوقفة أو المعدات المسلّمة أو التجهيز المكتمل.
+Take arrival photo	التقط صورة الوصول
+Share my location with this check-in	شارك موقعي مع تسجيل الحضور
+I've arrived — check in	وصلت — سجّل الحضور
+Checking in…	جارٍ التسجيل…
+Note for One Click (optional)	ملاحظة لون كليك (اختياري)
+Check-in opens # hours before the job. When you arrive, come back here and check in with a photo.	يُفتح تسجيل الحضور قبل العمل بـ # ساعة. عند وصولك، عد إلى هنا وسجّل حضورك بصورة.
+Checked in — One Click can see you've arrived	تم تسجيل الحضور — ون كليك ترى أنك وصلت
+Arrival recorded	سُجّل الوصول
+Say how the arrival was confirmed	اذكر كيف تم التأكد من الوصول
+Add an arrival photo, e.g. the parked caravan or the delivered kit.	أضف صورة وصول، مثل الكرفان المتوقف أو المعدات المسلّمة.
+Check in when you arrive (from 12 hours before the job).	سجّل حضورك عند وصولك (من 12 ساعة قبل العمل).
+Check-ins are for supplier jobs.	تسجيل الحضور لأعمال الموردين.
+Couldn't read your location — checking in without it	تعذّرت قراءة موقعك — التسجيل بدونه
+Only an accepted job can be checked in.	يمكن تسجيل الحضور لعمل مقبول فقط.
+This job has ended.	انتهى هذا العمل.
+You have already checked in for this job.	سجّلت حضورك لهذا العمل مسبقاً.
+Location manager	مدير المواقع
+Location manager and condition reports	مدير الموقع وتقارير الحالة
+— assign —	— اختر —
+Your locations	مواقعك
+Before and after condition reports	تقارير الحالة قبل وبعد
+Before done	تم تقرير القبل
+After at wrap	البعد عند الانتهاء
+‹ Back	‹ رجوع
+Before (first entry) ✓	قبل (أول دخول) ✓
+Before (first entry)	قبل (أول دخول)
+After (wrap)	بعد (الانتهاء)
+Submitted	أُرسل
+Submitted #, #:#	أُرسل #، #:#
+Not started	لم يبدأ
+To do	للتنفيذ
+Main hall	القاعة الرئيسية
+Entrance and access	المدخل والوصول
+Floors	الأرضيات
+Walls and ceilings	الجدران والأسقف
+Furniture and fixtures	الأثاث والتجهيزات
+Bathrooms	دورات المياه
+Parking and outside	المواقف والخارج
+Existing damage	أضرار موجودة
+Good	جيد
+Needs cleaning	يحتاج تنظيفاً
+Worn	مستهلك
+Damaged	متضرر
+Missing	مفقود
+Condition report — LOCATIONATY	تقرير الحالة — LOCATIONATY
+Photograph the same areas again. Anything worse than before becomes a damage report for Ops.	صوّر المناطق نفسها مرة أخرى. أي شيء أسوأ من قبل يصبح تقرير ضرر لفريق العمليات.
+Photo or video	صورة أو فيديو
+Save area	احفظ المنطقة
+Submit after report	أرسل تقرير البعد
+Submit before report	أرسل تقرير القبل
+Condition	الحالة
+Note (what you see, existing marks…)	ملاحظة (ما تراه، علامات موجودة…)
+Walked with (owner's or client's representative, optional)	بحضور (ممثل المالك أو العميل، اختياري)
+Notes for Ops (optional)	ملاحظات لفريق العمليات (اختياري)
+Add an area	أضف منطقة
+Area added — photograph it	أُضيفت المنطقة — صوّرها
+Add at least one area.	أضف منطقة واحدة على الأقل.
+Every area needs a photo or video.	كل منطقة تحتاج صورة أو فيديو.
+Take a photo or video of this area	التقط صورة أو فيديو لهذه المنطقة
+Photograph the same areas as before:	صوّر المناطق نفسها كما في السابق:
+Condition reports are for One Click locations.	تقارير الحالة لمواقع ون كليك.
+The location isn't confirmed for this project.	الموقع غير مؤكد لهذا المشروع.
+Open the phone view ↗	افتح عرض الجوال ↗
+Damage, missing items and cleaning	الأضرار والمفقودات والتنظيف
+Nothing reported.	لم يُبلَّغ عن شيء.
+New damage	ضرر جديد
+Missing item	غرض مفقود
+Cleaning	تنظيف
+Restoration	ترميم
+Report	أبلغ
+Reported	تم الإبلاغ
+What's wrong	ما المشكلة
+Describe what's wrong	صف المشكلة
+Open	مفتوح
+Agreed	متفق عليه
+Disputed	متنازع عليه
+Resolved	تم الحل
+Say how it was resolved	اذكر كيف تم الحل
+This damage report is resolved. Reopen it first.	تقرير الضرر هذا محلول. أعد فتحه أولاً.
+Responsible	المسؤول
+Estimate (SAR)	التقدير (ر.س)
+Resolution	الحل
+Undetermined	غير محدد
+Client	العميل
+Supplier	المورد
+Notifications	الإشعارات
+Reminder	تذكير
+Check in	سجّل الحضور
+Starting soon: # at #:#. Check in with an arrival photo as soon as you get there.	يبدأ قريباً: # الساعة #:#. سجّل حضورك بصورة وصول فور وصولك.
+Removed	أُزيل
+Saved	حُفظ
+Couldn't save: #	تعذّر الحفظ: #
+Couldn't send: #	تعذّر الإرسال: #
+Couldn't check in: #	تعذّر تسجيل الحضور: #
+Date	التاريخ
+done.	مكتمل.
+Sports drink spot — warehouse day	إعلان مشروب رياضي — يوم في المستودع
+Industrial Warehouse #, Al Sulay	مستودع صناعي #، السلي
+Report to Noura at the yard gate.	راجع نورة عند بوابة الساحة.
