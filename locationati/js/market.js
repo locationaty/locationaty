@@ -860,23 +860,40 @@ function pImport(main, v) {
     </div>
     <div id="review" style="margin-top:16px"></div>`;
   const form = A.$("#scanForm"), log = A.$("#scanLog");
-  form.addEventListener("submit", (e) => {
+  let scanning = null;
+  const line = (t, mark = "›", extra = "") => log.insertAdjacentHTML("beforeend", `<div>${mark} <span>${esc(t)}</span>${extra}</div>`);
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const btn = A.$("button", form);
+    if (scanning) { scanning.abort(); return; }
     let url = form.url.value.trim(); if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
     let host = ""; try { host = new URL(url).host; } catch {}
     form.url.closest(".field").classList.toggle("invalid", !host); if (!host) return;
-    const btn = A.$("button", form); btn.disabled = true; btn.textContent = "Scanning…";
-    const sample = (IMPORT_SAMPLES[v.cat] || []);
-    const steps = [`Connecting to ${host}`, "Reading sitemap — 46 pages", `Found ${sample.length} ${cat.nounPl} with prices`, "Matching against your current listings", "Done"];
+    scanning = new AbortController(); btn.textContent = "Stop";
     log.hidden = false; log.innerHTML = ""; A.$("#review").innerHTML = "";
-    steps.forEach((s, i) => setTimeout(() => {
-      log.insertAdjacentHTML("beforeend", `<div>${i === steps.length - 1 ? "✓" : "›"} ${esc(s)}</div>`);
-      if (i === steps.length - 1) {
-        btn.disabled = false; btn.textContent = "Scan again";
+    line("Connecting to", "›", ` <span>${esc(host)}</span>`);
+    const status = document.createElement("div"); log.appendChild(status);
+    try {
+      const res = await SiteScan.run(url, { signal: scanning.signal, onStep: (s) => {
+        s.log.forEach((t) => status.insertAdjacentHTML("beforebegin", `<div>› <span>${esc(t)}</span></div>`));
+        status.innerHTML = `› <span>${s.items.length === 1 ? "1 item found" : `${s.items.length} items found`}</span> · <span>${s.pages} pages read</span>${s.left ? ` · <span>up to ${s.left} more to check</span>` : ""}`;
+      } });
+      status.remove();
+      line(res.stopped ? "Stopped" : "Done", res.items.length ? "✓" : "!", ` · <span>${res.items.length === 1 ? "1 item found" : `${res.items.length} items found`}</span>${res.source ? ` · <span>${esc(res.source)}</span>` : ""}`);
+      if (res.items.length) review(SiteScan.toRows(res.items, cat.units), url);
+      else line("Nothing with a name and price was found. If your catalogue loads with JavaScript or sits behind a login, upload a CSV file instead.", "!");
+    } catch (err) {
+      status.remove();
+      if (err.code === "no_server" && !isLive()) {
+        const sample = (IMPORT_SAMPLES[v.cat] || []);
+        line("Demo copy: the website scanner runs on the live site only. Showing sample items.", "!");
         review(sample.map((x) => ({ ...x, url: `https://${host}${x.path || ""}` })), url);
-      }
-    }, 450 * (i + 1)));
+      } else line(err.message, "!");
+    } finally {
+      scanning = null; btn.textContent = "Scan again";
+    }
   });
+  if (new URLSearchParams((location.hash.split("?")[1] || "")).get("scan") && form.url.value) form.requestSubmit();
   A.$("#impFile").addEventListener("change", (e) => {
     const file = e.target.files[0]; if (!file) return;
     const r = new FileReader();
@@ -889,22 +906,23 @@ function pImport(main, v) {
     const R = rows.map((r, i) => {
       const ex = mine.find((m) => norm(m.title) === norm(r.title));
       const state = !ex ? "new" : +ex.price !== +r.price && r.price ? "changed" : "same";
-      return { ...r, i, ex, state, subtype: guessSub(v.cat, r.title, r.subtype) };
+      return { ...r, i, ex, state, subtype: guessSub(v.cat, `${r.title} ${r.subtype || ""}`, r.subtype) };
     });
     const n = (s) => R.filter((r) => r.state === s).length;
     A.$("#review").innerHTML = `<section class="box"><div class="box-h"><h2>2 · Check and import</h2><span class="muted small">${R.length} found · ${n("new")} new · ${n("changed")} price changed · ${n("same")} already listed</span></div>
-      <div style="overflow-x:auto"><table class="dtable"><thead><tr><th><input type="checkbox" id="allChk" checked aria-label="Select all"></th><th>${cat.person ? "Name" : "Item"}</th><th>${cat.person ? "Category" : "Type"}</th><th>Your rate (SAR)</th><th>Per</th><th></th></tr></thead><tbody>
+      <div style="overflow-x:auto"><table class="dtable"><thead><tr><th><input type="checkbox" id="allChk" checked aria-label="Select all"></th><th>Photo</th><th>${cat.person ? "Name" : "Item"}</th><th>${cat.person ? "Category" : "Type"}</th><th>Your rate (SAR)</th><th>Per</th><th></th></tr></thead><tbody>
       ${R.map((r) => `<tr data-row="${r.i}" style="${r.state === "same" ? "opacity:.55" : ""}">
         <td><input type="checkbox" data-chk ${r.state === "same" ? "disabled" : "checked"} aria-label="Import ${esc(r.title)}"></td>
-        <td style="white-space:normal;min-width:220px"><b style="font-weight:500">${esc(r.title)}</b>${r.url ? `<div class="mono muted" style="font-size:11.5px">${esc(r.url.replace(/^https?:\/\//, ""))}</div>` : ""}</td>
+        <td>${r.image && /^https?:/.test(r.image) ? `<span class="pt-top-img imp-ph"><img src="${esc(r.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('none');this.remove()"></span>${(r.images || []).length > 1 ? `<small class="muted">+${r.images.length - 1}</small>` : ""}` : `<span class="muted small">—</span>`}</td>
+        <td style="white-space:normal;min-width:240px">${r.ex ? `<b style="font-weight:500">${esc(r.title)}</b>` : `<input data-title value="${esc(r.title)}" aria-label="Name" style="width:100%;height:32px">`}${r.desc ? `<div class="muted imp-desc" title="${esc(r.desc)}">${esc(r.desc.slice(0, 140))}${r.desc.length > 140 ? "…" : ""}</div>` : ""}${r.url ? `<div class="mono muted" style="font-size:11.5px">${esc(r.url.replace(/^https?:\/\//, ""))}</div>` : ""}</td>
         <td><select data-sub style="height:32px">${cat.subtypes.map((s) => `<option ${s === r.subtype ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></td>
-        <td><input data-price type="number" min="0" value="${esc(r.price)}" style="width:110px;height:32px;font-family:var(--mono)"></td>
+        <td><input data-price type="number" min="0" value="${esc(r.price)}" style="width:110px;height:32px;font-family:var(--mono)">${r.currency && r.currency !== "SAR" ? `<div class="small" style="color:var(--amber, #b45309)">Site price is in ${esc(r.currency)}. Enter SAR.</div>` : r.price === "" ? `<div class="small muted">No price found</div>` : ""}</td>
         <td><select data-unit style="height:32px">${cat.units.map((u) => `<option ${u === r.unit ? "selected" : ""}>${u}</option>`).join("")}</select></td>
         <td>${r.state === "new" ? `<span class="tag teal">New</span>` : r.state === "changed" ? `<span class="tag amber">Update price ${A.fmtSAR(r.ex.price)} → ${A.fmtSAR(r.price)}</span>` : `<span class="tag">Already listed</span>`}</td>
       </tr>`).join("")}</tbody></table></div>
       <div style="padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line)">
         <label class="check" style="margin:0"><input type="checkbox" id="autoSync" ${v.sync?.auto ? "checked" : ""}> Re-check my website every night and update prices</label>
-        <div style="display:flex;gap:8px;align-items:center"><span class="muted small">Photos and details can be added after import.</span><button class="btn btn-sm btn-teal" type="button" id="doImport">Import selected</button></div>
+        <div style="display:flex;gap:8px;align-items:center"><span class="muted small">Check names and rates. Photos and details can be changed after import.</span><button class="btn btn-sm btn-teal" type="button" id="doImport">Import selected</button></div>
       </div></section>`;
     const sec = A.$("#review");
     const count = () => { const k = A.$$("[data-chk]:checked", sec).length; A.$("#doImport").textContent = k ? `Import ${k} selected` : "Nothing selected"; A.$("#doImport").disabled = !k; };
@@ -917,10 +935,11 @@ function pImport(main, v) {
         if (!A.$("[data-chk]", tr).checked) return;
         const r = R[+tr.dataset.row];
         const price = +A.$("[data-price]", tr).value || "", subtype = A.$("[data-sub]", tr).value, unit = A.$("[data-unit]", tr).value;
+        const title = (A.$("[data-title]", tr)?.value || r.title).trim() || r.title;
         if (r.ex) { const x = all.find((a) => a.id === r.ex.id); x.price = price; x.unit = unit; x.subtype = subtype; updated++; return; }
         const f = { ...(r.f || {}) };
         if (MARKET_CATS[v.cat].person) f.consent = false; // talent consent must be confirmed per profile
-        all.unshift({ id: nextId("ITM", all, 5000), vendor: v.id, cat: v.cat, title: r.title, subtype, price, unit, qty: 1, desc: r.desc || "", photos: r.image && /^https?:|^data:/.test(r.image) ? [r.image] : [], f, status: MARKET_CATS[v.cat].person ? "draft" : review ? "review" : "live", source: "import", sourceUrl: r.url || source, created: A.TODAY, views: 0 });
+        all.unshift({ id: nextId("ITM", all, 5000), vendor: v.id, cat: v.cat, title, subtype, price, unit, qty: 1, desc: r.desc || "", photos: (r.images && r.images.length ? r.images : [r.image]).filter((u) => u && /^https?:|^data:/.test(u)), f, status: MARKET_CATS[v.cat].person || !price ? "draft" : review ? "review" : "live", source: "import", sourceUrl: r.url || source, created: A.TODAY, views: 0 });
         added++;
       });
       saveItems(all);
@@ -1095,7 +1114,7 @@ function pSetup(main, v, q) {
     const mine = getItems().filter((i) => i.vendor === v.id);
     body = `<h2>Your first ${esc(cat.nounPl)}</h2><p class="ob-lead">Start from a template — it's saved as a draft so you can add photos and your rate later. Or import your whole catalogue.</p>
       <div class="ob-starters">${ob.starters.map((s, i) => { const added = mine.some((m) => m.title === s.title); return `<div class="ob-starter ${added ? "added" : ""}"><span class="pt-co-ic">${ICONS[SUB_ICON[s.subtype] || CAT_ICON[v.cat]]}</span><b>${esc(s.title)}</b><small>${esc(s.subtype)} · per ${esc(s.unit)}</small>${added ? `<span class="pt-tag ok">${UI.check} Added</span>` : `<button type="button" class="pt-btn" data-starter="${i}">${UI.plus} Add</button>`}</div>`; }).join("")}</div>
-      <div class="ob-alt"><a class="pt-btn" href="#/portal/import">${UI.globe} Import from my website</a><a class="pt-btn" href="#/portal/item/new">${UI.plus} Start from scratch</a><span class="muted small">${mine.length} listing${mine.length === 1 ? "" : "s"} so far</span></div>${foot()}`;
+      <div class="ob-alt"><a class="pt-btn" href="#/portal/import${v.website ? "?scan=1" : ""}">${UI.globe} ${v.website ? `<span>Import from</span> <span>${esc(v.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</span>` : "Import from my website"}</a><a class="pt-btn" href="#/portal/item/new">${UI.plus} Start from scratch</a><span class="muted small">${mine.length} listing${mine.length === 1 ? "" : "s"} so far</span></div>${foot()}`;
   } else if (k === "team") body = `<h2>Team & roles</h2><p class="ob-lead">Add the people who prep orders and answer requests. You can do this later.</p><div id="teamBox">${teamHTML(v)}</div>${foot()}`;
   else if (k === "payout") body = `<h2>Payouts</h2><p class="ob-lead">Where we send your money. You're paid your rate within 7 days of each job.</p>
     <div class="mk-fields"><div class="field"><label for="o_bank">Bank</label><select id="o_bank" name="bank">${["", "Al Rajhi Bank", "Saudi National Bank", "Riyad Bank", "SAB", "Alinma Bank", "Banque Saudi Fransi", "Arab National Bank", "Other"].map((b) => `<option value="${b}" ${v.payout?.bank === b ? "selected" : ""}>${b || "Choose…"}</option>`).join("")}</select></div>

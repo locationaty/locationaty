@@ -169,8 +169,8 @@ const SEED_ITEMS = [
   _i("ITM-6002", "V-106", "casting", "Noura S.", "Women", 2000, "day", { age: 26, playing: "22–30", look: ["Saudi", "Gulf"], languages: ["Arabic", "English"], dialects: ["Najdi", "Gulf"], experience: "Commercial actor", skills: ["Driving licence", "Voice-over"], consent: true, body: { body: "Feminine", height: 168, build: "Average", skin: "#c68f63", hairColor: "#3b2618", hairStyle: "Long", eyes: "#5a3518", shoe: "39" } }, { views: 41, desc: "Presenter and actor. Comfortable with long dialogue and live-to-camera." })
 ];
 
-/* What the demo "website scan" finds for each kind of supplier.
-   In production this list comes from the server-side scraper (scraper/scrape_vendor.py). */
+/* Sample items for the "website scan" on a demo copy without the server (python3 -m http.server).
+   On Vercel the real scan runs in api/scan-products.mjs. */
 const IMPORT_SAMPLES = {
   cameras: [
     { title: "ARRI Alexa Mini LF package", subtype: "Full camera package", price: 4800, unit: "day", path: "/rentals/alexa-mini-lf", f: { brand: "ARRI", model: "Alexa Mini LF" } },
