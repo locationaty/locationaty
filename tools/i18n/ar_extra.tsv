@@ -1223,3 +1223,40 @@ done.	مكتمل.
 Sports drink spot — warehouse day	إعلان مشروب رياضي — يوم في المستودع
 Industrial Warehouse #, Al Sulay	مستودع صناعي #، السلي
 Report to Noura at the yard gate.	راجع نورة عند بوابة الساحة.
+Photo	الصورة
+Stop	إيقاف
+Scan again	افحص مجدداً
+Stopped	توقف
+Import from	استورد من
+Connecting to	جارٍ الاتصال بـ
+# items found	تم العثور على # منتج
+1 item found	تم العثور على منتج واحد
+# pages read	تمت قراءة # صفحة
+up to # more to check	وحتى # صفحة أخرى للفحص
+Shopify store	متجر Shopify
+WooCommerce store	متجر WooCommerce
+Website pages	صفحات الموقع
+Shopify store: # products on page #	متجر Shopify: # منتج في الصفحة #
+WooCommerce store: # products on page #	متجر WooCommerce: # منتج في الصفحة #
+Page #: # products	الصفحة #: # منتج
+Website read: # pages to check	تمت قراءة الموقع: # صفحة للفحص
+Website read: # pages to check (# from the sitemap)	تمت قراءة الموقع: # صفحة للفحص (# من خريطة الموقع)
+Checked # pages so far	تم فحص # صفحة حتى الآن
+No price found	لم يُعثر على سعر
+Site price is in USD. Enter SAR.	السعر في الموقع بالدولار الأمريكي. أدخل السعر بالريال.
+Site price is in EUR. Enter SAR.	السعر في الموقع باليورو. أدخل السعر بالريال.
+Site price is in GBP. Enter SAR.	السعر في الموقع بالجنيه الإسترليني. أدخل السعر بالريال.
+Site price is in AED. Enter SAR.	السعر في الموقع بالدرهم الإماراتي. أدخل السعر بالريال.
+Check names and rates. Photos and details can be changed after import.	راجع الأسماء والأسعار. يمكنك تغيير الصور والتفاصيل بعد الاستيراد.
+Nothing with a name and price was found. If your catalogue loads with JavaScript or sits behind a login, upload a CSV file instead.	لم نجد منتجات لها اسم وسعر. إذا كان كتالوجك يُحمَّل عبر JavaScript أو يتطلب تسجيل الدخول، فارفع ملف CSV بدلاً من ذلك.
+Demo copy: the website scanner runs on the live site only. Showing sample items.	نسخة تجريبية: فاحص المواقع يعمل على الموقع المباشر فقط. نعرض منتجات نموذجية.
+That doesn't look like a website address.	هذا لا يبدو عنوان موقع إلكتروني.
+Use a website address that starts with http:// or https://.	استخدم عنوان موقع يبدأ بـ http:// أو https://.
+Leave the login details out of the address.	احذف بيانات تسجيل الدخول من العنوان.
+Only normal website addresses can be scanned.	يمكن فحص عناوين المواقع العادية فقط.
+Only public websites can be scanned.	يمكن فحص المواقع العامة فقط.
+This website asks automated tools not to read it, so we can't import from it. Upload a CSV file instead.	يطلب هذا الموقع من الأدوات الآلية عدم قراءته، لذا لا يمكننا الاستيراد منه. ارفع ملف CSV بدلاً من ذلك.
+Too many scans in a short time. Wait a few minutes and try again.	عمليات فحص كثيرة في وقت قصير. انتظر بضع دقائق ثم حاول مجدداً.
+The scan stopped unexpectedly. Try again, or upload a CSV file.	توقف الفحص بشكل غير متوقع. حاول مجدداً أو ارفع ملف CSV.
+We couldn't reach the website scanner. Check your connection and try again.	تعذّر الوصول إلى فاحص المواقع. تحقق من اتصالك وحاول مجدداً.
+The website scanner isn't available on this copy of the site.	فاحص المواقع غير متاح في هذه النسخة من الموقع.
