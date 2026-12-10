@@ -47,6 +47,9 @@ jobs:
         working-directory: tests
         env: { BASE_URL: "http://localhost:8099" }
         run: node fieldfinance.mjs
+      - name: Website product import (Shopify, WooCommerce and plain sample sites, review and import)
+        working-directory: tests
+        run: node siteimport.mjs
 
   deploy:
     needs: monkey-test

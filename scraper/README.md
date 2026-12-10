@@ -76,6 +76,8 @@ Running again adds to `venues.csv` and skips places already saved, so you can st
 
 # Supplier catalogue import (`scrape_vendor.py`)
 
+Suppliers no longer need this: Supplier studio → **Import from website** (also offered in the onboarding "Your first listings" step) scans their site on the server (`locationati/api/scan-products.mjs`) and shows every product with its photo, price and description for them to check before importing. Keep this script for sites the built-in scan can't finish, or for Ops to prepare a file.
+
 Reads a supplier's own website and saves their items for the supplier portal (Import from website → Choose file). Use it only for suppliers who asked to be listed.
 
 ```bash
