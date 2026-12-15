@@ -75,7 +75,7 @@ language plpgsql security definer set search_path = public as $$
 declare l public.project_lines; new_id text;
 begin
   select * into l from public.project_lines where id = p_line;
-  if l.id is null or public.line_vendor(l) is distinct from public.my_vendor_id() then raise exception 'Job not found.'; end if;
+  if l.id is null or public.my_vendor_id() is null or public.line_vendor(l) is distinct from public.my_vendor_id() then raise exception 'Job not found.'; end if;
   if l.status not in ('offered', 'accepted') then raise exception 'Extras can only be added to an open job.'; end if;
   if p_price is null or p_price < 0 then raise exception 'Add your price for the extra.'; end if;
   insert into public.addon_requests (line_id, origin, description, supplier_price, status)
@@ -90,7 +90,7 @@ declare a public.addon_requests; l public.project_lines;
 begin
   select * into a from public.addon_requests where id = p_id;
   select * into l from public.project_lines where id = a.line_id;
-  if a.id is null or public.line_vendor(l) is distinct from public.my_vendor_id() then raise exception 'Request not found.'; end if;
+  if a.id is null or public.my_vendor_id() is null or public.line_vendor(l) is distinct from public.my_vendor_id() then raise exception 'Request not found.'; end if;
   if a.status <> 'awaiting_price' then raise exception 'This request has already been answered.'; end if;
   if p_price is null then
     update public.addon_requests set status = 'declined', decided_at = now() where id = p_id;

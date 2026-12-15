@@ -153,6 +153,9 @@ async function seed() {
     ('PL-B', 'PRJ-T1', 'ITM-B1', null, now() + interval '12 days', now() + interval '13 days', 1800, 2600, 'Set address'),
     ('PL-B2', 'PRJ-T1', 'ITM-B2', null, now() + interval '14 days', now() + interval '15 days', 2800, 3600, null),
     ('PL-L', 'PRJ-T1', null, 'LOC-T2', now() + interval '16 days', now() + interval '17 days', 1800, 3000, null)`);
+  // Seed shortcut: bookings.sql (section 03) wants a recorded quote approval before a project is confirmed.
+  // The workflow is tested in test_section03.sql, so skip triggers from here to the reliability event.
+  await db.query("set session_replication_role = replica");
   await db.query("update public.projects set status = 'confirmed' where id = 'PRJ-T1'");
   await db.query("update public.project_lines set status = 'offered' where id in ('PL-A', 'PL-B', 'PL-B2')");
   await db.query("update public.project_lines set status = 'accepted' where id in ('PL-B', 'PL-B2', 'PL-L')");
@@ -160,9 +163,10 @@ async function seed() {
     ('AD-L', 'PL-L', 'one_click', 'Owner to clear the yard'), ('AD-B', 'PL-B', 'one_click', 'Bring a costume')`);
   await db.query(`insert into public.addon_requests (id, line_id, origin, description, supplier_price, sell_price, status) values
     ('AD-B2', 'PL-B', 'supplier', 'Extra makeup', 100, 180, 'proposed')`);
-  await db.query("insert into public.job_messages (id, line_id, body) values ('JM-B', 'PL-B', 'Call time 6am')");
+  await db.query("insert into public.job_messages (id, line_id, body, sender) values ('JM-B', 'PL-B', 'Call time 6am', 'one_click')");
   await db.query(`insert into public.reliability_events (id, vendor_id, line_id, reason, points, evidence) values
     ('RE-B', 'V-TB', 'PL-B', 'failed_after_confirming', -1, 'no show at test shoot')`);
+  await db.query("set session_replication_role = origin");
   await db.query("insert into storage.objects (bucket_id, name, owner) values ('listing-photos', $1, $2), ('location-photos', 'LOC-T1/1.jpg', $3)",
     [`${U.b}/b.jpg`, U.b, U.staff]);
   await db.query("commit");
@@ -390,8 +394,8 @@ rec("SD-LIST", "INFO", `${anonCallable.length} non-trigger SECURITY DEFINER func
 {
   const r = await run(ACT.anon, "select public.client_price(1000, 'casting', null) as casting, public.client_price(1000, 'cameras', null) as cameras, (select count(*) from public.settings)::int as settings_rows");
   const x = r.rows[0] || {};
-  check("SD-1", Number(x.casting) === 1000, "anon cannot learn the service-fee settings (settings are admin-only)",
-    `select public.client_price(1000,'casting',null), public.client_price(1000,'cameras',null)  -- as anon: ${x.casting}, ${x.cameras} (=> 15% and 10% fee) while select count(*) from settings = ${x.settings_rows}`);
+  check("SD-1", !r.ok || Number(x.casting) === 1000, "anon cannot learn the service-fee settings (settings are admin-only)",
+    `select public.client_price(1000,'casting',null), public.client_price(1000,'cameras',null)  -- as anon: ${r.ok ? `${x.casting}, ${x.cameras} (=> 15% and 10% fee)` : r.error} while select count(*) from settings = ${x.settings_rows}`);
 }
 for (const key of ["anon", "plain"]) {
   const { r, c } = await runCheck(ACT[key], "select public.answer_addon('AD-L', 1)", [], "select status, supplier_price from public.addon_requests where id = 'AD-L'");
@@ -493,9 +497,12 @@ for (const [what, sel, upd, del] of [
   check("OC103-R1", !(r.ok && c.rows[0]?.status === "live"),
     "a casting agency (review required) can't skip review by giving its listing another category",
     `insert into public.items (id, vendor_id, cat, status, price) values ('ITM-BYPASS','V-TB','cameras','live',100)  -- as supplier B (vendor cat casting): ${short(r)} → ${JSON.stringify(c.rows[0])}\n(items.cat is free text, not tied to vendors.cat; guard_item decides review from items.cat)`);
-  const { r: r2, c: c2 } = await runCheck(ACT.supA, "insert into public.items (id, vendor_id, cat, status) values ('ITM-CAST', 'V-TA', 'casting', 'live')", [],
+  const { r: r2, c: c2 } = await runCheck(ACT.supB, "insert into public.items (id, vendor_id, cat, status) values ('ITM-CAST', 'V-TB', 'casting', 'live')", [],
     "select status from public.items where id = 'ITM-CAST'");
   check("OC103-R2", c2.rows[0]?.status === "review", "a casting listing that asks to go live is held for review", `${short(r2)} → ${JSON.stringify(c2.rows[0])}`);
+  const { r: r3, c: c3 } = await runCheck(ACT.supA, "insert into public.items (id, vendor_id, cat, status) values ('ITM-CAST2', 'V-TA', 'casting', 'live')", [],
+    "select cat, status from public.items where id = 'ITM-CAST2'");
+  check("OC103-R3", c3.rows[0]?.cat === "cameras", "a listing is always filed under its supplier's own category", `as supplier A (cameras) asking for cat casting: ${short(r3)} → ${JSON.stringify(c3.rows[0])}`);
 }
 {
   const r = await run(ACT.supA, "update public.vendors set id = 'V-RENAMED' where id = 'V-TA'");
@@ -661,13 +668,26 @@ section("OC-107 updated_at and audit records");
   rec("OC107-7", "INFO", "staff can rewrite or delete notifications (described in notifications.sql as the delivery record and acknowledgement)", `update read_at: ${short(n)}; delete: ${short(n2)}`);
 }
 
+{
+  const rd = await run(ACT.staff, "select action, entity, entity_id, detail from public.audit_log where entity = 'vendors' order by id desc limit 1");
+  const sup = await run(ACT.supA, "select * from public.audit_log");
+  const anon = await run(ACT.anon, "select * from public.audit_log");
+  const up = await run(ACT.admin, "update public.audit_log set action = 'x.forged'");
+  const del = await run(ACT.admin, "delete from public.audit_log");
+  const ins = await run(ACT.staff, "insert into public.audit_log (action, entity) values ('vendors.update', 'vendors')");
+  const leaks = JSON.stringify(rd.rows || []).match(/@|\+966|IBAN/);
+  check("OC107-8", rd.ok && sup.n === 0 && (!anon.ok || anon.n === 0) && (!up.ok || up.n === 0) && (!del.ok || del.n === 0) && !ins.ok && !leaks,
+    "audit log: staff read it, suppliers and visitors can't, nobody can edit, delete or forge it, and it holds no contact details",
+    `staff latest vendors entry: ${JSON.stringify(rd.rows?.[0])}\nsupplier read: ${short(sup)}; anon read: ${short(anon)}\nadmin update: ${short(up)}; admin delete: ${short(del)}; staff insert: ${short(ins)}`);
+}
+
 // ---------- 7. OC-108 limits ----------
 section("OC-108 rate and size limits");
 {
   const r = await tx(async () => {
     await actAs(ACT.anon);
     const out = [];
-    for (let i = 1; i <= 11; i++) out.push(await q(`insert into public.requests (ref, item_id, data) values ('RL-${i}', 'ITM-A3', '{}')`));
+    for (let i = 1; i <= 11; i++) out.push(await q(`select public.submit_request('ITM-A3', jsonb_build_object('name', 'Test Client', 'contact', '+966500000000', 'from', (current_date + 30)::text))`));
     return out;
   });
   const okCount = r.filter((x) => x.ok).length;
@@ -680,27 +700,29 @@ section("OC-108 rate and size limits");
     await db.query("select set_config('request.jwt.claim.sub', $1, true)", [U.admin]);
     await q("insert into public.items (id, vendor_id, cat, status, price) select 'ITM-F' || g, 'V-TA', 'cameras', 'live', 10 from generate_series(1, 31) g");
     await actAs(ACT.anon);
+    await db.query(`select set_config('request.headers', '{"x-forwarded-for":"203.0.113.9"}', true)`);   // one attacking client
     let n = 0, last = null;
     outer: for (let it = 1; it <= 31; it++) {
       for (let k = 0; k < 10; k++) {
-        const x = await q(`insert into public.requests (ref, item_id) values ('FL-${it}-${k}', 'ITM-F${it}')`);
+        const x = await q(`select public.submit_request('ITM-F${it}', jsonb_build_object('name', 'Test Client', 'contact', '+966500000000', 'from', (current_date + 30)::text))`);
         if (!x.ok) { last = x; break outer; }
         n++;
       }
     }
-    const victim = await q("insert into public.requests (ref, item_id, data) values ('REAL-CLIENT', 'ITM-B1', '{}')");
+    await db.query(`select set_config('request.headers', '{"x-forwarded-for":"198.51.100.7"}', true)`);   // a different visitor
+    const victim = await q("select public.submit_request('ITM-B1', jsonb_build_object('name', 'Test Client', 'contact', '+966500000000', 'from', (current_date + 30)::text))");
     return { n, last, victim };
   });
   check("OC108-2", r.victim.ok && r.last !== null, "one anonymous client cannot block every other visitor's booking requests (and a flood is stopped at all)",
-    `${r.n} anonymous inserts spread over 31 listings (10 each, under the per-listing limit), then: ${r.last ? short(r.last) : 'no limit hit'}\na real client's request for another supplier's listing: ${short(r.victim)}\n(global limit 300 per hour, no per-client limit)`);
+    `${r.n} anonymous inserts spread over 31 listings (10 each, under the per-listing limit), then: ${r.last ? short(r.last) : 'no limit hit'}\na real client's request for another supplier's listing: ${short(r.victim)}\n(limits: 20 per visitor per hour, 10 per listing per 10 minutes, 2000 per hour overall)`);
 }
 {
   const v1 = await run(ACT.supA, "update public.vendors set data = (select jsonb_build_object('blob', string_agg(md5(g::text), '')) from generate_series(1, 2000) g) where id = 'V-TA'");
   const v2 = await run(ACT.supA, "update public.vendors set data = jsonb_build_object('blob', repeat('x', 30000)) where id = 'V-TA'");
   const v3 = await run(ACT.supA, "update public.vendors set data = jsonb_build_object('blob', repeat('x', 15000)) where id = 'V-TA'");
   const i1 = await run(ACT.supA, "update public.items set data = (select jsonb_build_object('blob', string_agg(md5(g::text), '')) from generate_series(1, 3000) g) where id = 'ITM-A1'");
-  const r1 = await run(ACT.anon, "insert into public.requests (ref, item_id, data) values ('BIG', 'ITM-A1', jsonb_build_object('notes', repeat('y', 7000)))");
-  check("OC108-3", isCheck(v1) && isCheck(v2) && v3.ok && isCheck(i1) && isCheck(r1),
+  const r1 = await run(ACT.anon, "insert into public.requests (ref, item_id, data) values ('BIG', 'ITM-A1', jsonb_build_object('name', 'Test Client', 'contact', '+966500000000', 'from', (current_date + 30)::text, 'notes', repeat('y', 7000)))");
+  check("OC108-3", isCheck(v1) && isCheck(v2) && v3.ok && isCheck(i1) && (isCheck(r1) || /too long/.test(r1.error || "")),
     "size limits: vendors.data over 20000 bytes, items.data over 60000, requests.data over 6000 are refused",
     `vendor 64 KB random: ${short(v1)}\nvendor 30 KB of 'x': ${short(v2)}\nvendor 15 KB: ${short(v3)}\nitem 96 KB: ${short(i1)}\nrequest 7 KB (anon): ${short(r1)}`);
 }
@@ -710,14 +732,14 @@ section("OC-108 rate and size limits");
   check("OC108-4", !r.ok && /Item is not available/.test(r.error) && !r2.ok, "anon request for a non-live (or no) item is refused with 'Item is not available'", `draft: ${short(r)}; null item: ${short(r2)}`);
 }
 {
-  const { r, c } = await runCheck(ACT.anon, "insert into public.requests (ref, item_id, vendor_id, status, created_at) values ('SPOOF', 'ITM-A1', 'V-TB', 'Accepted', now() - interval '1 day')", [],
-    "select vendor_id, status, created_at > now() - interval '1 minute' as fresh from public.requests where ref = 'SPOOF'");
+  const { r, c } = await runCheck(ACT.anon, "select public.submit_request('ITM-A1', jsonb_build_object('name', 'Test Client', 'contact', '+966500000000', 'from', (current_date + 30)::text) || jsonb_build_object('vendor_id', 'V-TB', 'status', 'Accepted', 'created_at', '2020-01-01'), 'spoof-key-0001')", [],
+    "select vendor_id, status, created_at > now() - interval '1 minute' as fresh from public.requests where idem_key = 'spoof-key-0001'");
   check("OC108-5", c.rows[0]?.vendor_id === "V-TA" && c.rows[0]?.status === "New" && c.rows[0]?.fresh, "anon request: vendor, status and created_at are set by the database", `${short(r)} → ${JSON.stringify(c.rows[0])}`);
 }
 {
-  const r = await run(ACT.anon, "insert into public.requests (ref, item_id) values ('PAUSED', 'ITM-C1')");
+  const r = await run(ACT.anon, "select public.submit_request('ITM-C1', jsonb_build_object('name', 'Test Client', 'contact', '+966500000000', 'from', (current_date + 30)::text))");
   check("OC108-6", !r.ok, "anon can't send a booking request to a paused supplier's listing (hidden from the marketplace)",
-    `insert into public.requests (ref, item_id) values ('PAUSED', 'ITM-C1')  -- ${short(r)} (prepare_request checks item status only, not supplier status or suspension)`);
+    `select public.submit_request('ITM-C1', jsonb_build_object('name', 'Test Client', 'contact', '+966500000000', 'from', (current_date + 30)::text))  -- ${short(r)} (prepare_request checks item status only, not supplier status or suspension)`);
 }
 {
   const r = await run(ACT.anon, "insert into public.requests (ref, item_id) values ('REQ-B1', 'ITM-A1')");

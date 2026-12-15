@@ -20,16 +20,36 @@ set file_size_limit = 5242880, allowed_mime_types = array['image/jpeg', 'image/p
 where id = 'listing-photos';
 
 -- 3. Booking requests from the public: stop floods (per listing and overall).
+-- Each visitor is counted on their own (a salted hash of their address, kept in a private table),
+-- so one client can't use up the shared allowance and block everyone else.
+create table if not exists public.request_throttle (
+  client_key text not null,
+  at timestamptz not null default now()
+);
+create index if not exists request_throttle_idx on public.request_throttle (client_key, at desc);
+alter table public.request_throttle enable row level security;   -- no policies: nobody reads it from the app
+revoke all on public.request_throttle from public, anon, authenticated;
+
 create or replace function public.limit_requests() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare hdr jsonb; ip text; k text;
 begin
   if public.is_admin() then return new; end if;
+  begin hdr := nullif(current_setting('request.headers', true), '')::jsonb; exception when others then hdr := null; end;
+  ip := coalesce(split_part(hdr ->> 'x-forwarded-for', ',', 1), hdr ->> 'x-real-ip', '');
+  k := md5(coalesce(auth.uid()::text, '') || '|' || trim(ip) || '|' || current_date::text || '|' || coalesce(current_setting('app.settings.jwt_secret', true), 'locationaty'));
+  delete from public.request_throttle where at < now() - interval '1 day';
+  if (select count(*) from public.request_throttle where client_key = k and at > now() - interval '1 hour') >= 20 then
+    raise exception 'You have sent a lot of requests. Please try again later.';
+  end if;
   if (select count(*) from public.requests where item_id = new.item_id and created_at > now() - interval '10 minutes') >= 10 then
     raise exception 'Too many requests for this listing. Please try again in a few minutes.';
   end if;
-  if (select count(*) from public.requests where created_at > now() - interval '1 hour') >= 300 then
+  -- Circuit breaker for a flood from many addresses at once.
+  if (select count(*) from public.requests where created_at > now() - interval '1 hour') >= 2000 then
     raise exception 'We are receiving a lot of requests right now. Please try again shortly.';
   end if;
+  insert into public.request_throttle (client_key) values (k);
   return new;
 end $$;
 drop trigger if exists requests_limit on public.requests;
