@@ -55,6 +55,17 @@ Run these in **SQL Editor** after step 4, one at a time and in this order (each 
 - Check **Ops → Finance → Invoice settings** (VAT number, CR number, bank details) before issuing the first real invoice.
 - Money is not moved by the site: client payments and supplier payouts are recorded after they happen (bank transfer or a licensed payment provider).
 
+## 5b. Legal, compliance and account restrictions (supabase/legal.sql)
+Run `supabase/legal.sql` after step 5 (and after any other setup files), then `supabase/performance.sql` once more. It is safe to run again.
+
+- **It ships switched off.** Nothing is blocked, nobody is signed out and no device or network data is collected until an admin runs `select public.set_legal_enforcement(true, '<legal approval reference and date>');`. Legal must first approve the contract wording, the penalty terms, the identity/device signals and the restriction rules. While it is off, every rule still runs and writes what it would have blocked to the restricted audit trail (`legal_audit`, action `shadow_block`).
+- `select public.legal_readiness();` shows what is still missing before it can be switched on (an approved jurisdiction and a published version of every required agreement).
+- The NDA, non-circumvention agreement and the four penalty terms are saved as **placeholders**. They can't be published or approved until legal's final text replaces them. Publishing any agreement now needs a legal approval reference (Ops → Agreements has a field for it).
+- Add the legal team with `insert into public.legal_team (user_id, role) values ('<auth user id>', 'reviewer' | 'approver');`. Admins count as approvers.
+- Signed agreements and incident evidence go to a private bucket, `legal-docs`.
+- With **pg_cron** switched on, run `legal.sql` again: restrictions that start later and the retention clean-up then run hourly.
+- Database tests: `bash tests/sql/run.sh` (needs a local PostgreSQL 16).
+
 ## 6. Deploys (GitHub → Vercel)
 Code lives in the private repo `locationaty/locationaty`. Every push deploys automatically (GitHub Actions → "Deploy to Vercel"):
 - `staging` → https://locationaty-staging.vercel.app (Vercel sign-in required)
