@@ -14,7 +14,7 @@
 -- ---------- Supplier notifications get the new kinds ----------
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check
-  check (kind in ('job_offer', 'reminder', 'availability_check', 'addon', 'message', 'checkin_due', 'late', 'agreement', 'payout'));
+  check (kind in ('job_offer', 'reminder', 'availability_check', 'addon', 'message', 'checkin_due', 'late', 'agreement', 'payout', 'job_update', 'review'));   -- job_update, review: section04.sql
 create unique index if not exists notifications_field_once on public.notifications (line_id, kind) where kind in ('checkin_due', 'late');
 
 -- ---------- Alerts for One Click staff ----------
