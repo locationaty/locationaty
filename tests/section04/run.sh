@@ -15,7 +15,10 @@ for f in schema talent_crew hardening staff sourcing publishing outreach calenda
   [ -f "supabase/$f.sql" ] && run "supabase/$f.sql"
 done
 run supabase/section04.sql
-[ -f supabase/performance.sql ] && run supabase/performance.sql
+# Files that come after this one in SETUP_LIVE.md, when they are in this checkout.
+for f in finance_audit job_runs legal section01 performance; do
+  [ -f "supabase/$f.sql" ] && run "supabase/$f.sql"
+done
 echo "database built"
 [ -n "${BUILD_ONLY:-}" ] && exit 0
 status=0
