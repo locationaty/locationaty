@@ -66,6 +66,17 @@ Code lives in the private repo `locationaty/locationaty`. Every push deploys aut
 Each deploy first runs the automated walkthrough test; if it finds an error, nothing is deployed.
 Always push to `staging`, check it, then fast-forward `main`.
 
+## 7. Legal, compliance and account restrictions (supabase/legal.sql, run last)
+Run `supabase/legal.sql` after every other setup file above (steps 1 to 5 and any later database steps), then `supabase/performance.sql` once more. It is safe to run again.
+
+- **It ships switched off.** Nothing is blocked, nobody is signed out and no device or network data is collected until an admin runs `select public.set_legal_enforcement(true, '<legal approval reference and date>');`. Legal must first approve the contract wording, the penalty terms, the identity/device signals and the restriction rules. While it is off, every rule still runs and writes what it would have blocked to the restricted audit trail (`legal_audit`, action `shadow_block`).
+- `select public.legal_readiness();` shows what is still missing before it can be switched on (an approved jurisdiction and a published version of every required agreement).
+- The NDA, non-circumvention agreement and the four penalty terms are saved as **placeholders**. They can't be published or approved until legal's final text replaces them. Publishing any agreement now needs a legal approval reference (Ops → Agreements has a field for it).
+- Add the legal team with `insert into public.legal_team (user_id, role) values ('<auth user id>', 'reviewer' | 'approver');`. Admins count as approvers.
+- Signed agreements and incident evidence go to a private bucket, `legal-docs`.
+- With **pg_cron** switched on, run `legal.sql` again: restrictions that start later and the retention clean-up then run hourly.
+- Database tests: `bash tests/sql/run.sh` (needs a local PostgreSQL 16).
+
 ## What's live vs still demo
 | Live in Supabase | Still demo (browser only) |
 |---|---|
