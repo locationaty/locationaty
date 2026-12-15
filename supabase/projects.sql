@@ -55,8 +55,9 @@ create index if not exists project_lines_item_idx on public.project_lines (item_
 create index if not exists project_lines_vendor_idx on public.project_lines (vendor_id);
 
 -- The supplier who delivers a line (none for a location: One Click deals with the owner).
+-- Runs with the caller's rights: a signed-in user only learns the supplier of listings they can already see.
 create or replace function public.line_vendor(l public.project_lines) returns text
-language sql stable security definer set search_path = public as $$
+language sql stable security invoker set search_path = public as $$
   select coalesce(l.vendor_id, (select vendor_id from public.items where id = l.item_id));
 $$;
 
@@ -148,7 +149,10 @@ where i.status = 'live' or (l.stage = 'published' and l.duplicate_of is null)
 union all
 select pl.id, pl.item_id, pl.location_id, public.riyadh_day(pl.starts_at), public.riyadh_day(pl.ends_at - interval '1 second')
 from public.project_lines pl
-where pl.status in ('accepted', 'completed') and (pl.item_id is not null or pl.location_id is not null);
+left join public.items i on i.id = pl.item_id
+left join public.locations l on l.id = pl.location_id
+where pl.status in ('accepted', 'completed')
+  and (i.status = 'live' or (l.stage = 'published' and l.duplicate_of is null));   -- nothing about drafts or unpublished places
 grant select on public.public_item_busy to anon, authenticated;
 
 revoke execute on function public.guard_project_line() from public, anon, authenticated;

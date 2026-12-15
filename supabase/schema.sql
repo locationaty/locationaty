@@ -80,7 +80,11 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
-begin new.updated_at = now(); return new; end $$;
+begin
+  -- A visitor's view count (bump_views) is not an edit, so it keeps the row's version.
+  if current_setting('locationaty.bump', true) = 'on' then new.updated_at = old.updated_at; else new.updated_at = now(); end if;
+  return new;
+end $$;
 drop trigger if exists vendors_touch on public.vendors;
 create trigger vendors_touch before update on public.vendors for each row execute function public.touch_updated_at();
 drop trigger if exists items_touch on public.items;
@@ -104,7 +108,13 @@ create trigger vendors_guard before insert or update on public.vendors for each 
 create or replace function public.guard_item() returns trigger language plpgsql security definer set search_path = public as $$
 declare needs_review boolean; approved boolean;
 begin
+  -- bump_views: only the view counter moves, nothing else on the row.
+  if tg_op = 'UPDATE' and current_setting('locationaty.bump', true) = 'on' then
+    new := old; new.views := old.views + 1; return new;
+  end if;
   if public.is_admin() then return new; end if;
+  -- A listing always sits in its supplier's category, so a supplier can't skip review by picking another one.
+  select coalesce(v.cat, new.cat) into new.cat from public.vendors v where v.id = case when tg_op = 'UPDATE' then old.vendor_id else new.vendor_id end;
   select coalesce((data -> 'review' ->> new.cat)::boolean, false) into needs_review from public.settings where id = 1;
   approved := coalesce((new.data ->> 'approved')::boolean, false) and (tg_op = 'UPDATE' and coalesce((old.data ->> 'approved')::boolean, false));
   if new.status = 'live' and needs_review and not approved then new.status := 'review'; end if;
@@ -131,18 +141,37 @@ drop trigger if exists requests_prepare on public.requests;
 create trigger requests_prepare before insert on public.requests for each row execute function public.prepare_request();
 
 -- Anyone can bump an item's view counter (only that column).
-create or replace function public.bump_views(item text) returns void
-language sql security definer set search_path = public as $$
+drop function if exists public.bump_views(text);
+create function public.bump_views(item text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform set_config('locationaty.bump', 'on', true);
   update public.items set views = views + 1 where id = item and status = 'live';
+  perform set_config('locationaty.bump', '', true);
+end $$;
+
+-- The marketplace price of one live listing. The views use this instead of client_price, so visitors
+-- can't feed made-up numbers into client_price to work out the fee settings.
+create or replace function public.market_price(p_item text, p_field text default 'price') returns numeric
+language sql stable security definer set search_path = public as $$
+  select public.client_price(case when p_field in ('week', 'deposit') then nullif(i.data -> 'f' ->> p_field, '')::numeric else i.price end, i.cat, v.markup)
+  from public.items i join public.vendors v on v.id = i.vendor_id
+  where i.id = p_item and i.status = 'live' and v.status = 'Active';
 $$;
+revoke execute on function public.client_price(numeric, text, numeric) from public, anon, authenticated;
+revoke execute on function public.market_price(text, text) from public;
+grant execute on function public.market_price(text, text) to anon, authenticated;
 
 -- ---------- Public views (what visitors see) ----------
 drop view if exists public.market_items;
 create view public.market_items as
 select i.id, i.vendor_id, i.cat, i.status, i.views, i.created_at,
-       public.client_price(i.price, i.cat, v.markup) as price,
-       case when i.data -> 'f' ? 'week' and nullif(i.data -> 'f' ->> 'week', '') is not null
-            then jsonb_set(i.data, '{f,week}', to_jsonb(public.client_price((i.data -> 'f' ->> 'week')::numeric, i.cat, v.markup)))
+       public.market_price(i.id) as price,
+       case when jsonb_typeof(i.data -> 'f') = 'object'
+            -- the weekly rate and the deposit are shown with the fee, like the price
+            then jsonb_set(i.data, '{f}', (i.data -> 'f') || jsonb_strip_nulls(jsonb_build_object(
+                   'week', case when nullif(i.data -> 'f' ->> 'week', '') is not null then public.market_price(i.id, 'week') end,
+                   'deposit', case when nullif(i.data -> 'f' ->> 'deposit', '') is not null then public.market_price(i.id, 'deposit') end)))
             else i.data end as data
 from public.items i
 join public.vendors v on v.id = i.vendor_id

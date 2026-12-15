@@ -212,7 +212,7 @@ function wireInvoiceForm(main, l, redraw) {
       const r = await DB.insert("supplier_invoices", { line_id: l.id, invoice_no: f.invoice_no.value.trim(), amount: r2(f.amount.value), vat_amount: f.vat_amount.value === "" ? null : r2(f.vat_amount.value), file_path: path, submitted_at: nowISO() });
       if (r && r.error) { btn.disabled = false; btn.textContent = "Send invoice"; return; }
       A.toast("Invoice sent to One Click"); redraw();
-    } catch (err) { btn.disabled = false; btn.textContent = "Send invoice"; A.toast(`Couldn't send: ${err.message || err}`, 5000); }
+    } catch (err) { btn.disabled = false; btn.textContent = "Send invoice"; A.toast(`Couldn't send: ${LIVE.safeError(err)}`, 5000); }
   });
 }
 function statement(main, v) {

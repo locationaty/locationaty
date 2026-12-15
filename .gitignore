@@ -9,3 +9,5 @@ __pycache__/
 # Scraper results (can contain other companies' data)
 scraper/out/
 scraper/*.json
+# Test dependencies
+node_modules/

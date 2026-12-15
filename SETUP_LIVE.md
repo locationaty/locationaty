@@ -7,6 +7,8 @@ The site works in two modes:
 ## 1. Supabase (about 10 minutes)
 1. Sign in at https://supabase.com and click **New project**. Region: closest to Saudi, e.g. *Middle East (Bahrain)* or *Frankfurt*.
 2. Open **SQL Editor → New query**, paste all of `supabase/schema.sql` and click **Run**.
+   Then run `supabase/talent_crew.sql` and `supabase/hardening.sql` the same way. `hardening.sql` adds the request and size limits (one visitor can't flood booking requests) and must not be skipped.
+   `supabase/demo_accounts.sql` is optional: it creates the demo supplier logins listed on `/#/access`. It does not create an admin login (see step 2).
 3. **Authentication → Sign In / Providers → Email**: for quick demos, turn **Confirm email** off. If you leave it on, suppliers must click the email link before their first sign-in. That works too.
 4. **Project Settings → API**: copy the **Project URL** and the **anon public** key.
 5. Put them in `locationati/js/config.js`:
@@ -57,6 +59,14 @@ Run these in **SQL Editor** after step 4, one at a time and in this order (each 
 - Late/absent alerts are worked out whenever someone opens the site. With **pg_cron** switched on, run `field.sql` again and they run every 5 minutes.
 - Check **Ops → Finance → Invoice settings** (VAT number, CR number, bank details) before issuing the first real invoice.
 - Money is not moved by the site: client payments and supplier payouts are recorded after they happen (bank transfer or a licensed payment provider).
+
+## Last: security hardening (run after every other file)
+Run `supabase/section01.sql` last, and again whenever you add or re-run any other file:
+- public views become read-only (a write through a view would skip the table's security rules),
+- logged-out visitors can only call the database functions the site uses,
+- changes to suppliers, listings, booking requests, settings, admins and staff are kept in an audit log that staff can read and nobody can edit.
+
+The database checks for these and the earlier files run locally with `bash tests/db/run.sh` (needs PostgreSQL 16 on the machine; nothing is sent to Supabase).
 
 ## 6. Deploys (GitHub → Vercel)
 Code lives in the private repo `locationaty/locationaty`. Every push deploys automatically (GitHub Actions → "Deploy to Vercel"):

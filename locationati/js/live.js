@@ -7,16 +7,32 @@
 
 window.LIVE = (() => {
 "use strict";
+/* Database and network errors are not shown as they are (SQL, table names, codes and ids mean
+   nothing to a visitor and say too much). Plain sentences the database raises on purpose, like
+   "Too many requests for this listing. Please try again in a few minutes.", are shown. */
+const GENERIC = "Something went wrong. Please try again.";
+const TECH = /relation|violates|constraint|permission denied|jwt|syntax|column|function|pgrst|duplicate key|null value|row-level|row level|schema|invalid input|uuid|operator|does not exist|stack|undefined|\bat \S+:\d+|\b(?:\d{5}|[0-9A-Z]{2}\d{3})\b|[{}<>\[\]]|::|\b(?:select|insert|update|delete) /i;
+function safeError(err) {
+  const msg = String((err && (err.message || err.error_description || err.msg)) || (typeof err === "string" ? err : "")).trim();
+  if (/failed to fetch|networkerror|network request failed|load failed/i.test(msg)) return "Couldn't reach the server. Check your connection and try again.";
+  if (!msg || msg.length > 200 || TECH.test(msg)) { if (err) console.error(err); return GENERIC; }
+  return msg;
+}
 const cfg = window.LOC_SUPABASE || {};
 const enabled = !!(cfg.url && cfg.anonKey && window.supabase && window.supabase.createClient);
-if (!enabled) return { enabled: false };
+if (!enabled) return { enabled: false, safeError };
 
 const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const PENDING = "loc_pending_vendor";
 const AS = "loc_mk_as";
 let toast = () => {};
-const st = { user: null, admin: false, vendors: [], items: [], reqs: [], settings: null, flags: null, snap: { vendors: {}, items: {}, reqs: {} }, ro: { vendors: new Set(), items: new Set() } };
+let hooks = {};              // from app.js: onAuth (after sign-in/out), onSignedOut, onRecovery, onReload
+const st = { user: null, admin: false, vendors: [], items: [], reqs: [], settings: null, flags: null, snap: { vendors: {}, items: {}, reqs: {} }, ro: { vendors: new Set(), items: new Set() },
+  ver: { vendors: {}, items: {} },   // each row's updated_at as last read or written: the version an update must still match
+  recovery: false, notice: "", signingOut: false };
+const VERSIONED = new Set(["vendors", "items"]);   // tables with updated_at (requests has none)
+const CONFLICT = "Someone else changed this record. We reloaded the latest version.";
 
 /* ---------- Row <-> app object ---------- */
 const day = (s) => String(s || "").slice(0, 10);
@@ -30,17 +46,19 @@ const MAP = { vendors: { table: "vendors", key: "id", to: vTo }, items: { table:
 
 function fail(what, err) {
   console.error(what, err);
-  toast(`${what}: ${err?.message || "check your connection"}`, 5000);
+  toast(`${what}: ${safeError(err)}`, 5000);
 }
 
 /* ---------- Load everything this visitor is allowed to see ---------- */
 /* The saved sign-in is read from this browser (no network), so the operations data (js/db.js)
    can start loading at the same time as the marketplace. */
-let firstSession = sb.auth.getSession();
-async function sessionUser() { const { data: { session } } = await firstSession; return session?.user || null; }
+let firstSession = sb.auth.getSession(), started = false;
+// Only the start-up read is shared: a promise made earlier would still hold the session from before a sign-in.
+const readSession = () => (started ? sb.auth.getSession() : firstSession);
+async function sessionUser() { const { data: { session } } = await readSession(); return session?.user || null; }
 async function load() {
-  const { data: { session } } = await firstSession;
-  firstSession = sb.auth.getSession();   // later reloads (after sign-in or sign-out) read it fresh
+  const { data: { session } } = await readSession();
+  started = true;                        // later reloads (after sign-in or sign-out) read it fresh
   st.user = session?.user || null;
   // Everything this visitor may read, in one round of parallel requests.
   const none = Promise.resolve({ data: null });
@@ -61,12 +79,13 @@ async function load() {
   const items = new Map(mi.data.map((r) => [r.id, iFrom(r)]));
   st.ro = { vendors: new Set(vendors.keys()), items: new Set(items.keys()) };
   st.snap = { vendors: {}, items: {}, reqs: {} };
+  st.ver = { vendors: {}, items: {} };
   let reqs = [];
   st.settings = null;
   if (st.user) {
     for (const r of [v2, i2, r2]) if (r.error) throw r.error;
-    for (const r of v2.data) { const v = vFrom(r); vendors.set(v.id, v); st.ro.vendors.delete(v.id); st.snap.vendors[v.id] = JSON.stringify(v); }
-    for (const r of i2.data) { const i = iFrom(r); items.set(i.id, i); st.ro.items.delete(i.id); st.snap.items[i.id] = JSON.stringify(i); }
+    for (const r of v2.data) { const v = vFrom(r); vendors.set(v.id, v); st.ro.vendors.delete(v.id); st.snap.vendors[v.id] = JSON.stringify(v); if (r.updated_at) st.ver.vendors[v.id] = r.updated_at; }
+    for (const r of i2.data) { const i = iFrom(r); items.set(i.id, i); st.ro.items.delete(i.id); st.snap.items[i.id] = JSON.stringify(i); if (r.updated_at) st.ver.items[i.id] = r.updated_at; }
     reqs = r2.data.map(rFrom);
     reqs.forEach((q) => { st.snap.reqs[q.ref] = JSON.stringify(q); });
     st.settings = st.admin && s2.data ? s2.data.data : null;
@@ -103,6 +122,7 @@ async function uploadPhotos(item) {
 }
 
 let queue = Promise.resolve();
+let reloads = 0;             // bumped when a conflict reloads everything: writes queued before it are dropped
 function save(kind, list) {
   const { table, key, to } = MAP[kind];
   const snap = st.snap[kind];
@@ -118,24 +138,46 @@ function save(kind, list) {
   for (const id of Object.keys(snap)) if (!ids.has(id)) deletes.push(id);
   st[kind] = clone(list);
   if (!inserts.length && !updates.length && !deletes.length) return true;
+  const gen = reloads;
   queue = queue.then(async () => {
+    const versioned = VERSIONED.has(kind) && !!st.user;
     for (let x of [...inserts, ...updates]) {
+      if (gen !== reloads) return;   // the data was reloaded after a conflict: these edits were made on the old copy
       const isNew = inserts.includes(x);
       if (kind === "items" && st.user) {
         const up = await uploadPhotos(x);
         if (up !== x) { x = up; const i = st.items.findIndex((y) => y.id === x.id); if (i >= 0) st.items[i] = clone(x); }
       }
       const row = to(x);
-      const res = isNew ? await sb.from(table).insert(row) : await sb.from(table).update(row).eq(key, x[key]);
+      let res;
+      if (isNew) res = versioned ? await sb.from(table).insert(row).select("updated_at") : await sb.from(table).insert(row);
+      else if (versioned) {
+        // Optimistic concurrency: only write if the row is still the version this browser last read or wrote.
+        // updated_at itself is never sent; the database trigger sets it.
+        const v = st.ver[kind][x[key]];
+        let q = sb.from(table).update(row).eq(key, x[key]);
+        if (v) q = q.eq("updated_at", v);
+        res = await q.select("updated_at");
+        if (!res.error && Array.isArray(res.data) && !res.data.length) { await conflict(); return; }
+      } else res = await sb.from(table).update(row).eq(key, x[key]);
       if (res.error) { fail("Couldn't save", res.error); continue; }
+      if (versioned && Array.isArray(res.data) && res.data[0]?.updated_at) st.ver[kind][x[key]] = res.data[0].updated_at;
       if (kind !== "reqs" || st.user) st.snap[kind][x[key]] = JSON.stringify(x);
     }
     for (const id of deletes) {
+      if (gen !== reloads) return;
       const { error } = await sb.from(table).delete().eq(key, id);
-      if (error) fail("Couldn't delete", error); else delete st.snap[kind][id];
+      if (error) fail("Couldn't delete", error); else { delete st.snap[kind][id]; if (st.ver[kind]) delete st.ver[kind][id]; }
     }
   }).catch((e) => fail("Couldn't save", e));
   return true;
+}
+/* Someone else saved the record first (or it was removed): show the latest data instead of overwriting it. */
+async function conflict() {
+  reloads++;
+  toast(CONFLICT, 6000);
+  try { await load(); } catch (e) { fail("Couldn't reload", e); }
+  if (hooks.onReload) hooks.onReload();
 }
 
 function saveSettings(s) {
@@ -155,37 +197,84 @@ const me = () => {
   const v = st.vendors.find((x) => x.user_id === st.user.id);
   return v ? clone(v) : null;
 };
+async function afterAuth() { if (hooks.onAuth) await hooks.onAuth(); }
 async function signIn(email, password) {
   const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.message };
+  if (error) { console.warn("sign-in refused", error.status || "", error.code || ""); return { error: /confirm/i.test(error.message || "") ? "confirm" : "invalid" }; }
   try { localStorage.removeItem(AS); } catch {}
-  await load();
+  st.notice = "";
+  try { await load(); } catch (e) { console.error(e); return { error: "unavailable" }; }
+  await afterAuth();
   return { ok: true };
 }
-/* vendor: the profile filled in at sign-up (no id/user_id yet). */
+/* vendor: the profile filled in at sign-up (no user_id yet). */
 async function signUp(email, password, vendor) {
   if (!st.user) {
     const { data, error } = await sb.auth.signUp({ email, password });
-    if (error) return { error: error.message };
+    if (error) return { error: /registered|exists/i.test(error.message || "") ? "exists" : safeError(error) };
     if (!data.session) { localStorage.setItem(PENDING, JSON.stringify({ ...vendor, email })); return { confirm: true }; }
     st.user = data.session.user;
   }
   const { error } = await sb.from("vendors").insert(vTo({ ...vendor, user_id: st.user.id }));
-  if (error) return { error: error.message };
+  if (error) {
+    console.error(error);
+    // 23505 = unique violation: this login already has a profile, or (very unlikely) the new supplier id was taken.
+    if (error.code === "23505") return /user_id/i.test(error.message || "") ? { error: "You already have a supplier profile. Sign in to open it." } : { error: "We couldn't save your profile just now. Please press Create account again.", retry: true };
+    return { error: safeError(error) };
+  }
   await load();
+  await afterAuth();
   return { ok: true };
 }
 async function adminSignUp(email, password) {
   const { data, error } = await sb.auth.signUp({ email, password });
-  if (error) return { error: error.message };
+  if (error) return { error: /registered|exists/i.test(error.message || "") ? "That email already has an account. Sign in instead." : safeError(error) };
   if (!data.session) return { confirm: true };
   await load();
+  await afterAuth();
   return { ok: true };
 }
 async function signOut() {
-  await sb.auth.signOut();
+  st.signingOut = true;
+  try { await sb.auth.signOut(); } catch (e) { console.warn(e); }
+  st.signingOut = false;
+  clearPrivate();
+  st.notice = "";
+  await load().catch((e) => console.error(e));
+  await afterAuth();
+}
+/* Forget everything that belonged to the signed-in account (used on sign-out and when the session ends). */
+function clearPrivate() {
+  st.user = null; st.admin = false; st.recovery = false; st.settings = null; st.reqs = [];
+  st.vendors = st.vendors.filter((v) => st.ro.vendors.has(v.id));
+  st.items = st.items.filter((i) => st.ro.items.has(i.id));
+  st.snap = { vendors: {}, items: {}, reqs: {} }; st.ver = { vendors: {}, items: {} };
   try { localStorage.removeItem(AS); } catch {}
-  await load();
+}
+/* Password reset. The answer never says whether the email has an account. */
+async function resetPassword(email) {
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + "#/account/reset" });
+  if (error) console.warn("reset request", error.status || "", error.code || "");
+  return { ok: true };
+}
+async function updatePassword(password) {
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) {
+    console.warn("password update", error.status || "", error.code || "");
+    if (/session|jwt|expired|not authenticated|missing/i.test(error.message || "")) return { error: "This reset link has expired. Ask for a new one." };
+    if (/different|same/i.test(error.message || "")) return { error: "Choose a password you haven't used for this account." };
+    if (/weak|short|characters/i.test(error.message || "")) return { error: "That password is too weak. Use at least 8 characters." };
+    return { error: safeError(error) };
+  }
+  st.recovery = false;
+  return { ok: true };
+}
+/* A reset link whose tokens supabase-js could not read itself (e.g. two # in the address). */
+async function useRecoveryTokens(access_token, refresh_token) {
+  const { data, error } = await sb.auth.setSession({ access_token, refresh_token });
+  if (error || !data?.session) { console.warn("recovery link", error?.status || ""); return { error: true }; }
+  st.recovery = true; st.user = data.session.user;
+  return { ok: true };
 }
 function actAs(id) { try { localStorage.setItem(AS, id); } catch {} }
 function bumpViews(id) { sb.rpc("bump_views", { item: id }).then(({ error }) => { if (error) console.warn(error); }); }
@@ -193,9 +282,9 @@ function bumpViews(id) { sb.rpc("bump_views", { item: id }).then(({ error }) => 
 /* Admin: copy the demo suppliers, listings and requests into the database. */
 async function loadDemo(vendors, items, reqs) {
   const v = await sb.from("vendors").upsert(vendors.map((x) => vTo({ ...x, user_id: null })), { onConflict: "id", ignoreDuplicates: true });
-  if (v.error) return { error: v.error.message };
+  if (v.error) return { error: safeError(v.error) };
   const i = await sb.from("items").upsert(items.map(iTo), { onConflict: "id", ignoreDuplicates: true });
-  if (i.error) return { error: i.error.message };
+  if (i.error) return { error: safeError(i.error) };
   for (const r of reqs) await sb.from("requests").upsert(rTo(r), { onConflict: "ref", ignoreDuplicates: true });
   await load();
   return { ok: true };
@@ -205,13 +294,23 @@ async function loadDemo(vendors, items, reqs) {
    The same key again returns the same reference instead of a second request (supabase/bookings.sql). */
 async function submitRequest(item, data, key) {
   const { data: ref, error } = await sb.rpc("submit_request", { p_item: item, p_data: data, p_key: key });
-  return error ? { error: error.message } : { ref };
+  return error ? { error: safeError(error) } : { ref };
 }
+
+/* Session changes, including ones made in another tab (sign-out there, or the session expiring).
+   Registered as soon as the client exists so a password-reset link's event is never missed. */
+sb.auth.onAuthStateChange((ev) => {
+  if (ev === "PASSWORD_RECOVERY") { st.recovery = true; if (hooks.onRecovery) setTimeout(hooks.onRecovery); return; }
+  if (ev !== "SIGNED_OUT" || st.signingOut || !st.user) return;
+  clearPrivate();
+  st.notice = "You've been signed out. Please sign in again.";
+  if (hooks.onSignedOut) setTimeout(hooks.onSignedOut);
+});
 
 return {
   enabled: true,
   client: sb,
-  async init(opts) { toast = opts.toast || toast; await load(); sb.auth.onAuthStateChange((ev) => { if (ev === "TOKEN_REFRESHED") return; }); },
+  async init(opts) { toast = opts.toast || toast; hooks = opts; await load(); },
   reload: load,
   get: (kind) => clone(st[kind]),
   save, saveSettings,
@@ -220,6 +319,9 @@ return {
   user: () => st.user,
   sessionUser,
   isAdmin: () => st.admin,
-  me, signIn, signUp, adminSignUp, signOut, actAs, bumpViews, loadDemo, submitRequest
+  inRecovery: () => st.recovery,
+  takeNotice: () => { const n = st.notice; st.notice = ""; return n; },
+  safeError,
+  me, signIn, signUp, adminSignUp, signOut, resetPassword, updatePassword, useRecoveryTokens, actAs, bumpViews, loadDemo, submitRequest
 };
 })();

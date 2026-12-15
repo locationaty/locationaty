@@ -132,7 +132,7 @@ const jobPanel = {
         const r = await checkIn(l, path, String(f.note.value || "").trim() || null, pos);
         if (r && r.error) { btn.disabled = false; btn.textContent = "I've arrived — check in"; return; }
         A.toast("Checked in — One Click can see you've arrived"); redraw();
-      } catch (err) { btn.disabled = false; btn.textContent = "I've arrived — check in"; A.toast(`Couldn't check in: ${err.message || err}`, 5000); }
+      } catch (err) { btn.disabled = false; btn.textContent = "I've arrived — check in"; A.toast(`Couldn't check in: ${LIVE.safeError(err)}`, 5000); }
     });
   }
 };

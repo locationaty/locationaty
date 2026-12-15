@@ -87,9 +87,12 @@ grant select on public.vendor_reliability to anon, authenticated;
 -- Suspended suppliers leave the public marketplace (same views as schema.sql, plus that rule).
 create or replace view public.market_items as
 select i.id, i.vendor_id, i.cat, i.status, i.views, i.created_at,
-       public.client_price(i.price, i.cat, v.markup) as price,
-       case when i.data -> 'f' ? 'week' and nullif(i.data -> 'f' ->> 'week', '') is not null
-            then jsonb_set(i.data, '{f,week}', to_jsonb(public.client_price((i.data -> 'f' ->> 'week')::numeric, i.cat, v.markup)))
+       public.market_price(i.id) as price,
+       case when jsonb_typeof(i.data -> 'f') = 'object'
+            -- the weekly rate and the deposit are shown with the fee, like the price
+            then jsonb_set(i.data, '{f}', (i.data -> 'f') || jsonb_strip_nulls(jsonb_build_object(
+                   'week', case when nullif(i.data -> 'f' ->> 'week', '') is not null then public.market_price(i.id, 'week') end,
+                   'deposit', case when nullif(i.data -> 'f' ->> 'deposit', '') is not null then public.market_price(i.id, 'deposit') end)))
             else i.data end as data
 from public.items i
 join public.vendors v on v.id = i.vendor_id

@@ -3,7 +3,7 @@
 -- Safe to run again: existing accounts are kept as they are (passwords are not changed).
 --
 -- Creates:
---   admin     locationatysa@gmail.com          (made an admin)
+--   admin     locationatysa@gmail.com          (made an admin if that login already exists; create it in Supabase first)
 --   supplier  najdcamera@demo.locationaty.com  → Najd Camera House (V-101)
 --   supplier  unitbase@demo.locationaty.com    → Riyadh Unit Base Services (V-102)
 --   supplier  wajeh@demo.locationaty.com       → Wajeh Casting Agency (V-103)
@@ -61,7 +61,9 @@ begin
 end $$;
 revoke all on function public._demo_user(text, text) from public, anon, authenticated;
 
-insert into public.admins (user_id) select public._demo_user('locationatysa@gmail.com', 'locationMoin123@') on conflict do nothing;
+-- The admin login is NOT created here (no password in a file). Create it in Supabase (Authentication >
+-- Users > Add user, with a strong password), then this line makes that account an admin.
+insert into public.admins (user_id) select id from auth.users where lower(email) = 'locationatysa@gmail.com' on conflict do nothing;
 select public._demo_user(email, 'demo1234') from public.demo_logins;
 
 -- The helper is not needed any more.
