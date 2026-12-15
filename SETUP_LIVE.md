@@ -39,9 +39,12 @@ Before the first venues.csv import, open **Ops → Sourcing → Sources**, confi
 
 ## 4. Supplier marketplace (Ops → Projects and Reliability, Supplier studio → Jobs)
 Run these in **SQL Editor** after step 3, one at a time and in this order (each is safe to run again):
-`supabase/calendar.sql` → `supabase/projects.sql` → `supabase/notifications.sql` → `supabase/addons.sql` → `supabase/messages.sql` → `supabase/reliability.sql`.
+`supabase/calendar.sql` → `supabase/projects.sql` → `supabase/notifications.sql` → `supabase/addons.sql` → `supabase/messages.sql` → `supabase/reliability.sql` → `supabase/location_bookings.sql` → `supabase/bookings.sql`.
+
+- `location_bookings.sql` stops the same location being confirmed for two projects at once and asks staff to record how the owner confirmed (who, how, when) before a location is marked confirmed. If you already ran step 3 before this change, run `supabase/sourcing.sql` and `supabase/publishing.sql` again too: they add price history, keep switched-off sources from adding locations, and take a published location off the website while it is no longer ready to book.
 
 - `reliability.sql` hides suspended suppliers from the marketplace by redefining two views from `schema.sql`. If you ever run `schema.sql` again, run `reliability.sql` straight after it.
+- `bookings.sql` checks booking requests on the server (dates, quantity, contact details, one reference per request), keeps every quote sent to a client as a numbered version with the client's approval, and sends a job back to the supplier when its dates change. If you ever run `schema.sql` again, run `reliability.sql` and then `bookings.sql` straight after it. Its checks run locally with `tests/db/run-section03.sh` (needs a local PostgreSQL).
 - Job reminders (48, 24, 3 and 1 hours before) and the monthly "is your calendar up to date?" check are sent whenever someone opens the site. To send them on time even when nobody is on the site, switch on **Database → Extensions → pg_cron** and run `notifications.sql` again; it then runs every 5 minutes. This is optional.
 - Notifications show inside Supplier studio. Email, push and SMS need a sending provider and are not built.
 

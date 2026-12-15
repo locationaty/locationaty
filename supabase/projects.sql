@@ -92,7 +92,7 @@ begin
     select 'blocked as unavailable ' || to_char(b.starts_on, 'DD Mon') into clash from public.availability_blocks b
     where b.kind = 'unavailable'
       and ((b.item_id is not null and b.item_id = new.item_id) or (b.location_id is not null and b.location_id = new.location_id))
-      and b.starts_on <= public.riyadh_day(new.ends_at) and b.ends_on >= public.riyadh_day(new.starts_at)
+      and b.starts_on <= public.riyadh_day(new.ends_at - interval '1 second') and b.ends_on >= public.riyadh_day(new.starts_at)
     limit 1;
     if clash is null and new.item_id is not null then
       select 'already booked for ' || o.project_id into clash from public.project_lines o

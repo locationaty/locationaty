@@ -50,7 +50,11 @@ function toListing(l, fmtDate) {
 /* Put the currently published locations into the site's list (LOCATIONS). */
 function sync(fmtDate) {
   for (let i = LOCATIONS.length - 1; i >= 0; i--) if (LOCATIONS[i].sourced) LOCATIONS.splice(i, 1);
-  DB.all("locations", (l) => l.stage === "published" && !l.duplicate_of).forEach((l) => LOCATIONS.push(toListing(l, fmtDate)));
+  // Only list a published location while it is still ready to book (OC-204/207). Staff and demo
+  // mode hold every table, so the rules are checked here; live visitors read the public views,
+  // which already leave out anything that stopped being ready.
+  const ready = (l) => !DB.isStaff() || !window.SOURCING || Object.values(SOURCING.readiness(l)).every(Boolean);
+  DB.all("locations", (l) => l.stage === "published" && !l.duplicate_of && ready(l)).forEach((l) => LOCATIONS.push(toListing(l, fmtDate)));
 }
 return { sync, BASIS_NOTE };
 })();
