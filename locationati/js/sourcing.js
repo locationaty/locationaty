@@ -90,6 +90,7 @@ function newLocationId() {
   return "LOC-" + n;
 }
 function createLocation(f) {
+  if (!(DB.get("sources", f.source_id) || {}).enabled) throw new Error("This source is switched off. Switch it on in Sources first.");
   const l = DB.insert("locations", {
     id: newLocationId(), name: f.name, category_code: f.category_code, city: f.city || "Riyadh", neighborhood: f.neighborhood || null, address: f.address || null,
     private_address: !!f.private_address, lat: f.lat ?? null, lng: f.lng ?? null, pin_verified: false, description: f.description || null,
@@ -147,7 +148,7 @@ function listPage(main, q) {
         const late = l.next_action_due && l.next_action_due < A.TODAY;
         return `<tr><td class="mono"><a href="#/ops/sourcing/${l.id}">${l.id}</a></td>
           <td style="white-space:normal;min-width:200px"><a href="#/ops/sourcing/${l.id}" style="text-decoration:none"><b style="font-weight:500">${esc(l.name)}</b></a><div class="small muted">${esc(l.neighborhood || l.city)} · ${esc(cat(l.category_code).name)}</div></td>
-          <td>${stageTag(l.stage)}</td>
+          <td>${stageTag(l.stage)}${l.stage === "published" && ok < 6 ? ` <span class="tag red" title="Hidden from the website until it is ready again">Published, not ready</span>` : ""}</td>
           <td><span class="bar"><i class="${ok < 6 ? "lo" : ""}" style="width:${Math.round(ok / 6 * 100)}%"></i></span><span class="mono">${ok}/6</span></td>
           <td>${dm ? esc((DB.get("contacts", dm.contact_id) || {}).name) + (dm.authority === "verified" ? "" : ` <span class="tag amber">${esc(dm.authority)}</span>`) : `<span class="muted">—</span>`}</td>
           <td>${esc(staffName(l.assigned_to)) || `<span class="tag red">Unassigned</span>`}</td>
@@ -210,7 +211,9 @@ function addModal() {
     if (!okN || !okC) return;
     const pin = parsePin(d.pin);
     if (d.pin.trim() && !pin) { A.toast("Couldn't read that map pin. Paste a Google Maps link or \"24.71, 46.67\".", 4000); return; }
-    const l = createLocation({ ...d, name: d.name.trim(), lat: pin?.lat, lng: pin?.lng, assigned_to: (DB.me() || {}).id || null });
+    let l;
+    try { l = createLocation({ ...d, name: d.name.trim(), lat: pin?.lat, lng: pin?.lng, assigned_to: (DB.me() || {}).id || null }); }
+    catch (err) { return A.toast(err.message || String(err), 5000); }
     close(); A.toast(`${l.id} added`); A.go("#/ops/sourcing/" + l.id);
   });
 }
@@ -343,7 +346,7 @@ function boxSources(l) {
   const ls = DB.all("location_sources", (s) => s.location_id === l.id);
   return `<section class="box"><div class="box-h"><h2>Sources</h2><span class="muted small">Where we found it</span></div>
     ${ls.map((s) => { const src = DB.get("sources", s.source_id) || {}; return `<div class="qrow"><span class="pri"></span><div style="min-width:0"><div class="t">${esc(src.name || s.source_id)}</div><div class="s">${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>` : "No link"}${s.external_ref ? ` · <span class="mono">${esc(s.external_ref)}</span>` : ""}</div></div><span class="small muted">${A.fmtDate(String(s.found_at).slice(0, 10))}</span></div>`; }).join("")}
-    <form class="src-form" data-form="source"><div class="src-row"><select name="source_id" aria-label="Source">${DB.all("sources").map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select><input name="url" type="url" placeholder="https://" aria-label="Source link"><button class="btn btn-sm" type="submit">Add</button></div></form></section>`;
+    <form class="src-form" data-form="source"><div class="src-row"><select name="source_id" aria-label="Source">${DB.all("sources", (s) => s.enabled).map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select><input name="url" type="url" placeholder="https://" aria-label="Source link"><button class="btn btn-sm" type="submit">Add</button></div></form></section>`;
 }
 function boxHistory(l) {
   const ev = DB.all("location_events", (e) => e.location_id === l.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -424,10 +427,10 @@ function wireRecord(main, l) {
       if (p.supplier_cost != null && limit != null && p.supplier_cost > limit && p.supplier_cost !== l.supplier_cost && !admin) return A.toast("That's above the negotiation limit. Ask an admin to approve it.", 5000);
       DB.update("locations", l.id, p);
       const changes = [["Owner ask", "owner_ask"], ["Limit", "cost_limit"], ["Agreed cost", "supplier_cost"], ["Sell price", "sell_price"]].filter(([, k]) => k in p && p[k] !== l[k]).map(([lb, k]) => `${lb} ${p[k] == null ? "cleared" : A.fmtSAR(p[k])}`);
-      if (changes.length) logEvent(l.id, "price", changes.join(" · "));
+      if (changes.length && DB.mode === "demo") logEvent(l.id, "price", changes.join(" · "));   // live: the database logs it (locations_price_history)
       A.toast(p.supplier_cost != null && limit != null && p.supplier_cost > limit ? "Saved — above the limit, approved by admin" : "Prices saved");
     }
-    if (kind === "source") { DB.insert("location_sources", { location_id: l.id, source_id: d.source_id, external_ref: null, url: txt(d.url), found_at: nowISO() }); A.toast("Source added"); }
+    if (kind === "source") { if (!(DB.get("sources", d.source_id) || {}).enabled) return A.toast("That source is switched off. Switch it on in Sources first.", 5000); DB.insert("location_sources", { location_id: l.id, source_id: d.source_id, external_ref: null, url: txt(d.url), found_at: nowISO() }); A.toast("Source added"); }
     if (kind === "note") { if (!txt(d.note)) return; logEvent(l.id, "note", d.note.trim()); }
     redraw();
   };
