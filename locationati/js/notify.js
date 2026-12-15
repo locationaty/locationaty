@@ -12,7 +12,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const H = 36e5, DAY = 24 * H;
 const HOURS = [48, 24, 3, 1];
 const nowISO = () => new Date().toISOString();
-const KIND = { job_offer: "New job", reminder: "Reminder", availability_check: "Calendar", addon: "Extra", message: "Message", checkin_due: "Check in", late: "Late", agreement: "Agreement", payout: "Payment" };
+const KIND = { job_offer: "New job", reminder: "Reminder", availability_check: "Calendar", addon: "Extra", message: "Message", checkin_due: "Check in", late: "Late", agreement: "Agreement", payout: "Payment", job_change: "Change" };
 
 DB.define("notifications", { own: true, seed: [] });
 
@@ -37,7 +37,7 @@ function demoSync() {
   const all = DB.all("notifications");
   DB.all("project_lines").forEach((l) => {
     const v = PROJECTS.lineVendor(l); if (!v) return;
-    if (l.status === "offered" && !all.some((n) => n.line_id === l.id && n.kind === "job_offer" && n.created_at >= (l.offered_at || ""))) add({ vendor_id: v, line_id: l.id, kind: "job_offer", body: `New job: ${what(l)} on ${PROJECTS.fmtTime(l.starts_at)}. Please accept or decline.` });
+    if (l.status === "offered" && !all.some((n) => n.line_id === l.id && ["job_offer", "job_change"].includes(n.kind) && n.created_at >= (l.offered_at || ""))) add({ vendor_id: v, line_id: l.id, kind: "job_offer", body: `New job: ${what(l)} on ${PROJECTS.fmtTime(l.starts_at)}. Please accept or decline.` });
     const h = dueHours(l);
     if (h && !all.some((n) => n.line_id === l.id && n.kind === "reminder" && n.hours_before === h)) add({ vendor_id: v, line_id: l.id, kind: "reminder", hours_before: h, body: reminderText(l, h) });
   });

@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "description": "Walks through the site like a visitor and fails on any crash or console error.",
-  "scripts": { "monkey": "node monkey.mjs", "sourcing": "node sourcing.mjs", "marketplace": "node marketplace.mjs", "siteimport": "node siteimport.mjs", "section02": "node section02/ui.mjs", "section02-db": "bash section02/run-db.sh", "section02-py": "python3 -m unittest section02/test_scraper.py" },
+  "scripts": { "monkey": "node monkey.mjs", "sourcing": "node sourcing.mjs", "marketplace": "node marketplace.mjs", "siteimport": "node siteimport.mjs", "section02": "node section02/ui.mjs", "section02-db": "bash section02/run-db.sh", "section02-py": "python3 -m unittest section02/test_scraper.py", "bookings": "node bookings.mjs", "quotes": "node quotes-demo.cjs" },
   "devDependencies": { "playwright": "1.47.2" }
 }

@@ -1796,6 +1796,7 @@ if (window.SOURCING) SOURCING.init(OPS_API);
 if (window.OUTREACH) OUTREACH.init(OPS_API);
 if (window.CALENDAR) CALENDAR.init(OPS_API);
 if (window.PROJECTS) PROJECTS.init(OPS_API);
+if (window.QUOTES) QUOTES.init(OPS_API);
 if (window.NOTIFY) NOTIFY.init(OPS_API);
 if (window.ADDONS) ADDONS.init(OPS_API);
 if (window.MESSAGES) MESSAGES.init(OPS_API);

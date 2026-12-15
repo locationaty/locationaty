@@ -55,6 +55,24 @@ const fmtTime = (iso) => new Date(iso).toLocaleString("en-GB", { weekday: "short
 const when = (l) => `${fmtTime(l.starts_at)} → ${riyDay(l.starts_at) === riyDay(l.ends_at) ? new Date(l.ends_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" }) : fmtTime(l.ends_at)}`;
 const units = (l) => Math.max(1, Math.ceil((Date.parse(l.ends_at) - Date.parse(l.starts_at)) / DAY));
 function hoursUntil(iso) { return (Date.parse(iso) - Date.now()) / H; }
+const sameTime = (a, b) => Date.parse(a) === Date.parse(b);
+
+/* Moving or cancelling an offered or accepted job (same rules as supabase/bookings.sql):
+   new dates send it back to the supplier to accept again; a cancellation keeps when and why;
+   the supplier is told either way. In live mode the database does this and sends the message. */
+function changeLine(l, patch) {
+  const moved = ["offered", "accepted"].includes(l.status) && (patch.starts_at || patch.ends_at) && (!sameTime(patch.starts_at || l.starts_at, l.starts_at) || !sameTime(patch.ends_at || l.ends_at, l.ends_at));
+  const cancelled = patch.status === "cancelled" && l.status !== "cancelled";
+  if (moved && !patch.status) Object.assign(patch, { status: "offered", offered_at: nowISO(), responded_at: null, decline_reason: null });
+  if (cancelled) Object.assign(patch, { cancelled_at: nowISO(), cancel_reason: txt(patch.cancel_reason) });
+  const after = DB.update("project_lines", l.id, patch);
+  const v = lineVendor(l);
+  if (DB.mode === "demo" && v && ["offered", "accepted"].includes(l.status) && (moved || cancelled)) {
+    DB.insert("notifications", { vendor_id: v, line_id: l.id, kind: "job_change", hours_before: null, read_at: null, created_at: nowISO(),
+      body: cancelled ? `Cancelled: ${lineName(l)} on ${fmtTime(l.starts_at)}${after.cancel_reason ? `. Reason: ${after.cancel_reason}` : ""}.` : `New dates: ${lineName(l)} now starts ${fmtTime(after.starts_at)}. Please accept or decline again.` });
+  }
+  return { moved, cancelled };
+}
 
 /* ---------- Calendar: accepted jobs are booked days ---------- */
 const booked = (t) => DB.all("project_lines", (l) => ["accepted", "completed"].includes(l.status) && ((t.item_id && l.item_id === t.item_id) || (t.location_id && l.location_id === t.location_id)))
@@ -195,7 +213,8 @@ function lineDetail(l) {
         <label class="wide">Map link <input name="map_url" type="url" maxlength="500" value="${esc(l.map_url || "")}" placeholder="https://maps.google.com/…"></label>
         <label class="wide">Instructions for the supplier <textarea name="instructions" rows="3" maxlength="2000">${esc(l.instructions || "")}</textarea></label>
       </div>
-      <div><button class="btn btn-sm btn-ink" type="submit">Save</button> ${["offered", "accepted"].includes(l.status) ? `<span class="muted small">The supplier sees changes straight away.</span>` : ""}</div>
+      <div><button class="btn btn-sm btn-ink" type="submit">Save</button> ${["offered", "accepted"].includes(l.status) ? `<span class="muted small">The supplier sees changes straight away. New dates go back to the supplier to accept again.</span>` : ""}</div>
+      ${["offered", "accepted"].includes(l.status) ? `<label class="small" style="display:block;margin-top:10px">Reason, if you cancel this job <span class="muted">(sent to the supplier)</span> <input id="cancelReason" maxlength="300" placeholder="e.g. Client moved the shoot"></label>` : ""}
     </form>
     ${linePanels.map((x) => x.render(l)).join("")}
   </section>`;
@@ -239,21 +258,27 @@ function projectPage(main, q, id) {
   const p = projectOf(id);
   if (!p) { main.innerHTML = `<div class="box" style="padding:20px">No project called ${esc(id)}. <a href="#/ops/projects">All projects</a></div>`; return; }
   A.setTitle(`${p.title} — Ops`);
-  if (q.get("view") === "quote") return quoteView(main, p);
+  if (q.get("view") === "quote") return quoteView(main, p, q);
   if (views[q.get("view")]) return views[q.get("view")](main, p, q);
   const ls = linesOf(p.id), t = totals(p.id);
   const open = ls.find((l) => l.id === q.get("line"));
-  const next = { draft: [["quoted", "Mark quote sent"]], quoted: [["confirmed", "Client approved the quote"], ["draft", "Back to draft"]], confirmed: [["completed", "Close project"]], completed: [], cancelled: [["draft", "Reopen"]] }[p.status];
+  // Sending and approving go through quote versions (quotes.js): each version is kept, and the approval is recorded against one.
+  const Q = window.QUOTES, resend = Q && (!Q.latest(p.id) || Q.needsResend(p));
+  const next = { draft: [["quoted", Q && Q.latest(p.id) ? "Send new quote version" : "Send quote"]],
+    quoted: [...(Q && Q.canApprove(p) && !resend ? [["confirmed", "Record client approval"]] : []), ...(resend ? [["resend", "Send new version"]] : []), ["draft", "Back to draft"]],
+    confirmed: [...(Q && Q.canApprove(p) && !resend ? [["confirmed", "Record approval of revision"]] : []), ...(resend ? [["resend", "Send revised quote"]] : []), ["completed", "Close project"]],
+    completed: [], cancelled: [["draft", "Reopen"]] }[p.status];
   const req = p.request_ref ? ` · from request <span class="mono">${esc(p.request_ref)}</span>` : "";
   main.innerHTML = `<div class="small muted"><a href="#/ops/projects">Projects</a> / <span class="mono">${p.id}</span></div>
     <div class="ops-top" style="margin-top:8px"><div><h1>${esc(p.title)}</h1><div class="muted">${esc(p.client_name)}${p.client_company ? " · " + esc(p.client_company) : ""}${req}</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${tag(P_STATUS, p.status)}<a class="btn btn-sm" href="#/ops/projects/${p.id}?view=quote">Quote</a>${next.map(([k, lb]) => `<button class="btn btn-sm ${k === "confirmed" || k === "quoted" ? "btn-ink" : ""}" type="button" data-ps="${k}">${lb}</button>`).join("")}${["completed", "cancelled"].includes(p.status) ? "" : `<button class="btn btn-sm" type="button" data-ps="cancelled">Cancel project</button>`}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${tag(P_STATUS, p.status)}<a class="btn btn-sm" href="#/ops/projects/${p.id}?view=quote">Quote</a>${next.map(([k, lb]) => `<button class="btn btn-sm ${["confirmed", "quoted", "resend"].includes(k) ? "btn-ink" : ""}" type="button" data-ps="${k}">${lb}</button>`).join("")}${["completed", "cancelled"].includes(p.status) ? "" : `<button class="btn btn-sm" type="button" data-ps="cancelled">Cancel project</button>`}</div></div>
     <div class="stats" style="grid-template-columns:repeat(4,1fr)">
       <div class="stat"><b>${A.fmtSAR(t.sell)}</b><span>Client total${t.unpriced ? ` · ${t.unpriced} not priced` : ""}</span></div>
       <div class="stat"><b>${A.fmtSAR(t.cost)}</b><span>Supplier costs</span></div>
       <div class="stat"><b>${A.fmtSAR(t.margin)}</b><span>Margin${t.sell ? ` · ${Math.round((t.margin / t.sell) * 100)}%` : ""}</span></div>
       <div class="stat"><b>${ls.filter((l) => l.status === "accepted").length}/${ls.filter(live).length}</b><span>Services confirmed</span></div>
     </div>
+    ${window.QUOTES ? QUOTES.banner(p) : ""}
     ${p.status === "draft" || p.status === "quoted" ? `<div class="banner" style="margin-bottom:14px">Suppliers are offered their jobs once the client approves the quote.</div>` : ""}
     <div class="box" style="overflow-x:auto"><table class="dtable prj-lines"><thead><tr><th>Service</th><th>When</th><th>Status</th><th>Supplier cost</th><th>Client price</th><th></th></tr></thead><tbody>
       ${ls.map((l) => lineRow(l, p, open && open.id === l.id)).join("") || `<tr><td colspan="6" class="muted">No services yet.</td></tr>`}
@@ -261,6 +286,7 @@ function projectPage(main, q, id) {
     ${open ? lineDetail(open) : ""}
     ${projectPanels.map((x) => x.render(p)).join("")}
     ${["completed", "cancelled"].includes(p.status) ? "" : addLineForm(p)}
+    ${window.QUOTES ? QUOTES.panel(p) : ""}
     <section class="box" style="margin-top:16px"><div class="box-h"><h2>Client &amp; notes</h2><span class="muted small">Client details are never shown to suppliers</span></div>
       <form class="src-form" data-kind="project"><div class="prj-grid">
         <label>Client name <input name="client_name" value="${esc(p.client_name)}" required></label>
@@ -304,17 +330,19 @@ function projectPage(main, q, id) {
     if ("description" in d) { if (!txt(d.description)) return A.toast("Say what the custom service is"); patch.description = d.description.trim(); }
     if (!patch.starts_at || !patch.ends_at || patch.ends_at <= patch.starts_at) return A.toast("Check the start and end times");
     if (["offered", "accepted"].includes(l.status)) { const why = cannotBook({ ...l, ...patch }); if (why) return A.toast(why, 5000); }
-    DB.update("project_lines", l.id, patch); A.toast("Saved"); redraw();
+    const ch = changeLine(l, patch); A.toast(ch.moved ? "Saved — the supplier is asked to accept the new dates" : "Saved"); redraw();
   }));
   main.onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.ps) {
       const to = b.dataset.ps;
-      if (to === "quoted" && !linesOf(p.id).filter(live).length) return A.toast("Add at least one service first");
-      if (to === "quoted" && totals(p.id).unpriced) return A.toast("Give every service a client price before sending the quote");
+      if ((to === "quoted" || to === "resend") && !linesOf(p.id).filter(live).length) return A.toast("Add at least one service first");
+      if ((to === "quoted" || to === "resend") && totals(p.id).unpriced) return A.toast("Give every service a client price before sending the quote");
       if (to === "confirmed") { const why = confirmChecks.map((f) => f(p)).find(Boolean); if (why) return A.toast(why, 5000); }
+      if (window.QUOTES && (to === "quoted" || to === "resend")) return QUOTES.openSend(p, redraw);
+      if (window.QUOTES && to === "confirmed") return QUOTES.openApprove(p, redraw);
       if (to === "completed" && linesOf(p.id).some((l) => ["offered", "accepted"].includes(l.status) && Date.parse(l.ends_at) > Date.now())) return A.toast("Some jobs haven't finished yet");
-      if (to === "cancelled") linesOf(p.id).filter((l) => !["cancelled", "completed", "declined"].includes(l.status)).forEach((l) => DB.update("project_lines", l.id, { status: "cancelled" }));
+      if (to === "cancelled") linesOf(p.id).filter((l) => !["cancelled", "completed", "declined"].includes(l.status)).forEach((l) => changeLine(l, { status: "cancelled", cancel_reason: "The project was cancelled" }));
       DB.update("projects", p.id, { status: to });
       A.toast({ quoted: "Quote marked as sent", confirmed: "Confirmed — now offer each supplier their job", completed: "Project closed", cancelled: "Project cancelled", draft: "Back to draft" }[to]);
       return redraw();
@@ -328,7 +356,8 @@ function projectPage(main, q, id) {
       const patch = { status: to };
       if (to === "offered") Object.assign(patch, { offered_at: nowISO(), responded_at: null, decline_reason: null });
       if (to === "accepted") patch.responded_at = nowISO();
-      DB.update("project_lines", l.id, patch);
+      if (to === "cancelled" && open && open.id === l.id) patch.cancel_reason = (main.querySelector("#cancelReason") || {}).value || null;
+      changeLine(l, patch);
       A.toast({ offered: `Offered to ${esc((vendorOf(lineVendor(l)) || {}).company || "the supplier")}`, accepted: "Marked as confirmed", completed: "Marked done", cancelled: "Cancelled" }[to]);
       return redraw();
     }
@@ -340,17 +369,27 @@ function projectPage(main, q, id) {
 }
 
 /* A clean quote to print or save as PDF. Only client prices; no supplier names or costs. */
-function quoteView(main, p) {
-  const ls = linesOf(p.id).filter(live); const t = totals(p.id);
+/* A clean quote to print or save as PDF. Only client prices; no supplier names or costs.
+   ?v=N shows version N exactly as it was sent; otherwise the latest version if nothing changed
+   since, or the current services marked as not sent yet. */
+function quoteView(main, p, q) {
+  const Q = window.QUOTES, vs = Q ? Q.versions(p.id) : [];
+  const ver = q && q.get("v") ? vs.find((x) => String(x.version) === q.get("v")) : vs[0] && Q.matches(vs[0]) ? vs[0] : null;
+  const rows = ver
+    ? [...(ver.lines.lines || []).map((l) => ({ name: l.name, sub: "", when: when(l), qty: l.qty, price: l.sell_price })), ...(ver.lines.extras || []).map((x) => ({ name: x.name, sub: "Extra", when: "", qty: 1, price: x.sell_price }))]
+    : [...linesOf(p.id).filter(live).map((l) => ({ name: l.item_id ? (itemOf(l.item_id) || {}).subtype || lineName(l) : lineName(l), sub: l.item_id ? lineName(l) : "", when: when(l), qty: l.qty, price: l.sell_price })),
+       ...extrasOf(p.id).map((x) => ({ name: x.label, sub: "Extra · " + lineName(x.line), when: "", qty: 1, price: x.sell }))];
+  const total = ver ? ver.total : totals(p.id).sell;
+  const label = ver ? `Version ${ver.version} · valid until ${A.fmtDate(ver.valid_until.slice(0, 10))}${Q.statusOf(ver) !== "sent" ? ` · ${Q.statusOf(ver) === "superseded" ? "replaced" : Q.statusOf(ver)}` : ""}`
+    : vs.length ? `Not sent yet · changes since version ${vs[0].version}` : "Draft · not sent yet";
   main.innerHTML = `<div class="small muted no-print"><a href="#/ops/projects/${p.id}">← ${esc(p.title)}</a> · <button class="link" type="button" onclick="window.print()">Print or save as PDF</button></div>
     <article class="prj-quote">
-      <header><img src="img/brand/logo.svg" alt="" height="22" onerror="this.remove()"><div><b>Quote</b><div class="mono">${p.id}</div><div class="muted small">${A.fmtDate(new Date().toISOString().slice(0, 10))}</div></div></header>
+      <header><img src="img/brand/logo.svg" alt="" height="22" onerror="this.remove()"><div><b>Quote</b><div class="mono">${p.id}</div><div class="muted small" data-quote-label>${esc(label)}</div><div class="muted small">${A.fmtDate((ver ? ver.sent_at : new Date().toISOString()).slice(0, 10))}</div></div></header>
       <p><b>${esc(p.client_name)}</b>${p.client_company ? `<br>${esc(p.client_company)}` : ""}</p>
       <h1>${esc(p.title)}</h1>
       <table class="dtable"><thead><tr><th>Service</th><th>When</th><th>Qty</th><th style="text-align:end">Price</th></tr></thead><tbody>
-        ${ls.map((l) => `<tr><td>${esc(l.item_id ? (itemOf(l.item_id) || {}).subtype || lineName(l) : lineName(l))}${l.item_id ? `<div class="muted small">${esc(lineName(l))}</div>` : ""}</td><td class="small">${when(l)}</td><td>${l.qty}</td><td class="mono" style="text-align:end">${A.fmtSAR(l.sell_price)}</td></tr>`).join("")}
-        ${extrasOf(p.id).map((x) => `<tr><td>${esc(x.label)}<div class="muted small">Extra · ${esc(lineName(x.line))}</div></td><td></td><td>1</td><td class="mono" style="text-align:end">${A.fmtSAR(x.sell)}</td></tr>`).join("")}
-      </tbody><tfoot><tr><th colspan="3">Total (excluding VAT)</th><th class="mono" style="text-align:end">${A.fmtSAR(t.sell)}</th></tr></tfoot></table>
+        ${rows.map((r) => `<tr><td>${esc(r.name)}${r.sub ? `<div class="muted small">${esc(r.sub)}</div>` : ""}</td><td class="small">${r.when}</td><td>${r.qty}</td><td class="mono" style="text-align:end">${A.fmtSAR(r.price)}</td></tr>`).join("")}
+      </tbody><tfoot><tr><th colspan="3">Total (excluding VAT)</th><th class="mono" style="text-align:end">${A.fmtSAR(total)}</th></tr></tfoot></table>
       <p class="muted small">Prices are set by One Click and include coordination of every service on the day. Changes and extras are quoted separately before they are added.</p>
     </article>`;
 }
