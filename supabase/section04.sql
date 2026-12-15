@@ -274,7 +274,8 @@ begin
   if v.status <> 'Active' then return 'This supplier is paused (not active), so they can''t be booked.'; end if;
   if public.is_suspended(p_vendor) then return 'This supplier is suspended (6 reliability points or fewer). An admin can reinstate them.'; end if;
   if not v.verified then return 'This supplier isn''t verified yet. Check their documents in Ops → Marketplace first.'; end if;
-  if p_for = 'accept' then
+  -- Agreements are section 05's: once legal.sql (with its own job gate) is loaded, it decides.
+  if p_for = 'accept' and to_regprocedure('public.legal_eligibility(text)') is null then
     cur := public.current_agreement('supplier_terms');
     if cur is not null and not exists (select 1 from public.agreement_acceptances where agreement_id = cur and vendor_id = p_vendor) then
       return 'Accept One Click''s current supplier terms (Supplier studio → Agreements) before accepting a job.';
