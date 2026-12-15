@@ -9,9 +9,9 @@ window.SRC_IMPORT = (() => {
 const SOURCE = "SRC-google-places";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // The scraper's categories → One Click category codes.
-const CAT = { "Villa": "villa", "Café": "cafe", "Restaurant": "restaurant", "Grocery": "grocery", "Hotel": "hotel", "Gym": "sports", "Barber": "retail", "Salon": "retail",
+const CAT = { "Villa": "villa", "Café": "cafe", "Restaurant": "restaurant", "Supermarket": "supermarket", "Grocery": "grocery", "Hotel": "hotel", "Gym": "sports", "Barber": "retail", "Salon": "retail",
   "School": "school", "Hospital": "hospital", "Clinic": "clinic", "Mall": "mall", "Showroom": "showroom", "Gas station": "street", "Gallery": "venue", "Museum": "venue",
-  "Mosque": "venue", "Park": "park", "Event hall": "event_hall", "Farm": "farm", "Warehouse": "warehouse", "Office": "office", "Rooftop": "rooftop", "Studio": "studio" };
+  "Mosque": "venue", "Park": "park", "Natural landscape": "landscape", "Event hall": "event_hall", "Farm": "farm", "Warehouse": "warehouse", "Office": "office", "Rooftop": "rooftop", "Studio": "studio" };
 
 /* RFC 4180 CSV: quoted fields, doubled quotes, newlines inside quotes, optional BOM. */
 function parseCSV(text) {
