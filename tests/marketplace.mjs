@@ -71,9 +71,14 @@ await page.fill('#addLine [name="starts_at"]', local(start));
 await page.fill('#addLine [name="ends_at"]', local(new Date(start.getTime() + 10 * H)));
 await page.click('#addLine [type="submit"]'); await page.waitForTimeout(300);
 ok((await text()).includes("Production truck with canopy rails"), "the asset is added to the project with prices");
+// OC-303: the quote is saved as a numbered version, and the approval records who approved it and how.
 await page.click('[data-ps="quoted"]'); await page.waitForTimeout(200);
+await page.click('#sqF [type="submit"]'); await page.waitForTimeout(300);
+ok(/\bv1\b/.test(await page.locator("#quoteVersions").innerText()), "the quote is saved as version 1");
 await page.click('#agClient [type="submit"]'); await page.waitForTimeout(200);   // client accepted the booking terms
 await page.click('[data-ps="confirmed"]'); await page.waitForTimeout(200);
+await page.selectOption("#qaM", "email");
+await page.click('#qaF [type="submit"]'); await page.waitForTimeout(300);
 ok((await text()).includes("Confirmed"), "the client confirms the quote");
 await page.click('[data-to="offered"]'); await page.waitForTimeout(300);
 ok((await text()).includes("Waiting for supplier"), "the job is offered to the supplier");

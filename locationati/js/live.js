@@ -201,6 +201,13 @@ async function loadDemo(vendors, items, reqs) {
   return { ok: true };
 }
 
+/* A visitor's booking request: the database checks it, makes the reference number and returns it.
+   The same key again returns the same reference instead of a second request (supabase/bookings.sql). */
+async function submitRequest(item, data, key) {
+  const { data: ref, error } = await sb.rpc("submit_request", { p_item: item, p_data: data, p_key: key });
+  return error ? { error: error.message } : { ref };
+}
+
 return {
   enabled: true,
   client: sb,
@@ -213,6 +220,6 @@ return {
   user: () => st.user,
   sessionUser,
   isAdmin: () => st.admin,
-  me, signIn, signUp, adminSignUp, signOut, actAs, bumpViews, loadDemo
+  me, signIn, signUp, adminSignUp, signOut, actAs, bumpViews, loadDemo, submitRequest
 };
 })();
