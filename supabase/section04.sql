@@ -298,14 +298,14 @@ end $$;
 drop trigger if exists requests_eligible on public.requests;
 create trigger requests_eligible before insert on public.requests for each row execute function public.guard_request_supplier();
 
--- Answering a request: suppliers change only its status; accepting needs an eligible supplier.
+-- Answering a request: suppliers change only its status (anything else they send is quietly kept as
+-- the client sent it, the same rule as bookings.sql); accepting needs an eligible supplier.
 create or replace function public.guard_request_answer() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare why text;
 begin
-  if not public.is_staff() and (new.ref is distinct from old.ref or new.item_id is distinct from old.item_id or new.vendor_id is distinct from old.vendor_id
-       or new.data is distinct from old.data or new.created_at is distinct from old.created_at) then
-    raise exception 'Suppliers can only answer a request (accept or decline), not change its status details.';
+  if not public.is_staff() then
+    new.ref := old.ref; new.item_id := old.item_id; new.vendor_id := old.vendor_id; new.data := old.data; new.created_at := old.created_at;
   end if;
   if new.status = 'Accepted' and old.status is distinct from 'Accepted' then
     why := public.supplier_ineligible(new.vendor_id, 'accept');
