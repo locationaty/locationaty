@@ -52,10 +52,12 @@ Run these in **SQL Editor** after step 3, one at a time and in this order (each 
 
 ## 5. Field execution and finance (Ops → Field, Agreements, Finance; Supplier studio → Earnings)
 Run these in **SQL Editor** after step 4, one at a time and in this order (each is safe to run again):
-`supabase/performance.sql` → `supabase/checkins.sql` → `supabase/field.sql` → `supabase/inspections.sql` → `supabase/agreements.sql` → `supabase/invoices.sql` → `supabase/payouts.sql`, then `supabase/performance.sql` once more (it adds indexes for the new tables and makes every security rule run once per query).
+`supabase/performance.sql` → `supabase/checkins.sql` → `supabase/field.sql` → `supabase/inspections.sql` → `supabase/agreements.sql` → `supabase/invoices.sql` → `supabase/payouts.sql` → `supabase/finance_audit.sql` → `supabase/job_runs.sql`, then `supabase/performance.sql` once more (it adds indexes for the new tables and makes every security rule run once per query).
 
 - Arrival photos, condition-report photos/videos and supplier invoices go to a **private** storage bucket (`field-evidence`) created by `checkins.sql`. Only staff and the supplier on that job can open them, through links that expire after an hour.
 - The supplier terms and client booking terms are saved as **unpublished drafts**. Saudi counsel must finalise the wording; then an admin publishes them from **Ops → Agreements**. Until a version is published, nothing is blocked.
+- `finance_audit.sql` keeps an audit log of finance actions (invoices, payments, refunds, payouts, handovers, finance settings, report downloads), stops the same payment reference being recorded twice on one invoice, and adds the revenue, cost and margin report in Ops → Finance. Only admins can download the report.
+- `job_runs.sql` logs every run of the reminders and field-alerts job, shows its health in Ops → Finance → Scheduled jobs (with a Run now button), and moves the pg_cron schedule onto the monitored runner. If you switch pg_cron on later, run `job_runs.sql` again.
 - Late/absent alerts are worked out whenever someone opens the site. With **pg_cron** switched on, run `field.sql` again and they run every 5 minutes.
 - Check **Ops → Finance → Invoice settings** (VAT number, CR number, bank details) before issuing the first real invoice.
 - Money is not moved by the site: client payments and supplier payouts are recorded after they happen (bank transfer or a licensed payment provider).
