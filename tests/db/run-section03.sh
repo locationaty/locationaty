@@ -13,7 +13,7 @@ export PGOPTIONS="--client-min-messages=warning"
 "${P[@]}" -d "$DB" -f tests/db/section03-stub.sql >/dev/null
 # Stage 3 files (staging branch) load after stage 2 when they exist.
 for f in schema talent_crew hardening staff sourcing publishing outreach calendar projects notifications addons messages reliability location_bookings bookings \
-         performance checkins field inspections agreements invoices payouts performance; do
+         performance checkins field inspections agreements invoices payouts section04 performance; do
   [ -f "supabase/$f.sql" ] || continue
   "${P[@]}" -d "$DB" -f "supabase/$f.sql" >/dev/null
 done
