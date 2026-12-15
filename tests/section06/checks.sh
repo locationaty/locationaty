@@ -2,7 +2,13 @@
 # Section 06 database checks (OC-601, 602, 603, 605, 606, 607). Needs a fresh database:
 #   bash db/load.sh && psql ... -f db/seed.sql && bash db/checks.sh
 cd "$(dirname "$0")"; source ./lib.sh
-as_ root "update projects set status='confirmed';
+# Since section 03 a project is confirmed only through an approved quote version (bookings.sql),
+# so the test projects get one approved version first when that table exists.
+as_ root "do \$\$ begin if to_regclass('public.project_quotes') is not null then
+  insert into project_quotes (project_id, version, total, lines, valid_until, status, approved_by_name, approval_method, approved_at)
+  select id, 1, 0, '{}'::jsonb, now() + interval '14 days', 'approved', client_name, 'email', now() from projects;
+end if; end \$\$;
+update projects set status='confirmed';
 insert into project_lines (id, project_id, item_id, starts_at, ends_at, supplier_cost, sell_price, status) values
  ('L-A1','PRJ-A','ITM-1','2026-12-01 06:00+00','2026-12-01 16:00+00',1000,1300,'draft'),
  ('L-A2','PRJ-A','ITM-2','2026-12-02 06:00+00','2026-12-02 16:00+00',2000,2600,'draft'),
