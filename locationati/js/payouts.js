@@ -168,7 +168,8 @@ function statementRows(v) {
     .sort((a, b) => a.d.localeCompare(b.d));
 }
 function downloadCSV(v) {
-  const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  // A cell starting with = + - @ would run as a formula in Excel; prefix it so it stays text.
+  const q = (s) => { let t = String(s); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
   const rows = [["Date", "Item", "Owed (SAR)", "Paid (SAR)"], ...statementRows(v).map((r) => [r.d, r.t, r.owed || "", r.sent || ""])];
   const blob = new Blob(["﻿" + rows.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `statement-${v.id}-${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);

@@ -103,8 +103,11 @@ function finalLines(p) {
   return out;
 }
 /* Same checks as public.guard_payment(). */
-function cannotPay(inv, amount) {
+function cannotPay(inv, amount, method, reference) {
   if (inv.voided_at) return "This invoice is void.";
+  const ref = String(reference || "").trim().toLowerCase();
+  if (["card", "payment_link"].includes(method) && !ref) return "Add the provider's payment reference so this can be matched to their statement.";
+  if (ref && paymentsOf(inv.id).some((x) => String(x.reference || "").trim().toLowerCase() === ref)) return `Payment ${String(reference).trim()} is already recorded on this invoice.`;
   const t = total(inv), p = paid(inv);
   if (t >= 0 && (p + amount > t + 0.005 || p + amount < -0.005)) return `That is more than the balance of this invoice (paid ${p} of ${t}).`;
   if (t < 0 && (p + amount < t - 0.005 || p + amount > 0.005)) return `A credit note is settled by refunding up to its total (${p} so far of ${t}).`;
@@ -165,7 +168,7 @@ const projectPanel = {
           <label>Date <input name="received_on" type="date" required value="${today()}"></label><label>Reference <input name="reference" maxlength="120" placeholder="Bank or provider reference"></label>
           <label>Provider <input name="provider" maxlength="60" placeholder="e.g. Moyasar (optional)"></label><label class="wide">Note <input name="note" maxlength="300"></label></div>`, (f) => {
           const amt = r2(f.amount.value) * (refund ? -1 : 1); if (!amt) return A.toast("Enter the amount");
-          const why = cannotPay(inv, amt); if (why) return A.toast(why, 5000);
+          const why = cannotPay(inv, amt, f.method.value, f.reference.value); if (why) return A.toast(why, 5000);
           DB.insert("payments", { invoice_id: inv.id, amount: amt, method: f.method.value, provider: f.provider.value.trim() || null, reference: f.reference.value.trim() || null, received_on: f.received_on.value || today(), note: f.note.value.trim() || null, recorded_by: (DB.me() || {}).id || null, created_at: nowISO() });
           A.toast(refund ? "Refund recorded" : "Payment recorded"); redraw();
         });
@@ -227,12 +230,99 @@ function statementView(main, p) {
       <p class="muted small">All amounts include VAT. Thank you for booking with One Click.</p></article>`;
 }
 
+/* ---------- Revenue, cost and margin report (same as finance_report() in supabase/finance_audit.sql) ----------
+   Projects whose first job falls in the dates. Staff see it; only admins download it, and each
+   download is written to the audit log by the database. */
+const csvCell = (v) => { let t = String(v ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
+function demoReport(from, to) {
+  const lineDay = (l) => new Date(Date.parse(l.starts_at) + 3 * 36e5).toISOString().slice(0, 10);
+  return DB.all("projects", (p) => p.status !== "cancelled").map((p) => {
+    const ls = DB.all("project_lines", (l) => l.project_id === p.id && l.status !== "cancelled");
+    const first = ls.map(lineDay).sort()[0] || null;
+    const xs = DB.all("invoices", (i) => i.project_id === p.id && !i.voided_at);
+    const nets = r2(xs.reduce((a, i) => a + net(i), 0)), gross = r2(xs.reduce((a, i) => a + total(i), 0));
+    const ps = xs.flatMap((i) => paymentsOf(i.id));
+    const done = ls.filter((l) => ["accepted", "completed"].includes(l.status));
+    const f = (l) => (window.PAYOUTS && PAYOUTS.facts ? PAYOUTS.facts(l) : { due: +l.supplier_cost || 0, paid: 0 });
+    const cost = r2(done.reduce((a, l) => a + f(l).due, 0)), out = r2(done.reduce((a, l) => a + f(l).paid, 0));
+    return { project_id: p.id, title: p.title, client: p.client_company || p.client_name, first_day: first, invoiced_net: nets, vat: r2(gross - nets), invoiced_total: gross,
+      collected: r2(ps.filter((x) => x.amount > 0).reduce((a, x) => a + +x.amount, 0)), refunded: r2(-ps.filter((x) => x.amount < 0).reduce((a, x) => a + +x.amount, 0)),
+      supplier_cost: cost, paid_to_suppliers: out, margin: r2(nets - cost), margin_pct: nets > 0 ? Math.round(1000 * (nets - cost) / nets) / 10 : null };
+  }).filter((r) => r.first_day && r.first_day >= from && r.first_day <= to).sort((a, b) => a.first_day.localeCompare(b.first_day) || a.project_id.localeCompare(b.project_id));
+}
+async function report(from, to, exp) {
+  if (DB.mode === "demo") return demoReport(from, to);
+  const { data, error } = await LIVE.client.rpc("finance_report", { p_from: from, p_to: to, p_export: !!exp });
+  if (error) { A.toast(error.message, 5000); return null; }
+  return data || [];
+}
+const RCOLS = [["project_id", "Project"], ["title", "Title"], ["client", "Client"], ["first_day", "First day"], ["invoiced_net", "Invoiced (net)"], ["vat", "VAT"], ["collected", "Collected"], ["refunded", "Refunded"], ["supplier_cost", "Supplier cost"], ["paid_to_suppliers", "Paid to suppliers"], ["margin", "Margin"], ["margin_pct", "Margin %"]];
+const reportSection = {
+  from: null, to: null, rows: null,
+  render() {
+    const t = today(); this.from = this.from || t.slice(0, 8) + "01"; this.to = this.to || t;
+    const rs = this.rows || [], sum = (k) => r2(rs.reduce((a, r) => a + (+r[k] || 0), 0));
+    const admin = DB.mode === "demo" || (window.LIVE && LIVE.isAdmin());
+    const totalNet = sum("invoiced_net"), totalMargin = sum("margin");
+    return `<section class="box" id="finRep" style="margin-top:16px;overflow-x:auto"><div class="box-h"><h2>Revenue, cost and margin</h2><span class="muted small">Projects whose first job falls in the dates · before VAT</span></div>
+      <form id="repF" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:10px 14px"><label class="small">From <input name="from" type="date" required value="${this.from}"></label><label class="small">To <input name="to" type="date" required value="${this.to}"></label><button class="btn btn-sm" type="submit">Show</button>${admin ? `<button class="btn btn-sm" type="button" id="repCsv">Download CSV</button>` : `<span class="muted small">Only admins can download this report.</span>`}</form>
+      <table class="dtable"><thead><tr><th>Project</th><th>First day</th><th style="text-align:end">Invoiced</th><th style="text-align:end">Collected</th><th style="text-align:end">Supplier cost</th><th style="text-align:end">Margin</th></tr></thead><tbody>
+      ${rs.map((r) => `<tr><td><a href="#/ops/projects/${esc(r.project_id)}">${esc(r.title)}</a><div class="muted small">${esc(r.client || "")}</div></td><td class="small">${r.first_day ? A.fmtDate(r.first_day) : ""}</td><td class="mono" style="text-align:end">${sar(r.invoiced_net)}</td><td class="mono" style="text-align:end">${sar(r2(r.collected - r.refunded))}</td><td class="mono" style="text-align:end">${sar(r.supplier_cost)}</td><td class="mono" style="text-align:end">${sar(r.margin)}${r.margin_pct != null ? ` <span class="muted small">${r.margin_pct}%</span>` : ""}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">${this.rows ? "No projects in these dates." : "Loading…"}</td></tr>`}
+      </tbody>${rs.length ? `<tfoot><tr><th colspan="2">Total</th><th class="mono" style="text-align:end">${sar(totalNet)}</th><th class="mono" style="text-align:end">${sar(r2(sum("collected") - sum("refunded")))}</th><th class="mono" style="text-align:end">${sar(sum("supplier_cost"))}</th><th class="mono" style="text-align:end">${sar(totalMargin)}${totalNet > 0 ? ` <span class="muted small">${Math.round(1000 * totalMargin / totalNet) / 10}%</span>` : ""}</th></tr></tfoot>` : ""}</table></section>`;
+  },
+  wire(main, redraw) {
+    const me = this, f = main.querySelector("#repF");
+    if (!f) return;
+    if (!me.rows) report(me.from, me.to).then((rs) => { me.rows = rs || []; if (main.isConnected) redraw(); });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault(); if (f.to.value < f.from.value) return A.toast("Pick an end date after the start date.");
+      me.from = f.from.value; me.to = f.to.value; const rs = await report(me.from, me.to); if (rs) { me.rows = rs; redraw(); }
+    });
+    const c = main.querySelector("#repCsv");
+    if (c) c.addEventListener("click", async () => {
+      const rs = await report(me.from, me.to, true); if (!rs) return;
+      const body = [RCOLS.map((x) => x[1]), ...rs.map((r) => RCOLS.map(([k]) => r[k] ?? ""))].map((r) => r.map(csvCell).join(",")).join("\r\n");
+      const blob = new Blob(["\ufeff" + body], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `finance-${me.from}-to-${me.to}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      A.toast(DB.mode === "demo" ? "Report downloaded" : "Report downloaded — the download is recorded in the audit log", 4000);
+    });
+  }
+};
+
+/* ---------- Scheduled jobs (job_health / run_job in supabase/job_runs.sql) ---------- */
+const jobsSection = {
+  health: null,
+  load() {
+    if (DB.mode === "demo" || !window.LIVE || !LIVE.client) return null;
+    return LIVE.client.from("job_health").select("*").then(({ data, error }) => { jobsSection.health = error ? null : (data || []); });
+  },
+  banner() {
+    const bad = (this.health || []).filter((j) => j.failing);
+    return bad.length ? `<div class="banner" id="jobBanner">Reminders and field alerts are not being sent: ${esc(bad[0].last_error || "no successful run in the last 30 minutes")}. Check below and run them again.</div>` : "";
+  },
+  render() {
+    if (DB.mode === "demo") return "";
+    const h = this.health;
+    const row = (j) => `<tr><td>Reminders and field alerts</td><td class="small">${j.last_success ? A.fmtDate(j.last_success.slice(0, 10)) + " " + new Date(j.last_success).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" }) : "—"}</td><td class="small">${j.failing ? `<span class="tag red">Failing${j.consecutive_failures ? ` · ${j.consecutive_failures} in a row` : ""}</span><div class="muted small">${esc(j.last_error || "")}</div>` : `<span class="tag green">OK</span>`}</td><td><button class="btn btn-sm" type="button" data-rerun="${esc(j.job)}">Run now</button></td></tr>`;
+    return `<section class="box" style="margin-top:16px;overflow-x:auto"><div class="box-h"><h2>Scheduled jobs</h2><span class="muted small">Every 5 minutes with pg_cron, and when someone opens the site</span></div>
+      <table class="dtable"><thead><tr><th>Job</th><th>Last success</th><th>Status</th><th></th></tr></thead><tbody>${h ? h.map(row).join("") || `<tr><td colspan="4" class="muted">No runs yet.</td></tr>` : `<tr><td colspan="4" class="muted">Run supabase/job_runs.sql to see job status.</td></tr>`}</tbody></table></section>`;
+  },
+  wire(main, redraw) {
+    main.querySelectorAll("[data-rerun]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      const { data, error } = await LIVE.client.rpc("run_job", { p_job: b.dataset.rerun, p_trigger: "manual" });
+      if (error) A.toast(error.message, 5000); else A.toast(data < 0 ? "The job failed again — the error is shown" : `Done — ${data} sent`, 4000);
+      await jobsSection.load(); redraw();
+    }));
+  }
+};
+
 /* ---------- Ops → Finance ---------- */
 const sections = [];   // other modules add { render(), wire(main, redraw) } (supplier settlements…)
 function financePage(main, q) {
   A.setTitle("Finance — Ops");
   main.innerHTML = `<p class="muted">Loading…</p>`;
-  Promise.all([loadAll(), ...sections.map((s) => s.load && s.load())]).then(() => { if (main.isConnected) draw(); });
+  Promise.all([loadAll(), jobsSection.load(), ...sections.map((s) => s.load && s.load())]).then(() => { if (main.isConnected) draw(); });
   const draw = () => {
     const xs = DB.all("invoices", (i) => !i.voided_at);
     const open = xs.filter((i) => ["unpaid", "partly", "overdue", "to_refund"].includes(status(i))).sort((a, b) => a.due_on.localeCompare(b.due_on));
@@ -242,12 +332,13 @@ function financePage(main, q) {
     const ps = DB.all("payments").sort((a, b) => String(b.received_on).localeCompare(String(a.received_on)));
     const inMonth = r2(ps.filter((x) => String(x.received_on).startsWith(month)).reduce((a, x) => a + +x.amount, 0));
     const s = settings(), admin = DB.mode === "demo" || (window.LIVE && LIVE.isAdmin());
-    main.innerHTML = `<div class="ops-top"><div><h1>Finance</h1><div class="muted">What clients owe, what suppliers are owed · amounts include VAT</div></div></div>
+    main.innerHTML = `<div class="ops-top"><div><h1>Finance</h1><div class="muted">What clients owe, what suppliers are owed · amounts include VAT</div></div></div>${jobsSection.banner()}
       <div class="stats" style="grid-template-columns:repeat(4,1fr)"><div class="stat"><b>${sar(owed)}</b><span>Owed by clients</span></div><div class="stat ${overdue.length ? "warn" : ""}"><b>${overdue.length}</b><span>Overdue invoices</span></div><div class="stat"><b>${sar(inMonth)}</b><span>Received this month</span></div>${sections.map((x) => x.stat ? x.stat() : "").join("")}</div>
       <section class="box" style="overflow-x:auto"><div class="box-h"><h2>Unpaid invoices and refunds to send</h2><span class="muted small">${open.length}</span></div><table class="dtable"><thead><tr><th>Invoice</th><th>Project</th><th>Client</th><th>Due</th><th style="text-align:end">Balance</th><th>Status</th></tr></thead><tbody>
         ${open.map((i) => { const p = DB.get("projects", i.project_id) || {}; return `<tr><td><a class="mono" href="#/ops/projects/${i.project_id}?view=invoice&inv=${i.id}">${i.id}</a></td><td><a href="#/ops/projects/${i.project_id}">${esc(p.title || i.project_id)}</a></td><td>${esc(p.client_company || p.client_name || "")}</td><td class="small">${A.fmtDate(i.due_on)}</td><td class="mono" style="text-align:end">${sar(balance(i))}</td><td>${tag(status(i))}</td></tr>`; }).join("") || `<tr><td colspan="6" class="muted">Nothing outstanding.</td></tr>`}
       </tbody></table></section>
       ${sections.map((x) => x.render()).join("")}
+      ${reportSection.render()}
       <section class="box" style="margin-top:16px;overflow-x:auto"><div class="box-h"><h2>Recent payments and refunds</h2></div><table class="dtable"><thead><tr><th>Date</th><th>Invoice</th><th>Method</th><th>Reference</th><th style="text-align:end">Amount</th></tr></thead><tbody>
         ${ps.slice(0, 30).map((x) => { const i = DB.get("invoices", x.invoice_id) || {}; return `<tr><td class="small">${A.fmtDate(x.received_on)}</td><td><a class="mono" href="#/ops/projects/${i.project_id}?view=invoice&inv=${x.invoice_id}">${x.invoice_id}</a></td><td class="small">${METHOD[x.method]}${x.provider ? " · " + esc(x.provider) : ""}</td><td class="small">${esc(x.reference || "")}</td><td class="mono" style="text-align:end">${sar(x.amount)}</td></tr>`; }).join("") || `<tr><td colspan="5" class="muted">None yet.</td></tr>`}
       </tbody></table></section>
@@ -256,7 +347,8 @@ function financePage(main, q) {
           <label>Company name <input name="company_name" maxlength="120" value="${esc(s.company_name || "")}"></label><label>VAT number <input name="vat_number" maxlength="20" value="${esc(s.vat_number || "")}"></label><label>CR number <input name="cr_number" maxlength="20" value="${esc(s.cr_number || "")}"></label>
           <label>VAT % <input name="vat_rate" type="number" min="0" max="100" step="0.01" value="${s.vat_rate}"></label><label>Deposit % <input name="deposit_pct" type="number" min="0" max="100" value="${s.deposit_pct}"></label><label>Days to pay <input name="due_days" type="number" min="0" max="120" value="${s.due_days}"></label>
           <label class="wide">Address <input name="address" maxlength="300" value="${esc(s.address || "")}"></label><label class="wide">Bank details printed on invoices <input name="bank_details" maxlength="500" value="${esc(s.bank_details || "")}"></label></div>
-        <div style="padding:10px 14px 14px">${admin ? `<button class="btn btn-sm" type="submit">Save settings</button>` : ""} <span class="muted small">Changes apply to new invoices only.</span></div></form>`;
+        <div style="padding:10px 14px 14px">${admin ? `<button class="btn btn-sm" type="submit">Save settings</button>` : ""} <span class="muted small">Changes apply to new invoices only. Every change is kept in the audit log.</span></div></form>
+      ${jobsSection.render()}`;
     const f = main.querySelector("#finSet");
     f.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -265,6 +357,7 @@ function financePage(main, q) {
       A.toast("Saved"); draw();
     });
     sections.forEach((x) => x.wire && x.wire(main, draw));
+    reportSection.wire(main, draw); jobsSection.wire(main, draw);
   };
 }
 
@@ -276,5 +369,5 @@ function init(api) {
   PROJECTS.views.statement = statementView;
   A.opsTabs.push({ key: "finance", label: "Finance", count: () => (DB.isStaff() && DB.mode === "demo" ? DB.all("invoices", (i) => !i.voided_at && status(i) === "overdue").length || null : null), render: financePage });
 }
-return { init, money, invoicesOf, status, total, paid, loadProjects, loadAll, sections, sar, STATUS, tag };
+return { init, money, invoicesOf, status, total, paid, loadProjects, loadAll, sections, sar, STATUS, tag, cannotPay, demoReport, csvCell };
 })();

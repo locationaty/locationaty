@@ -1136,7 +1136,7 @@ function opsLeads(main) {
     const q = e.target.closest("[data-quote]"); if (q) quoteModal(q.dataset.quote, () => opsLeads(main));
     if (e.target.id === "csv") {
       const rows = [["ref", "created", "stage", "type", "company", "name", "production", "dates", "crew", "locations", "owner", "next"], ...getLeads().map((l) => [l.ref, l.created, l.stage, l.type, l.company, l.name, l.production, l.dates, l.crew, l.locations.join(" "), l.owner || "", l.next])];
-      const csv = rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const csv = rows.map((r) => r.map((c) => { let t = String(c ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }).join(",")).join("\n");
       (navigator.clipboard ? navigator.clipboard.writeText(csv) : Promise.reject()).then(() => toast("Leads copied as CSV — paste into Excel or Google Sheets", 4000), () => toast("This browser blocked copying. Try again from a desktop browser.", 4000));
     }
   };
