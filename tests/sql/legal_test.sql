@@ -72,6 +72,9 @@ insert into public.vendors (id, user_id, cat, company, data) values
   ('V5', :'u5', 'production', 'Prod Five', '{"email":"banned.person@test.invalid","phone":"0559998877"}'),
   ('V7', :'u7', 'crew', 'Crew Seven', '{"email":"seven@test.invalid"}'),
   ('V8', :'u8', 'crew', 'Crew Eight', '{"email":"eight@test.invalid"}');
+set session_replication_role = replica;      -- fixture: mark the suppliers verified (section 04 only offers jobs to verified suppliers)
+update public.vendors set verified = true;
+set session_replication_role = origin;
 insert into public.projects (id, title, client_name, status) values ('PRJ-T1', 'Test shoot', 'Test client', 'confirmed');
 insert into public.project_lines (id, project_id, vendor_id, description, starts_at, ends_at, address, map_url, instructions) values
   ('L1', 'PRJ-T1', 'V1', 'Grip crew', now() + interval '10 days', now() + interval '11 days', 'Secret street 1', 'https://maps.test/1', 'Gate code 1234'),
