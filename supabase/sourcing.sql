@@ -194,6 +194,14 @@ language plpgsql security definer set search_path = public as $$
 declare r jsonb;
 begin
   new.updated_at := now();
+  -- A pin that moves has to be checked again (OC-201/204). Only a verified pin research task
+  -- (apply_pin_task below) may move a pin and mark it verified in one step.
+  if new.lat is null or new.lng is null then
+    new.pin_verified := false;
+  elsif tg_op = 'UPDATE' and (new.lat is distinct from old.lat or new.lng is distinct from old.lng)
+        and old.pin_verified and new.pin_verified and coalesce(current_setting('oc.pin_task', true), '') <> 'on' then
+    new.pin_verified := false;
+  end if;
   if new.stage = 'published' and (tg_op = 'INSERT' or old.stage <> 'published') then
     r := public.location_readiness(new);
     if exists (select 1 from jsonb_each(r) where value = 'false'::jsonb) then
@@ -219,7 +227,9 @@ language plpgsql security definer set search_path = public as $$
 begin
   if new.status = 'verified' and old.status <> 'verified' then
     if new.suggested_lat is null or new.suggested_lng is null then raise exception 'No suggested pin to verify'; end if;
+    perform set_config('oc.pin_task', 'on', true);
     update public.locations set lat = new.suggested_lat, lng = new.suggested_lng, pin_verified = true where id = new.location_id;
+    perform set_config('oc.pin_task', 'off', true);
     new.resolved_at := now();
   elsif new.status = 'rejected' and old.status <> 'rejected' then
     new.resolved_at := now();
@@ -229,8 +239,55 @@ end $$;
 drop trigger if exists pin_tasks_apply on public.pin_tasks;
 create trigger pin_tasks_apply before update on public.pin_tasks for each row execute function public.apply_pin_task();
 
+-- Price history is kept by the database (OC-206): every change to what the owner asked, the
+-- negotiation limit, the agreed cost or the sell price leaves a line in location_events,
+-- whoever made it and however (the site, the API or the SQL editor).
+create or replace function public.log_location_price() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare parts text[] := '{}';
+  fmt constant text := 'FM999G999G990';
+begin
+  if tg_op = 'INSERT' then
+    if new.owner_ask is null and new.cost_limit is null and new.supplier_cost is null and new.sell_price is null then return null; end if;
+  end if;
+  if tg_op = 'INSERT' or new.owner_ask is distinct from old.owner_ask then
+    parts := parts || ('Owner ask ' || coalesce('SAR ' || to_char(new.owner_ask, fmt), 'cleared')); end if;
+  if tg_op = 'INSERT' or new.cost_limit is distinct from old.cost_limit then
+    parts := parts || ('Limit ' || coalesce('SAR ' || to_char(new.cost_limit, fmt), 'cleared')); end if;
+  if tg_op = 'INSERT' or new.supplier_cost is distinct from old.supplier_cost then
+    parts := parts || ('Agreed cost ' || coalesce('SAR ' || to_char(new.supplier_cost, fmt), 'cleared')); end if;
+  if tg_op = 'INSERT' or new.sell_price is distinct from old.sell_price then
+    parts := parts || ('Sell price ' || coalesce('SAR ' || to_char(new.sell_price, fmt), 'cleared')); end if;
+  if array_length(parts, 1) is null then return null; end if;
+  insert into public.location_events (location_id, staff_id, kind, detail)
+  values (new.id, public.my_staff_id(), 'price', array_to_string(parts, ' · '));
+  return null;
+end $$;
+drop trigger if exists locations_price_history on public.locations;
+create trigger locations_price_history after insert or update of owner_ask, cost_limit, supplier_cost, sell_price on public.locations
+  for each row execute function public.log_location_price();
+
+-- Nothing is collected from a switched-off source (OC-203): new provenance rows need an enabled source.
+create or replace function public.guard_location_source() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' or new.source_id is distinct from old.source_id then
+    if not exists (select 1 from public.sources where id = new.source_id and enabled) then
+      raise exception 'This source is switched off. Switch it on in Sources first.';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists location_sources_guard on public.location_sources;
+create trigger location_sources_guard before insert or update on public.location_sources for each row execute function public.guard_location_source();
+
 revoke execute on function public.guard_location() from public, anon, authenticated;
 revoke execute on function public.apply_pin_task() from public, anon, authenticated;
+revoke execute on function public.log_location_price() from public, anon, authenticated;
+revoke execute on function public.guard_location_source() from public, anon, authenticated;
+-- Readiness is read by the public views (which run as their owner) and the publish guard;
+-- visitors and suppliers can't call it to probe unpublished locations.
+revoke execute on function public.location_readiness(public.locations) from public, anon, authenticated;
 
 -- ---------- Row level security: One Click staff only ----------
 do $$

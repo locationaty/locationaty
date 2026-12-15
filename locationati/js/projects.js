@@ -79,6 +79,28 @@ function cannotBook(l, next) {
   return c.length ? `Not available on those dates (${c[0].kind === "booked" ? "already booked for " + esc(c[0].label) : "blocked as unavailable " + A.fmtDate(c[0].starts_on)}).` : "";
 }
 
+/* A location is confirmed by its owner through One Click, not by a supplier login, so staff record
+   who confirmed, how and when (OC-208). public.guard_location_line() asks for the same in live mode. */
+function ownerConfirm(l, redraw) {
+  if (!window.SOURCING) return A.toast("Sourcing isn't installed");
+  const { md, close } = SOURCING.modal(`<header><h2>Owner confirmed ${esc(lineName(l))}</h2><button class="btn btn-sm" type="button" data-close>Close</button></header>
+    <form class="mb form" id="ownF" novalidate style="max-width:none;gap:14px">
+      <p class="small">${when(l)}</p>
+      <div class="field"><label for="ownC">How did the owner confirm?</label><input id="ownC" name="owner_confirmation" maxlength="300" required placeholder="e.g. Abu Fahad on WhatsApp, 15 Dec 10:40"><span class="err">Say who confirmed, how and when.</span></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-sm" type="button" data-close>Cancel</button><button class="btn btn-sm btn-ink" type="submit">Save confirmation</button></div>
+    </form>`);
+  const f = md.querySelector("#ownF"); f.owner_confirmation.focus();
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const txtv = f.owner_confirmation.value.trim();
+    f.owner_confirmation.closest(".field").classList.toggle("invalid", txtv.length < 3);
+    if (txtv.length < 3) return;
+    const cur = DB.get("project_lines", l.id); const why = cannotBook(cur, "accepted"); if (why) { close(); return A.toast(why, 5000); }
+    DB.update("project_lines", l.id, { status: "accepted", responded_at: nowISO(), owner_confirmation: txtv, owner_confirmed_by: (DB.me() || {}).id || null });
+    close(); A.toast("Marked as confirmed"); redraw();
+  });
+}
+
 /* ---------- Ops → Projects ---------- */
 const linePanels = [];   // other modules add { render(line), wire(root, line, redraw) } under a line (add-ons, messages…)
 const jobPanels = [];    // …and under a job in Supplier studio
@@ -155,7 +177,7 @@ function lineRow(l, p, open) {
   if (!["cancelled", "completed"].includes(l.status)) act.push(`<button class="btn btn-sm" type="button" data-to="cancelled" data-l="${l.id}">Cancel</button>`);
   if (l.status === "draft") act.push(`<button class="btn btn-sm" type="button" data-del="${l.id}">Remove</button>`);
   return `<tr class="${open ? "on" : ""}"><td><a href="#/ops/projects/${p.id}?line=${l.id}" style="font-weight:500">${esc(lineName(l))}</a><div class="muted small">${lineKind(l)}${v ? " · " + esc(v.company) : l.location_id ? " · owner via One Click" : ""}${l.qty > 1 ? " · ×" + l.qty : ""}</div></td>
-    <td class="small">${when(l)}</td><td>${tag(L_STATUS, l.status)}${l.status === "declined" && l.decline_reason ? `<div class="muted small">${esc(l.decline_reason)}</div>` : ""}</td>
+    <td class="small">${when(l)}</td><td>${tag(L_STATUS, l.status)}${l.status === "declined" && l.decline_reason ? `<div class="muted small">${esc(l.decline_reason)}</div>` : ""}${l.location_id && l.owner_confirmation ? `<div class="muted small" data-owner-conf>Owner: ${esc(l.owner_confirmation)}</div>` : ""}</td>
     <td class="mono">${A.fmtSAR(l.supplier_cost)}</td><td class="mono">${A.fmtSAR(l.sell_price)}</td><td style="text-align:end;white-space:nowrap">${act.join(" ")}</td></tr>`;
 }
 
@@ -302,6 +324,7 @@ function projectPage(main, q, id) {
       const l = DB.get("project_lines", b.dataset.l); const to = b.dataset.to;
       if (to === "offered" || to === "accepted") { const why = cannotBook(l, to); if (why) return A.toast(why, 5000); }
       if (to === "offered" && (l.supplier_cost == null)) return A.toast("Agree the supplier's cost before offering the job");
+      if (to === "accepted" && l.location_id && !l.vendor_id) return ownerConfirm(l, redraw);
       const patch = { status: to };
       if (to === "offered") Object.assign(patch, { offered_at: nowISO(), responded_at: null, decline_reason: null });
       if (to === "accepted") patch.responded_at = nowISO();
