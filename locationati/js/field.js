@@ -12,7 +12,7 @@ let A;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const M = 60e3, H = 36e5, DAY = 24 * H;
 const nowISO = () => new Date().toISOString();
-const KIND = { late: ["Late", "amber"], absent: ["Absent — escalated", "red"], damage: ["Damage reported", "red"] };
+const KIND = { late: ["Late", "amber"], absent: ["Absent — escalated", "red"], damage: ["Damage reported", "red"], declined: ["Declined — find a replacement", "red"], message: ["Supplier message", "amber"] };   // declined, message: supabase/section04.sql
 
 DB.define("ops_alerts", { order: "created_at", seed: [] });
 
@@ -79,7 +79,7 @@ function page(main, q) {
       </div>
       ${alerts.length ? `<section class="box" style="margin-bottom:16px"><div class="box-h"><h2>Alerts</h2><span class="muted small">${alerts.length} open</span></div>
         ${alerts.slice(0, 30).map((a) => { const l = DB.get("project_lines", a.line_id); const mine = a.staff_id && a.staff_id === (DB.me() || {}).id;
-          return `<div class="qrow"><span class="pri ${a.kind === "late" ? "med" : "high"}"></span><div style="min-width:0"><div class="t">${esc(a.body)}</div><div class="s">${KIND[a.kind][0]} · ${hhmm(a.created_at)} · ${a.staff_id ? (mine ? "for you" : "for " + esc((DB.get("staff", a.staff_id) || {}).name || a.staff_id)) : "all of Ops"}${l ? ` · <a href="#/ops/projects/${l.project_id}?line=${l.id}">${esc(l.project_id)}</a>` : ""}</div></div><button class="btn btn-sm" type="button" data-handled="${a.id}">Handled</button></div>`; }).join("")}</section>` : ""}
+          return `<div class="qrow"><span class="pri ${["late", "message"].includes(a.kind) ? "med" : "high"}"></span><div style="min-width:0"><div class="t">${esc(a.body)}</div><div class="s">${KIND[a.kind][0]} · ${hhmm(a.created_at)} · ${a.staff_id ? (mine ? "for you" : "for " + esc((DB.get("staff", a.staff_id) || {}).name || a.staff_id)) : "all of Ops"}${l ? ` · <a href="#/ops/projects/${l.project_id}?line=${l.id}">${esc(l.project_id)}</a>` : ""}</div></div><button class="btn btn-sm" type="button" data-handled="${a.id}">Handled</button></div>`; }).join("")}</section>` : ""}
       <div class="ops-filters"><a class="btn btn-sm ${!f ? "btn-ink" : ""}" href="#/ops/field?d=${day}">All ${rows.length}</a> <a class="btn btn-sm ${f === "problems" ? "btn-ink" : ""}" href="#/ops/field?d=${day}&s=problems">Needs action ${n("late") + n("absent") + n("no_checkin")}</a></div>
       <div class="box" style="overflow-x:auto;margin-top:12px"><table class="dtable"><thead><tr><th>Start</th><th>Service</th><th>Supplier</th><th>Project</th><th>Status</th><th>Checked in</th><th></th></tr></thead><tbody>
       ${shown.map(({ l, st }) => { const c = C().checkinOf(l.id); const v = MARKET.api.vendorOf(PROJECTS.lineVendor(l));

@@ -1149,7 +1149,13 @@ function pSetup(main, v, q) {
     const d = e.target.closest("[data-doc]"), t = e.target.closest("[data-tick]");
     if (!d && !t) return;
     const i = (d || t).dataset.doc ?? t.dataset.tick;
-    updateVendor(v.id, (x) => { x.onboard = x.onboard || {}; x.onboard.docs = x.onboard.docs || {}; if (d) x.onboard.docs[i] = d.files[0]?.name || true; else if (t.checked) x.onboard.docs[i] = x.onboard.docs[i] || true; else delete x.onboard.docs[i]; });
+    const mark = () => updateVendor(v.id, (x) => { x.onboard = x.onboard || {}; x.onboard.docs = x.onboard.docs || {}; if (d) x.onboard.docs[i] = d.files[0]?.name || true; else if (t.checked) x.onboard.docs[i] = x.onboard.docs[i] || true; else delete x.onboard.docs[i]; });
+    // The file itself is kept as a private, versioned document for the verification review (js/verification.js).
+    if (d && d.files[0] && window.VERIFICATION) {
+      VERIFICATION.upload(v, +i, d.files[0]).then((r) => { if (r && r.error) return; mark(); A.toast("Uploaded — our team will check it"); pSetup(main, me(), q); });
+      return;
+    }
+    mark();
     if (d) A.toast("Uploaded — our team will check it"); pSetup(main, me(), q);
   });
   form.addEventListener("submit", (e) => {
@@ -1230,7 +1236,7 @@ function opsMarket(main) {
             <td>${MARKET_CATS[v.cat].label}<div class="muted small">Setup ${obPct(v)}%</div></td><td class="mono">${items.filter((i) => i.vendor === v.id && i.status === "live").length}</td><td class="mono">${reqs.filter((r) => r.vendor === v.id).length}</td>
             <td><input type="number" min="0" max="100" step="1" data-vfee="${v.id}" value="${v.markup ?? ""}" placeholder="${s.markup[v.cat]}% default" style="width:120px;height:30px;border:1px solid var(--line-strong);border-radius:3px;padding:0 8px;font-family:var(--mono);font-size:13px"></td>
             <td><select data-vstat="${v.id}" style="height:30px">${["Active", "Paused"].map((o) => `<option ${(v.status || "Active") === o ? "selected" : ""}>${o}</option>`).join("")}</select></td>
-            <td style="text-align:end">${v.verified ? "" : `<button class="btn btn-sm" type="button" data-verify="${v.id}">Verify</button> `}<button class="btn btn-sm" type="button" data-as="${v.id}" title="Open the portal signed in as this supplier">Open portal as</button></td></tr>`).join("")}
+            <td style="text-align:end">${window.VERIFICATION ? `<a class="btn btn-sm" href="#/ops/verification?v=${v.id}">${v.verified ? "Documents" : "Review"}</a> ` : v.verified ? "" : `<button class="btn btn-sm" type="button" data-verify="${v.id}">Verify</button> `}<button class="btn btn-sm" type="button" data-as="${v.id}" title="Open the portal signed in as this supplier">Open portal as</button></td></tr>`).join("")}
           </tbody></table></div>
         </section>
         <section class="box" id="mk-reqs"><div class="box-h"><h2>Recent requests</h2><a class="small" href="#/ops/leads">In Leads</a></div>

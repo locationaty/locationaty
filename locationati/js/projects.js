@@ -152,6 +152,8 @@ function lineRow(l, p, open) {
     if (l.status === "draft" && l.location_id) act.push(`<button class="btn btn-sm btn-ink" type="button" data-to="accepted" data-l="${l.id}">Owner confirmed</button>`);
   }
   if (l.status === "accepted" && Date.parse(l.ends_at) < Date.now()) act.push(`<button class="btn btn-sm" type="button" data-to="completed" data-l="${l.id}">Mark done</button>`);
+  // Reassign keeps the original job on record and adds a linked replacement (js/jobops.js, OC-403/408).
+  if (window.JOBOPS && ["offered", "accepted", "declined"].includes(l.status) && lineVendor(l)) act.push(`<button class="btn btn-sm" type="button" data-reassign="${l.id}">Reassign</button>`);
   if (!["cancelled", "completed"].includes(l.status)) act.push(`<button class="btn btn-sm" type="button" data-to="cancelled" data-l="${l.id}">Cancel</button>`);
   if (l.status === "draft") act.push(`<button class="btn btn-sm" type="button" data-del="${l.id}">Remove</button>`);
   return `<tr class="${open ? "on" : ""}"><td><a href="#/ops/projects/${p.id}?line=${l.id}" style="font-weight:500">${esc(lineName(l))}</a><div class="muted small">${lineKind(l)}${v ? " · " + esc(v.company) : l.location_id ? " · owner via One Click" : ""}${l.qty > 1 ? " · ×" + l.qty : ""}</div></td>
