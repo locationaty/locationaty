@@ -109,6 +109,13 @@ select 'ITM-' || x, 'V-' || x, 'cameras', 'live', 1000, jsonb_build_object('titl
 select t.root('admin');
 select t.run($$ insert into public.supplier_documents (vendor_id, doc_index, label, note) select v, 0, 'Commercial registration (CR)', 'Seen before go-live' from unnest(array['V-A', 'V-B', 'V-D', 'V-E']) v $$);
 -- Publish the supplier terms; Alpha, Bravo, Charlie and Echo accept them (Delta never does).
+-- With legal.sql (section 05) loaded, publishing needs legal's approval reference, final wording and an approved jurisdiction.
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'agreements' and column_name = 'legal_approval_ref') then
+    execute $q$ update public.legal_jurisdictions set approved = true, approval_ref = 'TEST-LEGAL-REF-1' where code = (select jurisdiction from public.agreements where id = 'AG-supplier-1') $q$;
+    execute $q$ update public.agreements set legal_approval_ref = 'TEST-LEGAL-REF-1', body = 'Test supplier terms for the local checks only.' where id = 'AG-supplier-1' $q$;
+  end if;
+end $$;
 update public.agreements set published_at = now() where id = 'AG-supplier-1';
 select t.root();
 select t.login('supA'); select public.accept_agreement('AG-supplier-1', 'Alpha Owner');
