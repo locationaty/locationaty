@@ -265,16 +265,39 @@ function itemPage(m) {
   A.$$("[data-ph]").forEach((b) => b.addEventListener("click", () => { A.$(".mk-hero img").src = A.IMG(photos[+b.dataset.ph]); }));
   const form = A.$("#reqForm"), panel = A.$("#reqPanel");
   hooks.itemHooks.forEach((h) => h.wire && h.wire(item, form));
-  form.addEventListener("submit", (e) => {
+  // One key per form: pressing twice, or retrying after a network error, never makes a second request.
+  const reqKey = crypto.randomUUID ? crypto.randomUUID() : `rq-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const mark = (el, bad) => (el?.closest(".field") || el?.closest(".check"))?.classList.toggle("invalid", bad);
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!form.isConnected) return;                                   // page already changed
+    if (!form.isConnected || form.dataset.sending === "1") return;   // page already changed, or already sending
     let bad = null;
-    A.$$("[required]", form).forEach((i) => { const b = i.type === "checkbox" ? !i.checked : !i.value.trim(); (i.closest(".field") || i.closest(".check"))?.classList.toggle("invalid", b); if (b && !bad) bad = i; });
+    A.$$("[required]", form).forEach((i) => { const b = i.type === "checkbox" ? !i.checked : !i.value.trim(); mark(i, b); if (b && !bad) bad = i; });
     if (bad) { bad.focus(); return; }
     const d = Object.fromEntries(new FormData(form).entries());
     const contact = d.contact.trim(); const isEmail = /@/.test(contact);
-    const req = { ref: mkRef(), item: item.id, vendor: v.id, created: new Date().toISOString().slice(0, 16), from: d.from, to: d.to || d.from, qty: +d.qty || 1, name: d.name.trim(), company: d.company.trim() || "Independent", contact, notes: d.notes.trim(), status: "New", fresh: true };
-    const R = getReqs(); R.unshift(req); saveReqs(R);
+    // Same checks as public.validate_request() (supabase/bookings.sql).
+    const qty = Math.floor(+d.qty || 1), to = d.to || d.from;
+    const checks = [[form.from, d.from < A.TODAY, "The start date has passed."], [form.to, to < d.from, "The end date is before the start date."],
+      [form.qty, qty < 1 || (item.unit !== "person" && qty > (item.qty || 1)), `Check the quantity${item.unit !== "person" ? ` (${item.qty || 1} available)` : ""}.`],
+      [form.contact, contact.length < 5, "Add a phone number or email so we can confirm."]];
+    const wrong = checks.find(([el, b]) => el && b);
+    checks.forEach(([el, b]) => el && mark(el, b));
+    if (wrong) { A.toast(wrong[2], 4000); wrong[0].focus(); return; }
+    const btn = form.querySelector('[type="submit"]'); form.dataset.sending = "1"; btn.disabled = true;
+    const fields = { from: d.from, to, qty, name: d.name.trim(), company: d.company.trim() || "Independent", contact, notes: d.notes.trim() };
+    let ref;
+    if (isLive()) {
+      const r = await LIVE.submitRequest(item.id, fields, reqKey);
+      if (r.error) { form.dataset.sending = ""; btn.disabled = false; A.toast(r.error, 5000); return; }
+      ref = r.ref;
+    } else {
+      const R = getReqs(); const same = R.find((x) => x.key === reqKey);
+      ref = same ? same.ref : mkRef();
+      if (!same) { while (R.some((x) => x.ref === ref)) ref = mkRef(); R.unshift({ ref, key: reqKey, item: item.id, vendor: v.id, created: new Date().toISOString().slice(0, 16), ...fields, status: "New", fresh: true }); saveReqs(R); }
+    }
+    if (!form.isConnected) return;
+    const req = { ref, created: new Date().toISOString().slice(0, 16), ...fields };
     const leads = A.getLeads();
     leads.unshift({ ref: req.ref, created: req.created, stage: "New", type: cat.person ? "Casting" : "Rental", name: req.name, company: req.company, email: isEmail ? contact : "", phone: isEmail ? "" : contact, production: "—", dates: `${req.from} → ${req.to}`, crew: 0, locations: [], notes: `${item.title} ×${req.qty} from ${v.company}. ${req.notes}`, owner: null, next: "Confirm with supplier", due: A.TODAY, fresh: true });
     A.saveLeads(leads);

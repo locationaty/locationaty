@@ -31,7 +31,8 @@ create or replace function public.notify_job_offer() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare v text; what text;
 begin
-  if new.status = 'offered' and (tg_op = 'INSERT' or old.status is distinct from 'offered') then
+  -- A job moved back from accepted to offered (new dates) gets bookings.sql's "New dates" message instead.
+  if new.status = 'offered' and (tg_op = 'INSERT' or old.status not in ('offered', 'accepted')) then
     v := public.line_vendor(new);
     if v is not null then
       what := coalesce((select data ->> 'title' from public.items where id = new.item_id), new.description, 'a service');

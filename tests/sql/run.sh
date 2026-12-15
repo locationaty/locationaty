@@ -14,8 +14,8 @@ export PGHOST="$DATA" PGPORT="$PORT" PGUSER=postgres PGDATABASE=postgres
 PSQL=(psql -X -q -v ON_ERROR_STOP=1 --no-psqlrc)
 "${PSQL[@]}" -f "$HERE/supabase_stub.sql" >/dev/null
 # Same order as SETUP_LIVE.md, then hardening, then section 05.
-FILES=(schema talent_crew hardening staff sourcing publishing outreach calendar projects notifications addons messages reliability
-       performance checkins field inspections agreements invoices payouts performance legal performance)
+FILES=(schema talent_crew hardening staff sourcing publishing outreach calendar projects notifications addons messages reliability location_bookings bookings
+       performance checkins field inspections agreements invoices payouts section04 performance legal performance)
 for f in "${FILES[@]}"; do
   [ -f "$ROOT/supabase/$f.sql" ] || { echo "skip $f.sql (not in this branch)"; continue; }
   "${PSQL[@]}" -f "$ROOT/supabase/$f.sql" >/dev/null 2>"$DATA/err.txt" || { echo "FAILED loading $f.sql"; cat "$DATA/err.txt"; exit 1; }

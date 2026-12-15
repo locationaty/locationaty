@@ -54,12 +54,17 @@ DEFAULT_QUERIES = [
 # Google place type -> LOCATIONATY category (first match wins).
 CATEGORY_MAP = [
     ("cafe", "Café"), ("coffee_shop", "Café"), ("restaurant", "Restaurant"),
-    ("grocery_store", "Grocery"), ("supermarket", "Grocery"), ("convenience_store", "Grocery"),
+    # Supermarkets first: Google tags most of them grocery_store too (checklist OC-202).
+    ("supermarket", "Supermarket"), ("hypermarket", "Supermarket"),
+    ("grocery_store", "Grocery"), ("convenience_store", "Grocery"),
     ("hotel", "Hotel"), ("lodging", "Hotel"), ("resort_hotel", "Hotel"),
     ("gym", "Gym"), ("fitness_center", "Gym"), ("barber_shop", "Barber"), ("hair_salon", "Salon"),
     ("school", "School"), ("university", "School"), ("hospital", "Hospital"), ("doctor", "Clinic"),
     ("shopping_mall", "Mall"), ("car_dealer", "Showroom"), ("gas_station", "Gas station"),
-    ("art_gallery", "Gallery"), ("museum", "Museum"), ("mosque", "Mosque"), ("park", "Park"),
+    ("art_gallery", "Gallery"), ("museum", "Museum"), ("mosque", "Mosque"),
+    # Natural and outdoor places (OC-202).
+    ("national_park", "Natural landscape"), ("hiking_area", "Natural landscape"), ("campground", "Natural landscape"),
+    ("park", "Park"), ("botanical_garden", "Park"), ("garden", "Park"),
     ("event_venue", "Event hall"), ("wedding_venue", "Event hall"), ("banquet_hall", "Event hall"),
     ("farm", "Farm"), ("warehouse_store", "Warehouse"), ("storage", "Warehouse"),
     ("coworking_space", "Office"), ("corporate_office", "Office"),
