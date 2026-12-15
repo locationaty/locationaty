@@ -48,7 +48,10 @@ const signIn = (id) => isLive() ? LIVE.actAs(id) : A.store.set(K.session, id);
 const signOut = () => { try { localStorage.removeItem(K.session); } catch {} };
 const isPublic = (i) => i.status === "live" && (vendorOf(i.vendor)?.status || "Active") === "Active" && hooks.bookable(i.vendor);
 let idSeq = 0;
-const nextId = (prefix, list, start) => isLive() ? `${prefix}-${Date.now()}${String(idSeq++ % 100).padStart(2, "0")}` : `${prefix}-${Math.max(start, ...list.map((x) => +String(x.id).split("-")[1] || 0)) + 1}`;
+/* Live: the browser only sees some rows (active suppliers, its own), so the next number in the list could
+   belong to a hidden one. Use the time plus random digits instead (digits only: routes match V-123…). */
+const rnd = (n) => { const a = new Uint32Array(1); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : (a[0] = Math.floor(Math.random() * 4294967295)); return String(a[0] % 10 ** n).padStart(n, "0"); };
+const nextId = (prefix, list, start) => isLive() ? `${prefix}-${Date.now()}${String(idSeq++ % 100).padStart(2, "0")}${rnd(4)}` : `${prefix}-${Math.max(start, ...list.map((x) => +String(x.id).split("-")[1] || 0)) + 1}`;
 const mkRef = () => { const d = new Date(); return `MKT-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}-${Math.floor(1000 + Math.random() * 9000)}`; };
 
 /* ---------- Pricing: supplier rate + LOCATIONATY service fee ---------- */
@@ -446,8 +449,14 @@ function login(q) {
       <form class="form" id="loginForm" novalidate style="gap:14px;margin-top:20px">
         <div class="field"><label for="lu">${live ? "Email" : "Username"}</label><input id="lu" name="u" ${live ? 'type="email" autocomplete="email"' : 'autocomplete="username"'} required><span class="err">Enter your ${live ? "email" : "username"}.</span></div>
         <div class="field"><label for="lp">Password</label><input id="lp" name="p" type="password" autocomplete="current-password" required><span class="err">Enter your password.</span></div>
-        <div class="banner" id="loginErr" hidden style="margin:0">That username and password don't match.</div>
+        <div class="banner" id="loginErr" role="alert" hidden style="margin:0">That username and password don't match.</div>
         <button class="btn btn-ink btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="small" style="margin-top:10px"><a href="#/portal/login?forgot=1" id="forgotLink">Forgot password?</a></p>
+      <form class="form" id="forgotForm" novalidate ${q.get("forgot") ? "" : "hidden"} style="gap:10px;margin-top:4px">
+        ${live ? `<div class="field"><label for="fe">Email for the reset link</label><input id="fe" name="e" type="email" autocomplete="email" required><span class="err">Enter the email you signed up with.</span></div>
+        <button class="btn btn-block" type="submit">Send reset link</button>` : `<p class="muted small" style="margin:0">Password reset works on the live site. In this demo, use one of the demo accounts.</p>`}
+        <div class="banner green" id="forgotMsg" role="status" hidden style="margin:0"></div>
       </form>
       <p class="small" style="margin-top:16px">New supplier? <a href="#/portal/signup">Create an account</a> — it's free to list. <a href="#/suppliers">How it works</a> · <a href="#/access">Demo logins</a></p>
     </div>
@@ -458,7 +467,21 @@ function login(q) {
     </aside>`}
   </div>`);
   if (window.CAMELFX) CAMELFX.mount(A.$(".auth"));
+  const notice = live ? LIVE.takeNotice() : "";
+  if (notice) { const le = A.$("#loginErr"); le.hidden = false; le.textContent = notice; }
   const form = A.$("#loginForm");
+  const ff = A.$("#forgotForm");
+  A.$("#forgotLink").addEventListener("click", (e) => { e.preventDefault(); ff.hidden = false; if (ff.e) { ff.e.value = ff.e.value || form.u.value.trim(); ff.e.focus(); } });
+  ff.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!live) return;
+    const email = ff.e.value.trim(), ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+    ff.e.closest(".field").classList.toggle("invalid", !ok);
+    if (!ok) { ff.e.focus(); return; }
+    const btn = A.$("[type=submit]", ff); btn.disabled = true; btn.textContent = "Sending…";
+    const done = () => { btn.disabled = false; btn.textContent = "Send reset link"; const m = A.$("#forgotMsg"); if (m) { m.hidden = false; m.textContent = "If that email has an account, a reset link is on its way."; } };
+    LIVE.resetPassword(email).then(done, done);
+  });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const u = form.u.value.trim().toLowerCase(), p = form.p.value;
@@ -466,16 +489,17 @@ function login(q) {
     if (!u || !p) return;
     if (live) {
       const btn = A.$("[type=submit]", form); btn.disabled = true; btn.textContent = "Signing in…";
+      const next = /^#\/[\w/-]*$/.test(q.get("next") || "") ? q.get("next") : "#/portal";   // only a page of this app
       LIVE.signIn(u, p).then((r) => {
         btn.disabled = false; btn.textContent = "Sign in";
-        if (r.error) { const le = A.$("#loginErr"); if (!le) return; le.hidden = false; le.textContent = /confirm/i.test(r.error) ? "Please confirm your email first — check your inbox." : "That email and password don't match."; return; }
-        A.toast("Signed in"); A.go(q.get("next") || "#/portal");
-      });
+        if (r.error) { const le = A.$("#loginErr"); if (!le) return; le.hidden = false; le.textContent = r.error === "confirm" ? "Please confirm your email first — check your inbox." : r.error === "unavailable" ? "We couldn't load your account just now. Please try again." : "That email and password don't match."; return; }
+        A.toast("Signed in"); A.go(next);
+      }, () => { btn.disabled = false; btn.textContent = "Sign in"; const le = A.$("#loginErr"); if (le) { le.hidden = false; le.textContent = "We couldn't sign you in just now. Please try again."; } });
       return;
     }
     const v = getVendors().find((x) => (x.username.toLowerCase() === u || (x.email || "").toLowerCase() === u) && x.password === p);
     if (!v) { A.$("#loginErr").hidden = false; return; }
-    signIn(v.id); A.toast(`Welcome back, ${(v.contact || v.company).split(" ")[0]}`); A.go(q.get("next") || "#/portal");
+    signIn(v.id); A.toast(`Welcome back, ${(v.contact || v.company).split(" ")[0]}`); A.go(/^#\/[\w/-]*$/.test(q.get("next") || "") ? q.get("next") : "#/portal");
   });
   A.$$("[data-demo]").forEach((b) => b.addEventListener("click", () => { const v = vendorOf(b.dataset.demo); form.u.value = v.username; form.p.value = v.password; form.requestSubmit(); }));
 }
@@ -518,13 +542,15 @@ function signup(q) {
     if (live) {
       const { password, ...profile } = v;
       const btn = A.$("[type=submit]", form); btn.disabled = true; btn.textContent = "Creating…";
-      LIVE.signUp(v.email, d.password, profile).then((r) => {
+      const attempt = (p, tries) => LIVE.signUp(v.email, d.password, p).then((r) => (r.retry && tries ? attempt({ ...p, id: nextId("V", vendors, 100) }, tries - 1) : r));
+      attempt(profile, 1).then((r) => {
         btn.disabled = false; btn.textContent = "Create account";
         const msg = A.$("#suMsg");
-        if (r.error) { msg.hidden = false; msg.textContent = /registered|exists/i.test(r.error) ? "That email already has an account — sign in instead." : r.error; return; }
+        if (!msg) return;
+        if (r.error) { msg.hidden = false; msg.className = "banner"; msg.textContent = r.error === "exists" ? "That email already has an account — sign in instead." : r.error; return; }
         if (r.confirm) { msg.hidden = false; msg.className = "banner green"; msg.textContent = `Almost done — we sent a link to ${v.email}. Click it, then sign in. Your profile is created on first sign-in.`; return; }
         A.toast("Account created"); A.go("#/portal/setup?step=how");
-      });
+      }, () => { btn.disabled = false; btn.textContent = "Create account"; const msg = A.$("#suMsg"); if (msg) { msg.hidden = false; msg.className = "banner"; msg.textContent = "Something went wrong. Please try again."; } });
       return;
     }
     vendors.push(v); saveVendors(vendors); signIn(v.id);
@@ -566,7 +592,7 @@ function pDash(main, v, q) {
 
     <div class="pt-stats">
       ${stat("live", "Live listings", live.length, "", null, mine.length > live.length ? `${mine.length - live.length} not live` : "", "#/portal/items")}
-      ${stat("eye", "Views · 30 days", views, "", vSeries, "+12%", "#/portal/items")}
+      ${stat("eye", "Total views", views, "", null, "", "#/portal/items")}
       ${stat("bolt", "New requests", open.length, "", rSeries, open.length ? "Reply today" : "", "#/portal/requests")}
       ${stat("coin", "Booked value", booked, "SAR ", null, booked ? "Confirmed" : "", "#/portal/requests")}
     </div>
@@ -1204,9 +1230,12 @@ function pSetup(main, v, q) {
 
 /* ================= OPS → MARKETPLACE ================= */
 const pendingCount = () => getItems().filter((i) => i.status === "review").length;
-function opsAdminGate(main) {
+function opsAdminGate(main, opt = {}) {
   const u = LIVE.user();
-  main.innerHTML = `<div class="ops-top"><div><h1>Marketplace</h1><div class="muted">Live database · admin only</div></div></div>
+  const after = opt.after || (() => opsMarket(main));
+  const notice = LIVE.takeNotice();
+  main.innerHTML = `<div class="ops-top"><div><h1>${esc(opt.title || "Marketplace")}</h1><div class="muted">${esc(opt.sub || "Live database · admin only")}</div></div></div>
+    ${notice ? `<div class="banner" role="alert" style="max-width:520px">${esc(notice)}</div>` : ""}
     <section class="box" style="max-width:520px;padding:22px">
       ${u ? `<h2 style="font-size:17px;font-weight:600">${esc(u.email)} isn't an admin yet</h2>
         <p class="muted">In Supabase → SQL Editor, run:</p>
@@ -1217,19 +1246,20 @@ select id from auth.users where email = '${esc(u.email)}';</pre>
         <form class="form" id="admForm" novalidate style="gap:12px;max-width:none">
           <div class="field"><label for="ae">Email</label><input id="ae" name="e" type="email" autocomplete="email" required></div>
           <div class="field"><label for="ap">Password</label><input id="ap" name="p" type="password" autocomplete="current-password" required></div>
-          <div class="banner" id="admErr" hidden style="margin:0"></div>
+          <div class="banner" id="admErr" role="alert" hidden style="margin:0"></div>
           <div style="display:flex;gap:8px;align-items:center"><button class="btn btn-sm btn-ink" type="submit">Sign in</button><button class="btn btn-sm" type="button" id="admNew">Create admin login</button></div>
           <p class="muted small" style="margin:0">“Create admin login” makes an account with this email and password. Then make it an admin with the SQL line shown next.</p>
         </form>`}
     </section>`;
   const f = A.$("#admForm");
-  const done = (r) => { if (!A.$("#admErr")) return; if (r.error) { const e = A.$("#admErr"); e.hidden = false; e.textContent = r.error; return; } if (r.confirm) { const e = A.$("#admErr"); e.hidden = false; e.textContent = "Check your inbox to confirm the email, then sign in."; return; } opsMarket(main); };
+  const ERR = { invalid: "That email and password don't match.", confirm: "Please confirm your email first — check your inbox.", unavailable: "We couldn't load your account just now. Please try again." };
+  const done = (r) => { if (!A.$("#admErr")) return; if (r.error) { const e = A.$("#admErr"); e.hidden = false; e.textContent = ERR[r.error] || r.error; return; } if (r.confirm) { const e = A.$("#admErr"); e.hidden = false; e.textContent = "Check your inbox to confirm the email, then sign in."; return; } after(); };
   if (f) {
-    f.addEventListener("submit", (e) => { e.preventDefault(); LIVE.signIn(f.e.value.trim(), f.p.value).then(done); });
+    f.addEventListener("submit", (e) => { e.preventDefault(); if (!f.e.value.trim() || !f.p.value) { done({ error: "Enter your email and password." }); return; } LIVE.signIn(f.e.value.trim(), f.p.value).then(done); });
     A.$("#admNew").addEventListener("click", () => { if (!f.e.value.trim() || f.p.value.length < 6) { A.toast("Enter an email and a password of 6+ characters"); return; } LIVE.adminSignUp(f.e.value.trim(), f.p.value).then(done); });
   } else {
-    A.$("#admRe").addEventListener("click", () => LIVE.reload().then(() => opsMarket(main)));
-    A.$("#admOut").addEventListener("click", () => LIVE.signOut().then(() => opsMarket(main)));
+    A.$("#admRe").addEventListener("click", () => LIVE.reload().then(() => (window.DB ? DB.ready() : null)).then(after, () => A.toast("Couldn't check just now. Please try again.", 4000)));
+    A.$("#admOut").addEventListener("click", () => LIVE.signOut().then(after));
   }
 }
 
@@ -1301,8 +1331,8 @@ function opsMarket(main) {
   main.onclick = (e) => {
     const r = e.target.closest("[data-rev]");
     if (r) { const all = getItems(); const it = all.find((x) => x.id === r.dataset.rev); it.status = r.dataset.to; if (r.dataset.to === "live") it.approved = true; saveItems(all); A.toast(r.dataset.to === "live" ? `${it.title} is live` : "Rejected — supplier will see “Not approved”"); opsMarket(main); return; }
-    if (e.target.id === "mkDemo") { if (!A.armed(e.target, "Click again to load")) return; e.target.disabled = true; e.target.textContent = "Loading…"; LIVE.loadDemo(SEED_VENDORS, SEED_ITEMS, SEED_REQS).then((r) => { A.toast(r.error ? `Couldn't load: ${r.error}` : "Demo suppliers and listings added"); opsMarket(main); }); return; }
-    if (e.target.id === "mkOut") { LIVE.signOut().then(() => opsMarket(main)); return; }
+    if (e.target.id === "mkDemo") { if (!A.armed(e.target, "Click again to load")) return; e.target.disabled = true; e.target.textContent = "Loading…"; LIVE.loadDemo(SEED_VENDORS, SEED_ITEMS, SEED_REQS).then((r) => { A.toast(r.error ? `Couldn't load: ${r.error}` : "Demo suppliers and listings added"); opsMarket(main); }, (err) => { A.toast(`Couldn't load: ${LIVE.safeError(err)}`, 5000); opsMarket(main); }); return; }
+    if (e.target.id === "mkOut") { LIVE.signOut().then(() => A.go("#/ops")); return; }
     if (e.target.id === "mkReset") { if (!A.armed(e.target, "Click again to reset")) return; Object.values(K).forEach((k) => { try { localStorage.removeItem(k); } catch {} }); A.saveLeads(A.getLeads().filter((l) => !/^MKT-/.test(l.ref))); A.toast("Marketplace demo reset"); opsMarket(main); return; }
     const as = e.target.closest("[data-as]"); if (as) { signIn(as.dataset.as); A.go("#/portal"); return; }
     const vf = e.target.closest("[data-verify]"); if (vf) { const vs = getVendors(); vs.find((x) => x.id === vf.dataset.verify).verified = true; saveVendors(vs); A.toast("Supplier verified"); opsMarket(main); }
@@ -1317,10 +1347,52 @@ function opsMarket(main) {
   };
 }
 
+/* ---------- Password reset (#/account/reset) ----------
+   The emailed link signs the person in for a password change only (a "recovery" session). */
+function resetPage(m, q) {
+  A.setTitle("Set a new password");
+  const live = isLive();
+  const bad = q.get("link") === "bad";
+  const can = live && !bad && (LIVE.inRecovery() || LIVE.user());
+  const card = (body) => view(`<div class="auth"><div class="auth-card">
+    <div class="auth-brand"><img src="img/brand/logo.svg" alt="LOCATIONATY" width="102" height="22"><small>ACCOUNT</small></div>
+    <h1>Set a new password</h1>${body}</div></div>`);
+  if (!live) return card(`<p class="muted">Password reset works on the live site. This demo keeps everything in your browser — use the <a href="#/portal/login">demo accounts</a> instead.</p>`);
+  if (!can) return card(`<div class="banner" role="alert" style="margin:12px 0">${bad ? "That reset link is invalid or has expired." : "Open the reset link from your email to set a new password."}</div>
+    <p class="muted">You can ask for a new link on the sign-in page.</p><a class="btn btn-ink" href="#/portal/login?forgot=1">Ask for a new link</a>`);
+  card(`<p class="muted">Signed in as ${esc(LIVE.user()?.email || "")} to change your password.</p>
+    <form class="form" id="rsForm" novalidate style="gap:14px;margin-top:16px">
+      <div class="field"><label for="rp1">New password</label><input id="rp1" name="p1" type="password" autocomplete="new-password" required minlength="8"><span class="err">At least 8 characters.</span></div>
+      <div class="field"><label for="rp2">Confirm new password</label><input id="rp2" name="p2" type="password" autocomplete="new-password" required><span class="err">The two passwords don't match.</span></div>
+      <div class="banner" id="rsMsg" role="alert" hidden style="margin:0"></div>
+      <button class="btn btn-ink btn-block" type="submit">Save new password</button>
+    </form>`);
+  const f = A.$("#rsForm");
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const okLen = f.p1.value.length >= 8, okSame = okLen && f.p2.value === f.p1.value;
+    f.p1.closest(".field").classList.toggle("invalid", !okLen); f.p2.closest(".field").classList.toggle("invalid", okLen && !okSame);
+    if (!okLen) { f.p1.focus(); return; }
+    if (!okSame) { f.p2.focus(); return; }
+    const btn = A.$("[type=submit]", f); btn.disabled = true; btn.textContent = "Saving…";
+    const failed = () => { btn.disabled = false; btn.textContent = "Save new password"; const msg = A.$("#rsMsg"); if (msg) { msg.hidden = false; msg.className = "banner"; msg.textContent = "Something went wrong. Please try again."; } };
+    LIVE.updatePassword(f.p1.value).then((r) => {
+      const msg = A.$("#rsMsg"); if (!msg) return;
+      btn.disabled = false; btn.textContent = "Save new password";
+      msg.hidden = false;
+      if (r.error) { msg.className = "banner"; msg.textContent = r.error; return; }
+      f.p1.value = ""; f.p2.value = "";
+      A.$$("input, button", f).forEach((x) => { x.disabled = true; });
+      msg.className = "banner green"; msg.innerHTML = `Your password has been changed. <a href="#/portal">Go to the supplier portal</a>`;
+    }, failed);
+  });
+}
+
 /* ---------- Wiring ---------- */
 function init(api) {
   A = api;
   A.routes.unshift(
+    [/^\/account\/reset$/, resetPage],
     [/^\/market(?:\/(\w+))?$/, market],
     [/^\/item\/(ITM-\d+)$/, itemPage],
     [/^\/supplier\/(V-\d+)$/, supplierPage],
@@ -1328,5 +1400,5 @@ function init(api) {
     [/^\/portal(?:\/(\w+))?(?:\/([\w-]+))?$/, portal]
   );
 }
-return { init, homeSection, opsMarket, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice } };
+return { init, homeSection, opsMarket, opsAdminGate, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice } };
 })();

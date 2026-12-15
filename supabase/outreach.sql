@@ -123,7 +123,7 @@ end $$;
 drop trigger if exists outreach_messages_guard on public.outreach_messages;
 create trigger outreach_messages_guard before insert or update on public.outreach_messages for each row execute function public.guard_message();
 
-revoke execute on function public.render_template(public.outreach_templates, text, text) from public, anon;
+revoke execute on function public.render_template(public.outreach_templates, text, text) from public, anon, authenticated;   -- only the outreach trigger uses it
 revoke execute on function public.guard_template() from public, anon, authenticated;
 revoke execute on function public.guard_message() from public, anon, authenticated;
 

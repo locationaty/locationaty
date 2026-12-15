@@ -1,12 +1,11 @@
 /* Demo access: every role, what it can do, and the login to try it.
    Route: #/access (not linked from the public menus).
-   The logins here are for the client demo. Change the admin password after
-   the meeting (Supabase → Authentication → Users). */
+   Demo mode: the demo supplier logins (shared demo password) are shown to everyone.
+   Live mode: they are shown only to a signed-in admin. No admin login is ever shown here. */
 
 window.ACCESS = (() => {
 "use strict";
 let A;
-const ADMIN = { email: "locationatysa@gmail.com", password: "locationMoin123@" };
 const DEMO_PW = "demo1234";
 const SUPPLIERS = [
   { id: "V-101", email: "najdcamera@demo.locationaty.com", username: "najdcamera" },
@@ -25,6 +24,7 @@ const copyBtn = (v, label) => `<button type="button" class="acc-copy" data-copy=
 function page() {
   A.setTitle("Demo access");
   const live = isLive();
+  const showCreds = !live || LIVE.isAdmin();   // live: demo logins only for a signed-in admin
   const vendors = typeof SEED_VENDORS !== "undefined" ? SEED_VENDORS : [];
   const cats = typeof MARKET_CATS !== "undefined" ? MARKET_CATS : {};
   const supRows = SUPPLIERS.map((s) => {
@@ -32,16 +32,14 @@ function page() {
     const c = cats[v.cat] || {};
     return `<div class="acc-row" style="--acc:${c.accent || "#087d80"}">
       <div class="acc-who"><b>${esc(v.company || s.id)}</b><small>${esc(c.supplier || "")}</small></div>
-      <div class="acc-cred"><span>${live ? "Email" : "Username"}</span>${copyBtn(live ? s.email : s.username, "login")}</div>
-      <div class="acc-cred"><span>Password</span>${copyBtn(DEMO_PW, "password")}</div>
+      ${creds(s, live, showCreds)}
       <button type="button" class="btn btn-ink btn-sm" data-sup="${s.id}">Open portal</button>
     </div>`;
   }).join("");
 
   const peopleRows = PEOPLE.map((s) => `<div class="acc-row" style="--acc:#7a3b6b">
       <div class="acc-who"><b>${esc((vendors.find((x) => x.id === s.id) || {}).company || s.id)}</b><small>${esc(s.role)}</small></div>
-      <div class="acc-cred"><span>${live ? "Email" : "Username"}</span>${copyBtn(live ? s.email : s.username, "login")}</div>
-      <div class="acc-cred"><span>Password</span>${copyBtn(DEMO_PW, "password")}</div>
+      ${creds(s, live, showCreds)}
       <button type="button" class="btn btn-ink btn-sm" data-sup="${s.id}">Open profile</button>
     </div>`).join("");
   const roles = (typeof TEAM_ROLES !== "undefined" ? TEAM_ROLES : []).map((r) => `<li><b>${esc(r.key)}</b> — ${esc(r.note)} <span class="muted small">Can: ${Object.entries(r.can).filter(([, ok]) => ok).map(([k]) => k).join(", ")}</span></li>`).join("");
@@ -64,6 +62,7 @@ function page() {
 
     <section class="acc-sec">
       <div class="acc-h"><span class="acc-n">2</span><div><h2>Suppliers</h2><p class="muted">Rental houses, unit-base companies, casting agencies and fleets. Each sees only their own listings and requests.</p></div></div>
+      ${showCreds ? "" : `<p class="muted small">Demo logins are shown to signed-in LOCATIONATY admins. <a href="#/ops">Sign in at Ops</a>, then come back here.</p>`}
       <div class="acc-table">${supRows}</div>
       <details class="acc-more"><summary>Roles inside a supplier account</summary><ul>${roles}</ul><p class="muted small">Owners invite their team from <b>Team &amp; roles</b> in the portal.</p></details>
       <p class="small" style="margin-top:12px">New supplier? <a href="#/portal/signup">Create an account</a> · <a href="#/suppliers">How it works for suppliers</a></p>
@@ -74,7 +73,7 @@ function page() {
       <div class="acc-table">
         <div class="acc-row" style="--acc:#1e1e4c">
           <div class="acc-who"><b>Admin</b><small>Ops dashboard + marketplace settings</small></div>
-          ${live ? `<div class="acc-cred"><span>Email</span>${copyBtn(ADMIN.email, "email")}</div><div class="acc-cred"><span>Password</span>${copyBtn(ADMIN.password, "password")}</div>` : `<div class="acc-cred"><span>Login</span><span class="muted small">Not needed in demo mode</span></div><div></div>`}
+          ${live ? `<div class="acc-cred"><span>Login</span><span class="muted small">Your own admin login</span></div><div></div>` : `<div class="acc-cred"><span>Login</span><span class="muted small">Not needed in demo mode</span></div><div></div>`}
           <button type="button" class="btn btn-ink btn-sm" data-admin>Open Ops</button>
         </div>
       </div>
@@ -96,21 +95,22 @@ function page() {
   A.$$(".acc-copy").forEach((b) => b.addEventListener("click", () => { navigator.clipboard?.writeText(b.dataset.copy).then(() => A.toast("Copied"), () => {}); }));
   A.$$("[data-sup]").forEach((b) => b.addEventListener("click", () => openSupplier(b)));
   const ad = A.$("[data-admin]");
-  ad.addEventListener("click", () => {
-    if (!live) { location.hash = "#/ops/market"; return; }
-    busy(ad, true);
-    LIVE.signIn(ADMIN.email, ADMIN.password).then((r) => { busy(ad, false); if (r.error) return fail(r.error); location.hash = "#/ops/market"; });
-  });
+  ad.addEventListener("click", () => { location.hash = "#/ops/market"; });   // live: Ops asks for the admin's own login
 }
+const creds = (s, live, show) => show
+  ? `<div class="acc-cred"><span>${live ? "Email" : "Username"}</span>${copyBtn(live ? s.email : s.username, "login")}</div>
+      <div class="acc-cred"><span>Password</span>${copyBtn(DEMO_PW, "password")}</div>`
+  : `<div class="acc-cred"><span>Login</span><span class="muted small">Ask a LOCATIONATY admin</span></div><div></div>`;
 
 function openSupplier(b) {
   const s = [...SUPPLIERS, ...PEOPLE].find((x) => x.id === b.dataset.sup);
   if (!isLive()) { A.store.set("loc_mk_session", s.id); location.hash = "#/portal"; return; }
+  if (!LIVE.isAdmin()) { location.hash = "#/portal/login"; return; }
   busy(b, true);
   LIVE.signIn(s.email, DEMO_PW).then((r) => { busy(b, false); if (r.error) return fail(r.error); location.hash = "#/portal"; });
 }
 const busy = (b, on) => { b.disabled = on; if (on) { b.dataset.t = b.textContent; b.textContent = "Signing in…"; } else if (b.dataset.t) b.textContent = b.dataset.t; };
-const fail = (msg) => { const m = A.$("#accMsg"); if (m) m.textContent = `Couldn't sign in: ${msg}. The demo logins may not be set up yet (run supabase/demo_accounts.sql).`; A.toast("Couldn't sign in", 4000); };
+const fail = () => { const m = A.$("#accMsg"); if (m) m.textContent = "Couldn't sign in with that demo login. The demo logins may not be set up yet (run supabase/demo_accounts.sql)."; A.toast("Couldn't sign in", 4000); };
 
 function init(api) { A = api; A.routes.unshift([/^\/access$/, page]); }
 return { init };

@@ -168,7 +168,8 @@ function statementRows(v) {
     .sort((a, b) => a.d.localeCompare(b.d));
 }
 function downloadCSV(v) {
-  const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  // A cell starting with = + - @ would run as a formula in Excel; prefix it so it stays text.
+  const q = (s) => { let t = String(s); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
   const rows = [["Date", "Item", "Owed (SAR)", "Paid (SAR)"], ...statementRows(v).map((r) => [r.d, r.t, r.owed || "", r.sent || ""])];
   const blob = new Blob(["﻿" + rows.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `statement-${v.id}-${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -212,7 +213,7 @@ function wireInvoiceForm(main, l, redraw) {
       const r = await DB.insert("supplier_invoices", { line_id: l.id, invoice_no: f.invoice_no.value.trim(), amount: r2(f.amount.value), vat_amount: f.vat_amount.value === "" ? null : r2(f.vat_amount.value), file_path: path, submitted_at: nowISO() });
       if (r && r.error) { btn.disabled = false; btn.textContent = "Send invoice"; return; }
       A.toast("Invoice sent to One Click"); redraw();
-    } catch (err) { btn.disabled = false; btn.textContent = "Send invoice"; A.toast(`Couldn't send: ${err.message || err}`, 5000); }
+    } catch (err) { btn.disabled = false; btn.textContent = "Send invoice"; A.toast(`Couldn't send: ${LIVE.safeError(err)}`, 5000); }
   });
 }
 function statement(main, v) {

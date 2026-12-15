@@ -115,7 +115,8 @@ function opsPage(main, q) {
       <div style="display:grid;gap:16px;align-content:start">
         ${isAdmin() ? `<form class="box src-form" id="agEdit"><div class="box-h"><h2>${edit ? `Draft version ${edit.version}` : "New version"}</h2><span class="muted small">Admins only</span></div>
           <div class="prj-grid" style="padding:12px 14px 0"><label class="wide">Title <input name="title" maxlength="140" required value="${esc((edit || cur || { title: KIND[kind] }).title)}"></label>
-          <label class="wide">Text <textarea name="body" rows="14" maxlength="30000" required>${esc((edit || cur || { body: "" }).body)}</textarea></label></div>
+          <label class="wide">Text <textarea name="body" rows="14" maxlength="30000" required>${esc((edit || cur || { body: "" }).body)}</textarea></label>
+          <label class="wide">Legal approval reference <input name="approval" maxlength="300" placeholder="e.g. counsel memo and date (needed to publish once the legal rules are installed)"></label></div>
           <div style="padding:10px 14px 14px;display:flex;gap:8px"><button class="btn btn-sm" type="submit" name="act" value="save">Save draft</button><button class="btn btn-sm btn-ink" type="submit" name="act" value="publish">Publish ${edit ? "version " + edit.version : "as a new version"}</button></div></form>` : ""}
         ${kind === "supplier_terms" && cur ? `<section class="box"><div class="box-h"><h2>Not accepted yet</h2><span class="muted small">${missing.length} of ${vendors.length} suppliers</span></div>${missing.map((v) => `<div class="qrow"><span class="pri med"></span><div class="t">${esc(v.company)}</div><span></span></div>`).join("") || `<p class="muted small" style="padding:0 14px">Every active supplier has accepted.</p>`}</section>` : ""}
       </div>
@@ -131,8 +132,10 @@ function opsPage(main, q) {
     if (title.length < 3 || body.length < 20) return A.toast("Add a title and the full text");
     if (act === "publish" && !A.armed(e.submitter, "Publish — suppliers must accept again?")) return;
     const pub = act === "publish" ? nowISO() : null;
-    if (edit) DB.update("agreements", edit.id, { title, body, published_at: pub });
-    else DB.insert("agreements", { kind, version: Math.max(0, ...vs.map((a) => a.version)) + 1, title, body, published_at: pub, created_by: (DB.me() || {}).id || null, created_at: nowISO() });
+    const approval = String(f.approval.value || "").trim();
+    const legal = pub && approval ? { legal_approval_ref: approval } : {};   // supabase/legal.sql refuses to publish without it
+    if (edit) DB.update("agreements", edit.id, { title, body, published_at: pub, ...legal });
+    else DB.insert("agreements", { kind, version: Math.max(0, ...vs.map((a) => a.version)) + 1, title, body, published_at: pub, created_by: (DB.me() || {}).id || null, created_at: nowISO(), ...legal });
     if (pub && kind === "supplier_terms" && DB.mode === "demo") vendors.forEach((v) => DB.insert("notifications", { vendor_id: v.id, line_id: null, kind: "agreement", hours_before: null, body: "One Click's supplier terms were updated. Read and accept them in Agreements before your next job.", created_at: nowISO(), read_at: null }));
     A.toast(pub ? "Published" : "Draft saved"); opsPage(main, q);
   });

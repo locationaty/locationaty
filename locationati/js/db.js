@@ -20,6 +20,9 @@ let signedIn = false, isStaffNow = false;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const live = () => !!(window.LIVE && LIVE.enabled && LIVE.client);
 const sb = () => LIVE.client;
+const safe = (e) => (window.LIVE && LIVE.safeError ? LIVE.safeError(e) : "Something went wrong. Please try again.");
+const CONFLICT = "Someone else changed this record. We reloaded the latest version.";
+const failed = new Set();    // tables that could not be read (live): screens show an error with a retry
 
 /* opt.own: signed-in suppliers also read this table (row level security returns only their own rows);
    a string names the view they read instead (one that leaves out internal columns). */
@@ -62,7 +65,9 @@ async function loadLive(name, staff, user) {
   const src = sourceOf(d, name, staff, user);
   if (!src) { mem.set(name, []); return; }
   const { data, error } = await readAll(() => { let q = sb().from(src).select("*"); if (d.order) q = q.order(d.order, { ascending: true }); return q.order(d.key, { ascending: true }); });
-  if (error) { console.warn(`${src}:`, error.message); mem.set(name, []); return; }
+  if (error) { console.warn(`${src}:`, error.message); failed.add(name); mem.set(name, []); return; }
+  failed.delete(name);
+  vers.delete(name);
   mem.set(name, data);
   loaded.add(name);
 }
@@ -70,7 +75,7 @@ async function loadLive(name, staff, user) {
 function merge(name, rows) {
   const k = defs.get(name).key; const list = mem.get(name) || [];
   const have = new Map(list.map((r, i) => [r[k], i]));
-  for (const r of rows) { const i = have.get(r[k]); if (i == null) list.push(r); else list[i] = r; }
+  for (const r of rows) { const i = have.get(r[k]); if (i == null) list.push(r); else list[i] = r; vers.get(name)?.delete(r[k]); }
   mem.set(name, list);
 }
 /* Lazy tables: read the whole table once (small lookups) … */
@@ -109,6 +114,7 @@ async function ready(opts = {}) {
     return;
   }
   mode = "live";
+  failed.clear();
   const user = LIVE.sessionUser ? await LIVE.sessionUser() : LIVE.user();
   signedIn = !!user;
   // Whether this login is staff decides which tables to read. The answer from last time is used
@@ -135,22 +141,43 @@ function send(name, op, row, undo) {
   const k = defs.get(name).key;
   queue = queue.then(async () => {
     let res;
-    if (op === "insert") res = await sb().from(name).insert(row).select().maybeSingle();
-    else if (op === "update") res = await sb().from(name).update(row).eq(k, row[k]).select().maybeSingle();
+    // updated_at is never sent: the database trigger sets it.
+    const { updated_at: loadedAt, ...body } = row;
+    const versioned = op === "update" && "updated_at" in row;
+    if (op === "insert") res = await sb().from(name).insert(body).select().maybeSingle();
+    else if (op === "update") {
+      // Optimistic concurrency: the update only applies if the row still has the version this browser read.
+      const v = versioned ? (vers.get(name)?.get(row[k]) ?? loadedAt) : null;
+      let q = sb().from(name).update(body).eq(k, row[k]);
+      if (v) q = q.eq("updated_at", v);
+      res = await q.select().maybeSingle();
+      if (versioned && !res.error && !res.data) {
+        undo();
+        toast(CONFLICT, 6000);
+        await (defs.get(name).lazy && !loaded.has(name) ? reloadPart(name) : loadLive(name, isStaffNow, signedIn));
+        changed();
+        return;
+      }
+    }
     else res = await sb().from(name).delete().eq(k, row[k]);
     if (res.error) {
       undo();
-      toast(`Couldn't save: ${res.error.message}`, 5000);
+      toast(`Couldn't save: ${safe(res.error)}`, 5000);
       changed();
       return;
     }
-    // The database may fill in or correct fields (timestamps, guarded columns): keep its copy.
+    // The database may fill in or correct fields (timestamps, guarded columns): keep its copy,
+    // unless the record was edited again here meanwhile (that edit is still queued).
     if (res.data && op !== "remove") {
       const list = mem.get(name); const i = list.findIndex((x) => x[k] === row[k]);
-      if (i >= 0) list[i] = res.data;
+      if (res.data.updated_at) { if (!vers.has(name)) vers.set(name, new Map()); vers.get(name).set(row[k], res.data.updated_at); }
+      if (i >= 0) { if (list[i] === row) list[i] = res.data; else if (res.data.updated_at && "updated_at" in list[i]) list[i].updated_at = res.data.updated_at; }
     }
-  }).catch((e) => { undo(); toast(`Couldn't save: ${e.message || "check your connection"}`, 5000); changed(); });
+  }).catch((e) => { undo(); toast(`Couldn't save: ${safe(e)}`, 5000); changed(); });
 }
+/* Versions written by this browser (table -> id -> updated_at the database returned), so two quick
+   edits of the same record don't trip over each other. Cleared whenever a table is read again. */
+const vers = new Map();
 
 function insert(name, row) {
   const k = defs.get(name).key;
@@ -168,7 +195,7 @@ function update(name, id, patch) {
   if (i < 0) return null;
   const before = list[i];
   const after = { ...before, ...patch, [k]: id };
-  if ("updated_at" in before) after.updated_at = new Date().toISOString();
+  if (mode !== "live" && "updated_at" in before) after.updated_at = new Date().toISOString();   // live: the database sets it
   list[i] = after;
   send(name, "update", after, () => { const j = list.findIndex((x) => x[k] === id); if (j >= 0) list[j] = before; });
   return clone(after);
@@ -188,7 +215,7 @@ function remove(name, id) {
 async function call(fn, args, demo, tables = []) {
   if (mode !== "live") { const r = demo(); changed(); return r; }
   const { data, error } = await sb().rpc(fn, args);
-  if (error) { toast(error.message, 5000); return { error: error.message }; }
+  if (error) { const msg = safe(error); toast(msg, 5000); return { error: msg }; }
   // A lazy table read only in part is reloaded for those rows; the rest are read in full.
   await Promise.all(tables.map((n) => (defs.get(n).lazy && !loaded.has(n) ? reloadPart(n) : loadLive(n, isStaffNow, signedIn))));
   changed();
@@ -223,6 +250,7 @@ return {
   define, ready, all, get, insert, update, remove, reset, uid, call, need, fetch: fetchRows, reload,
   onChange: (f) => listeners.add(f),
   get mode() { return mode; },
+  failed: () => [...failed],
   me: () => staffMe && clone(staffMe),
   isStaff: () => mode === "demo" || !!staffMe
 };

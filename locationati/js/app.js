@@ -222,9 +222,44 @@ function route() {
   routing = true;
   try { renderRoute(); } finally { routing = false; }
 }
+/* Supabase sends people back from an email link with tokens or an error in the address
+   ("#access_token=…&type=recovery", "#error=…&error_description=…", sometimes after "#/account/reset").
+   Read it, take it out of the address bar and open the right page instead of "not found". */
+function authReturn(raw) {
+  const at = raw.search(/(?:^|[#&?/])(access_token|error|error_description|error_code)=/);
+  if (at < 0) return false;
+  const p = new URLSearchParams(raw.slice(at).replace(/^[#&?/]/, ""));
+  history.replaceState(null, "", location.pathname + location.search + "#/account/reset");
+  if (p.get("error") || p.get("error_code") || p.get("error_description")) { location.hash = "#/account/reset?link=bad"; return true; }
+  if (p.get("type") === "recovery" && p.get("access_token") && window.LIVE && LIVE.enabled && LIVE.useRecoveryTokens) {
+    view.innerHTML = `<div class="wrap empty"><p class="muted">Checking your reset link…</p></div>`;
+    LIVE.useRecoveryTokens(p.get("access_token"), p.get("refresh_token") || "").then((r) => { location.hash = r.error ? "#/account/reset?link=bad" : "#/account/reset"; route(); });
+    return true;
+  }
+  if (p.get("type") !== "recovery") history.replaceState(null, "", location.pathname + location.search + "#/portal");
+  route();
+  return true;
+}
+/* Live mode: every Ops page is for One Click staff and admins. The database enforces this too;
+   this keeps the screens (and their counts) away from everyone else. Demo mode stays open. */
+const opsLocked = () => !!(window.LIVE && LIVE.enabled && !LIVE.isAdmin() && !(window.DB && DB.mode === "live" && DB.me()));
+function opsGate() {
+  setTitle("Ops — sign in");
+  view.innerHTML = `<div class="ops"><div class="ops-main" id="opsMain" style="margin:0 auto"></div></div>`;
+  MARKET.opsAdminGate($("#opsMain"), { title: "Ops", sub: "One Click team · staff and admins only", after: route });
+}
+/* Live mode: the database couldn't be read. Say so and offer a retry instead of a blank page. */
+let liveDown = false;
+function liveError() {
+  setTitle("Couldn't load");
+  view.innerHTML = `<div class="wrap empty" role="alert"><h2>We couldn't load the latest data.</h2><p class="muted">Check your connection, then try again.</p><button class="btn btn-ink" type="button" id="liveRetry">Try again</button></div>`;
+  $("#liveRetry").addEventListener("click", (e) => { e.target.disabled = true; e.target.textContent = "Loading…"; startLive(); });
+}
 function renderRoute() {
   if (window.PUBLISH) PUBLISH.sync(fmtDate); // locations published from Ops → Sourcing
   const raw = location.hash.slice(1) || "/";
+  if (authReturn(raw)) return;
+  if (liveDown) return liveError();
   let [path, qs] = raw.split("?");
   if (path.length > 1) path = path.replace(/\/+$/, ""); // "#/portal/" works like "#/portal"
   const q = new URLSearchParams(qs || "");
@@ -233,6 +268,7 @@ function renderRoute() {
   $$(".demo-switch a").forEach((a) => a.classList.toggle("on", a.getAttribute("href").slice(1).split("/")[1] === (surface === "discover" ? "" : surface)));
   $$(".main-nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + path || (a.getAttribute("href") === "#/market" && /^\/(market|item|supplier)/.test(path)) || (a.getAttribute("href") === "#/library" && path === "/library")));
   view.onclick = view.onchange = view.onsubmit = null;
+  if (surface === "ops" && opsLocked()) { opsGate(); applyLang(); window.scrollTo(0, 0); return; }
   for (const [re, fn] of routes) {
     const m = path.match(re);
     if (m) { fn(m, q); break; }
@@ -243,6 +279,8 @@ function renderRoute() {
   window.__keepScroll = false;
 }
 window.addEventListener("hashchange", route);
+// The skip link jumps to the main content; it is not a page of its own.
+document.querySelector(".skip")?.addEventListener("click", (e) => { e.preventDefault(); view.setAttribute("tabindex", "-1"); view.focus(); });
 
 function setTitle(s) { document.title = s ? `${s} — LOCATIONATY` : "LOCATIONATY — Filming locations in Riyadh"; }
 function notFound() { setTitle("Not found"); view.innerHTML = `<div class="wrap empty"><h2>That page doesn't exist.</h2><p class="muted">It may have moved, or the link was typed wrong.</p><a class="btn" href="#/explore">${t("Explore locations")}</a></div>`; }
@@ -642,7 +680,7 @@ function roomPlan(l) {
     const ext = [[0, 0, 0], [L, 0, 0], [0, 0, W], [L, 0, W], [0, H, 0], [L, H, 0], [0, H, W]].map((q) => iso(...q));
     const xs = ext.map((q) => q[0]), ys = ext.map((q) => q[1]), pad = fs * 1.2;
     const vx = Math.min(...xs) - pad, vy = Math.min(...ys) - pad, vw = Math.max(...xs) - vx + pad + (H ? fs * 3.2 : 0), vh = Math.max(...ys) - vy + pad + fs * 1.6;
-    return `<figure class="sp-cell" data-bw="${f2(vw)}"><svg viewBox="${f2(vx)} ${f2(vy)} ${f2(vw)} ${f2(vh)}" style="font-size:${fs}px" role="img" aria-label="${esc(r.name)} in 3D">
+    return `<figure class="sp-cell" data-bw="${f2(vw)}"><svg viewBox="${f2(vx)} ${f2(vy)} ${f2(vw)} ${f2(vh)}" style="font-size:${fs}px" role="group" aria-label="${esc(r.name)} in 3D">
       <g class="sp-room" data-room="${r.i}" tabindex="0" role="button" aria-label="${esc(r.name)}">${walls}<polygon class="sp-floor" points="${P([[0, 0, 0], [L, 0, 0], [L, 0, W], [0, 0, W]])}"/><g class="sp-grid">${grid}</g>${ceil}${person}
       ${tx([L / 2, 0, W], `${L} m`, 0, fs * 1.5)}${tx([L, 0, W / 2], `${W} m`, fs * 1.4, fs * 1.0)}</g></svg>
       <figcaption data-room="${r.i}"><b>${esc(r.name)}</b><span>${L}×${W} m · ${Math.round(area(r))} m²${H ? "" : " · open air"}</span></figcaption></figure>`;
@@ -663,7 +701,7 @@ function roomPlan(l) {
     return `<g class="sp-room" data-room="${r.i}" tabindex="0" role="button" aria-label="${esc(r.name)}"><rect class="sp-floor" x="${r.ox}" y="0" width="${r.l}" height="${r.w}" rx=".15"/>${label}<text class="sp-dim" x="${cx}" y="${-pfs * .5}">${r.l} m</text></g>`;
   }).join("");
   const car = `<g class="sp-car" transform="translate(0,${carY})"><rect width="4.5" height="1.8" rx=".45"/><rect class="w" x="2.9" y=".22" width=".75" height="1.36" rx=".18"/><rect class="w" x=".55" y=".3" width=".55" height="1.2" rx=".15"/><text class="sp-dim" x="5.1" y="1.15" style="text-anchor:start">Car, 4.5 m</text></g>`;
-  const planSVG = `<svg class="sp-plan" viewBox="${-1.2} ${-pfs * 2.2} ${pw + 6} ${ph + pfs * 2.6}" role="img" aria-label="Floor plan drawn to scale" style="font-size:${pfs}px"><g class="sp-pgrid">${pgrid}</g>${planRooms}${car}</svg>`;
+  const planSVG = `<svg class="sp-plan" viewBox="${-1.2} ${-pfs * 2.2} ${pw + 6} ${ph + pfs * 2.6}" role="group" aria-label="Floor plan drawn to scale" style="font-size:${pfs}px"><g class="sp-pgrid">${pgrid}</g>${planRooms}${car}</svg>`;
 
   const info = rooms.map((r) => { const a = area(r); return { i: r.i, name: r.name, area: Math.round(a), crew: Math.max(2, Math.floor(a / 2.5)), h: r.h, doors: r.doors || "" }; });
   return `<div class="sp" data-view="iso" data-rooms="${esc(JSON.stringify(info))}" data-active="${big.i}">
@@ -1043,12 +1081,16 @@ function ops(m, q, listingId) {
       ${nav.map(([k, lb, n]) => `<a href="#/ops/${k}" class="${tab === k ? "on" : ""}">${lb}${n ? `<span class="n">${n}</span>` : ""}</a>`).join("")}
       <div class="sep"></div>
       <a href="#/crew/field">Scout app</a>${window.INSPECT ? `<a href="#/crew/site">Location manager</a>` : ""}<a href="#/crew">Crew &amp; talent</a><a href="#/portal">Supplier portal</a><a href="#/">Public site</a>
-      <div class="me">Signed in as Abdullah · Admin</div>
+      <div class="me">${window.LIVE && LIVE.enabled ? `Signed in as ${esc((DB.me() || {}).name || (LIVE.user() || {}).email || "")} · ${LIVE.isAdmin() ? "Admin" : "Staff"}` : "Signed in as Abdullah · Admin (demo)"}</div>
     </nav>
     <div class="ops-main" id="opsMain"></div>
   </div>
   <div class="modal" id="qModal" hidden></div>`;
   const main = $("#opsMain");
+  if (window.DB && DB.failed().length) {
+    main.insertAdjacentHTML("beforebegin", `<div class="banner" role="alert" style="margin:12px 16px 0">Some operations data couldn't be loaded, so lists may be incomplete. <button class="btn btn-sm" type="button" id="dbRetry">Try again</button></div>`);
+    $("#dbRetry").addEventListener("click", (e) => { e.target.disabled = true; DB.reload(DB.failed()).then(route); });
+  }
   const ext = OPS_TABS.find((x) => x.key === tab);
   if (listingId) opsWizard(main, listingId, q && q.get("step"));
   else if (ext) ext.render(main, q, m[2]);
@@ -1136,7 +1178,7 @@ function opsLeads(main) {
     const q = e.target.closest("[data-quote]"); if (q) quoteModal(q.dataset.quote, () => opsLeads(main));
     if (e.target.id === "csv") {
       const rows = [["ref", "created", "stage", "type", "company", "name", "production", "dates", "crew", "locations", "owner", "next"], ...getLeads().map((l) => [l.ref, l.created, l.stage, l.type, l.company, l.name, l.production, l.dates, l.crew, l.locations.join(" "), l.owner || "", l.next])];
-      const csv = rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const csv = rows.map((r) => r.map((c) => { let t = String(c ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }).join(",")).join("\n");
       (navigator.clipboard ? navigator.clipboard.writeText(csv) : Promise.reject()).then(() => toast("Leads copied as CSV — paste into Excel or Google Sheets", 4000), () => toast("This browser blocked copying. Try again from a desktop browser.", 4000));
     }
   };
@@ -1814,12 +1856,34 @@ if (window.JOBOPS) JOBOPS.init(OPS_API);
 if (window.TALENT) TALENT.init({ $, $$, view, setTitle, toast, TODAY, routes, go: (h) => { if (location.hash === h) route(); else location.hash = h; } });
 if (window.ACCESS) ACCESS.init({ $, $$, view, setTitle, toast, store, routes });
 if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });
-/* Live backend: load from Supabase first. If it can't be reached, fall back to demo data.
-   The operations modules' tables (js/db.js) load after the marketplace. */
+/* Live backend: load from Supabase first. If it can't be reached, show an error with a retry
+   (never demo data: a visitor would think their changes were saved). */
 const loadDB = () => (window.DB ? DB.ready({ toast }).catch((e) => { console.error(e); toast("Couldn't load operations data", 5000); }) : Promise.resolve());
+const PRIVATE = /^#\/(portal|ops)(?![\w-])/;
+function startLive() {
+  // The marketplace and the operations tables load side by side, not one after the other.
+  return Promise.all([LIVE.init({
+    toast,
+    onAuth: loadDB,                                   // after sign-in / sign-out: read the tables this login may see
+    onReload: route,                                  // after a save conflict reloaded the data
+    onRecovery: () => { if (!/^#\/account\/reset/.test(location.hash)) location.hash = "#/account/reset"; else route(); },
+    onSignedOut: () => {                              // signed out in another tab, or the session expired
+      loadDB().then(() => {
+        const h = location.hash;
+        if (!PRIVATE.test(h)) { route(); return; }
+        toast("You've been signed out", 4000);
+        if (h.startsWith("#/portal")) { const next = h.split("?")[0]; const to = "#/portal/login" + (/^#\/portal\/(login|signup|logout)/.test(next) ? "" : "?next=" + encodeURIComponent(next)); if (location.hash === to) route(); else location.hash = to; }
+        else route();                                 // Ops shows its sign-in screen
+      });
+    }
+  }), loadDB()]).then(() => {
+    liveDown = false;
+    // A reset link supabase-js read before the app was listening: open the new-password page.
+    if (LIVE.inRecovery() && !/^#\/account\/reset/.test(location.hash)) location.hash = "#/account/reset"; else route();
+  }, (e) => { console.error(e); liveDown = true; route(); });
+}
 if (window.LIVE && LIVE.enabled) {
   view.innerHTML = `<div class="wrap empty"><p class="muted">Loading…</p></div>`;
-  // The marketplace and the operations tables load side by side, not one after the other.
-  Promise.all([LIVE.init({ toast }), loadDB()]).then(route, (e) => { console.error(e); LIVE.enabled = false; toast("Couldn't reach the database — showing demo data", 5000); loadDB().then(route); });
+  startLive();
 } else loadDB().then(route);
 })();

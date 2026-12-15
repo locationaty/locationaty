@@ -7,6 +7,8 @@ The site works in two modes:
 ## 1. Supabase (about 10 minutes)
 1. Sign in at https://supabase.com and click **New project**. Region: closest to Saudi, e.g. *Middle East (Bahrain)* or *Frankfurt*.
 2. Open **SQL Editor → New query**, paste all of `supabase/schema.sql` and click **Run**.
+   Then run `supabase/talent_crew.sql` and `supabase/hardening.sql` the same way. `hardening.sql` adds the request and size limits (one visitor can't flood booking requests) and must not be skipped.
+   `supabase/demo_accounts.sql` is optional: it creates the demo supplier logins listed on `/#/access`. It does not create an admin login (see step 2).
 3. **Authentication → Sign In / Providers → Email**: for quick demos, turn **Confirm email** off. If you leave it on, suppliers must click the email link before their first sign-in. That works too.
 4. **Project Settings → API**: copy the **Project URL** and the **anon public** key.
 5. Put them in `locationati/js/config.js`:
@@ -50,10 +52,12 @@ Run these in **SQL Editor** after step 3, one at a time and in this order (each 
 
 ## 5. Field execution and finance (Ops → Field, Agreements, Finance; Supplier studio → Earnings)
 Run these in **SQL Editor** after step 4, one at a time and in this order (each is safe to run again):
-`supabase/performance.sql` → `supabase/checkins.sql` → `supabase/field.sql` → `supabase/inspections.sql` → `supabase/agreements.sql` → `supabase/invoices.sql` → `supabase/payouts.sql`, then `supabase/performance.sql` once more (it adds indexes for the new tables and makes every security rule run once per query).
+`supabase/performance.sql` → `supabase/checkins.sql` → `supabase/field.sql` → `supabase/inspections.sql` → `supabase/agreements.sql` → `supabase/invoices.sql` → `supabase/payouts.sql` → `supabase/finance_audit.sql` → `supabase/job_runs.sql`, then `supabase/performance.sql` once more (it adds indexes for the new tables and makes every security rule run once per query).
 
 - Arrival photos, condition-report photos/videos and supplier invoices go to a **private** storage bucket (`field-evidence`) created by `checkins.sql`. Only staff and the supplier on that job can open them, through links that expire after an hour.
 - The supplier terms and client booking terms are saved as **unpublished drafts**. Saudi counsel must finalise the wording; then an admin publishes them from **Ops → Agreements**. Until a version is published, nothing is blocked.
+- `finance_audit.sql` keeps an audit log of finance actions (invoices, payments, refunds, payouts, handovers, finance settings, report downloads), stops the same payment reference being recorded twice on one invoice, and adds the revenue, cost and margin report in Ops → Finance. Only admins can download the report.
+- `job_runs.sql` logs every run of the reminders and field-alerts job, shows its health in Ops → Finance → Scheduled jobs (with a Run now button), and moves the pg_cron schedule onto the monitored runner. If you switch pg_cron on later, run `job_runs.sql` again.
 - Late/absent alerts are worked out whenever someone opens the site. With **pg_cron** switched on, run `field.sql` again and they run every 5 minutes.
 - Check **Ops → Finance → Invoice settings** (VAT number, CR number, bank details) before issuing the first real invoice.
 - Money is not moved by the site: client payments and supplier payouts are recorded after they happen (bank transfer or a licensed payment provider).
@@ -65,6 +69,14 @@ Run `supabase/section04.sql` in **SQL Editor** after step 5, then `supabase/perf
 - **Before running it:** suppliers that are already marked verified stay verified, but have no documents on file. If an admin later removes and gives back their verification, the required documents must be uploaded or recorded as "seen offline" in **Ops → Verification** first.
 - From now on only active, verified, not suspended suppliers can be offered or accept a job or a booking request, and a job that has been offered can't be deleted or quietly moved to another supplier: use **Reassign** on the project line. Every change is kept in the job's history.
 
+## Last: security hardening (run after every other file)
+Run `supabase/section01.sql` last, and again whenever you add or re-run any other file:
+- public views become read-only (a write through a view would skip the table's security rules),
+- logged-out visitors can only call the database functions the site uses,
+- changes to suppliers, listings, booking requests, settings, admins and staff are kept in an audit log that staff can read and nobody can edit.
+
+The database checks for these and the earlier files run locally with `bash tests/db/run.sh` (needs PostgreSQL 16 on the machine; nothing is sent to Supabase).
+
 ## 6. Deploys (GitHub → Vercel)
 Code lives in the private repo `locationaty/locationaty`. Every push deploys automatically (GitHub Actions → "Deploy to Vercel"):
 - `staging` → https://locationaty-staging.vercel.app (Vercel sign-in required)
@@ -72,6 +84,17 @@ Code lives in the private repo `locationaty/locationaty`. Every push deploys aut
 
 Each deploy first runs the automated walkthrough test; if it finds an error, nothing is deployed.
 Always push to `staging`, check it, then fast-forward `main`.
+
+## 7. Legal, compliance and account restrictions (supabase/legal.sql, run last)
+Run `supabase/legal.sql` after every other setup file above (steps 1 to 5 and any later database steps), then `supabase/performance.sql` once more. It is safe to run again.
+
+- **It ships switched off.** Nothing is blocked, nobody is signed out and no device or network data is collected until an admin runs `select public.set_legal_enforcement(true, '<legal approval reference and date>');`. Legal must first approve the contract wording, the penalty terms, the identity/device signals and the restriction rules. While it is off, every rule still runs and writes what it would have blocked to the restricted audit trail (`legal_audit`, action `shadow_block`).
+- `select public.legal_readiness();` shows what is still missing before it can be switched on (an approved jurisdiction and a published version of every required agreement).
+- The NDA, non-circumvention agreement and the four penalty terms are saved as **placeholders**. They can't be published or approved until legal's final text replaces them. Publishing any agreement now needs a legal approval reference (Ops → Agreements has a field for it).
+- Add the legal team with `insert into public.legal_team (user_id, role) values ('<auth user id>', 'reviewer' | 'approver');`. Admins count as approvers.
+- Signed agreements and incident evidence go to a private bucket, `legal-docs`.
+- With **pg_cron** switched on, run `legal.sql` again: restrictions that start later and the retention clean-up then run hourly.
+- Database tests: `bash tests/sql/run.sh` (needs a local PostgreSQL 16).
 
 ## What's live vs still demo
 | Live in Supabase | Still demo (browser only) |

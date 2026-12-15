@@ -54,9 +54,11 @@ async function sync() {
   if (DB.mode === "demo") return demoSync();
   if (queued || !(window.LIVE && LIVE.user())) return;
   queued = true;
-  // Reminders and field alerts together (supabase/field.sql); before that file is run, reminders only.
-  const all = await LIVE.client.rpc("queue_all_due");
-  if (all.error) await DB.call("queue_due_notifications", {}, () => 0, ["notifications"]);
+  // Through the monitored runner (supabase/job_runs.sql), which logs runs and failures; before that
+  // file is run, reminders and field alerts together (field.sql); before that, reminders only.
+  let r = await LIVE.client.rpc("run_job", { p_job: "reminders", p_trigger: "site" });
+  if (r.error) r = await LIVE.client.rpc("queue_all_due");
+  if (r.error) await DB.call("queue_due_notifications", {}, () => 0, ["notifications"]);
   else await DB.reload(["notifications"]);
 }
 
