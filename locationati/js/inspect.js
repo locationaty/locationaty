@@ -183,7 +183,7 @@ function siteReport(view, q, lineId) {
         const path = await EVIDENCE.upload(file, l.id, phase);
         DB.insert("inspection_items", { inspection_id: r.id, area: f.dataset.area, condition: f.condition.value, note: String(f.note.value || "").trim() || null, media_path: path, created_at: nowISO() });
         A.toast("Saved"); draw();
-      } catch (err) { btn.disabled = false; btn.textContent = "Save area"; A.toast(`Couldn't save: ${err.message || err}`, 5000); }
+      } catch (err) { btn.disabled = false; btn.textContent = "Save area"; A.toast(`Couldn't save: ${LIVE.safeError(err)}`, 5000); }
       return;
     }
     if (f.id === "insSubmit") {

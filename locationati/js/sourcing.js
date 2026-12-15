@@ -215,7 +215,7 @@ function addModal() {
     if (d.pin.trim() && !pin) { A.toast("Couldn't read that map pin. Paste a Google Maps link or \"24.71, 46.67\".", 4000); return; }
     let l;
     try { l = createLocation({ ...d, name: d.name.trim(), lat: pin?.lat, lng: pin?.lng, assigned_to: (DB.me() || {}).id || null }); }
-    catch (err) { return A.toast(err.message || String(err), 5000); }
+    catch (err) { return A.toast(LIVE.safeError(err), 5000); }
     close(); A.toast(`${l.id} added`); A.go("#/ops/sourcing/" + l.id);
   });
 }
@@ -411,7 +411,7 @@ function wireRecord(main, l) {
     if (kind === "photo") {
       const file = f.file.files[0]; let url = txt(d.url);
       if (!file && !url) return A.toast("Choose a photo or paste a link");
-      try { if (file) url = await photoUrl(file, l.id); } catch (err) { return A.toast(`Photo upload failed: ${err.message || err}`, 5000); }
+      try { if (file) url = await photoUrl(file, l.id); } catch (err) { return A.toast(`Photo upload failed: ${LIVE.safeError(err)}`, 5000); }
       const n = DB.all("location_photos", (p) => p.location_id === l.id).length;
       DB.insert("location_photos", { location_id: l.id, url, origin: d.origin, approved: false, sort: n, caption: null, created_at: nowISO() });
       A.toast(d.origin === "source" ? "Added for internal scouting (can't be published)" : "Photo added — approve it to use it on the website");

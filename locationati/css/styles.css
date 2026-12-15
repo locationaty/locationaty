@@ -345,6 +345,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .form-layout aside ol { padding-inline-start: 18px; margin: 0 0 24px; color: var(--muted); }
 .form-layout aside li { margin-bottom: 8px; }
 .form { display: grid; gap: 22px; max-width: 640px; }
+.form[hidden] { display: none; }
 .form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 18px; }
 .form legend { font-family: var(--serif); font-size: 20px; margin-bottom: 4px; padding: 0; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
