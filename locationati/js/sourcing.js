@@ -171,7 +171,9 @@ function modal(html) {
   const md = document.createElement("div");
   md.className = "modal"; md.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true">${html}</div>`;
   document.body.appendChild(md);
-  const close = () => { md.remove(); document.removeEventListener("keydown", onKey); };
+  const h = md.querySelector("h2"); if (h) { h.id = h.id || `mdT${Date.now()}`; md.firstChild.setAttribute("aria-labelledby", h.id); } // the dialog is named by its heading
+  const opener = document.activeElement;
+  const close = () => { md.remove(); document.removeEventListener("keydown", onKey); if (opener && opener.isConnected) opener.focus(); };
   const onKey = (e) => { if (e.key === "Escape") close(); };
   document.addEventListener("keydown", onKey);
   md.addEventListener("click", (e) => { if (e.target === md || e.target.closest("[data-close]")) close(); });

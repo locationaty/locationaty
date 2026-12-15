@@ -39,7 +39,9 @@ function page(m, q) {
   if (s.g) list = list.filter((l) => l.group === s.g);
   if (s.av) list = list.filter((l) => l.avail === "both" || l.avail === s.av);
   if (s.priced) list = list.filter((l) => l.lo != null);
-  if (s.q) { const w = s.q.toLowerCase().split(/\s+/).filter(Boolean); list = list.filter((l) => { const h = `${l.rn} ${l.name} ${l.type} ${LIBRARY_GROUPS[l.group]}`.toLowerCase(); return w.every((x) => h.includes(x)); }); }
+  const rnQ = s.q.trim().match(/^rn\s*#?\s*(\d+)$/i); // "RN 12" as printed on the card means that one location
+  if (rnQ) list = list.filter((l) => l.rn === rnQ[1]);
+  else if (s.q) { const w = s.q.toLowerCase().split(/\s+/).filter(Boolean); list = list.filter((l) => { const h = `${l.rn} ${l.name} ${l.type} ${LIBRARY_GROUPS[l.group]}`.toLowerCase(); return w.every((x) => h.includes(x)); }); }
   if (s.sort === "price") list.sort((a, b) => (a.lo ?? 1e9) - (b.lo ?? 1e9));
   else if (s.sort === "name") list.sort((a, b) => a.name.localeCompare(b.name));
   const priced = LIBRARY.filter((l) => l.lo != null);
@@ -56,10 +58,10 @@ function page(m, q) {
         <div><b>${sar(Math.min(...priced.map((l) => l.lo)))}</b><span>lowest day rate</span></div>
       </div>
     </div>
-    <div class="lib-groups" role="tablist" aria-label="Location types">
-      <a href="${link({ ...s, g: "" })}" class="${!s.g ? "on" : ""}">All <span class="mono">${LIBRARY.length}</span></a>
-      ${Object.entries(LIBRARY_GROUPS).map(([k, lb]) => `<a href="${link({ ...s, g: k })}" class="${s.g === k ? "on" : ""}" style="--g:var(--lib-${k})">${GI[k]}${esc(lb)} <span class="mono">${counts[k]}</span></a>`).join("")}
-    </div>
+    <nav class="lib-groups" aria-label="Location types">
+      <a href="${link({ ...s, g: "" })}" class="${!s.g ? "on" : ""}"${!s.g ? ' aria-current="page"' : ""}>All <span class="mono">${LIBRARY.length}</span></a>
+      ${Object.entries(LIBRARY_GROUPS).map(([k, lb]) => `<a href="${link({ ...s, g: k })}" class="${s.g === k ? "on" : ""}"${s.g === k ? ' aria-current="page"' : ""} style="--g:var(--lib-${k})">${GI[k]}${esc(lb)} <span class="mono">${counts[k]}</span></a>`).join("")}
+    </nav>
     <form class="lib-tools" id="libForm">
       <input type="search" name="q" value="${esc(s.q)}" placeholder="Search name, type or RN…" aria-label="Search the library">
       <select name="av" aria-label="Availability"><option value="">Any day</option><option value="weekdays" ${s.av === "weekdays" ? "selected" : ""}>Weekdays</option><option value="weekends" ${s.av === "weekends" ? "selected" : ""}>Weekends</option></select>
@@ -98,8 +100,17 @@ function request(l) {
     </form>
   </div>`;
   document.body.appendChild(md);
-  const close = () => { md.remove(); document.removeEventListener("keydown", onKey); };
-  const onKey = (e) => { if (e.key === "Escape") close(); };
+  const opener = document.activeElement;
+  const close = () => { md.remove(); document.removeEventListener("keydown", onKey); if (opener && opener.isConnected) opener.focus(); };
+  const onKey = (e) => {
+    if (e.key === "Escape") close();
+    if (e.key !== "Tab") return; // keep keyboard focus inside the dialog
+    const f = [...md.querySelectorAll("button, input, textarea, select, a[href]")].filter((x) => !x.disabled && x.offsetParent);
+    if (!f.length) return;
+    if (!md.contains(document.activeElement)) { e.preventDefault(); f[0].focus(); }
+    else if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  };
   document.addEventListener("keydown", onKey);
   md.addEventListener("click", (e) => { if (e.target === md || e.target.closest(".lib-x")) close(); });
   const f = md.querySelector("#libReq");

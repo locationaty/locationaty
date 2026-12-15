@@ -1,0 +1,8 @@
+{
+  "name": "locationaty-db-tests",
+  "private": true,
+  "type": "module",
+  "description": "Local Postgres stand-in for Supabase: loads supabase/*.sql and checks row level security.",
+  "scripts": { "test": "bash run.sh" },
+  "dependencies": { "pg": "8.13.1" }
+}

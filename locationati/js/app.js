@@ -642,7 +642,7 @@ function roomPlan(l) {
     const ext = [[0, 0, 0], [L, 0, 0], [0, 0, W], [L, 0, W], [0, H, 0], [L, H, 0], [0, H, W]].map((q) => iso(...q));
     const xs = ext.map((q) => q[0]), ys = ext.map((q) => q[1]), pad = fs * 1.2;
     const vx = Math.min(...xs) - pad, vy = Math.min(...ys) - pad, vw = Math.max(...xs) - vx + pad + (H ? fs * 3.2 : 0), vh = Math.max(...ys) - vy + pad + fs * 1.6;
-    return `<figure class="sp-cell" data-bw="${f2(vw)}"><svg viewBox="${f2(vx)} ${f2(vy)} ${f2(vw)} ${f2(vh)}" style="font-size:${fs}px" role="img" aria-label="${esc(r.name)} in 3D">
+    return `<figure class="sp-cell" data-bw="${f2(vw)}"><svg viewBox="${f2(vx)} ${f2(vy)} ${f2(vw)} ${f2(vh)}" style="font-size:${fs}px" role="group" aria-label="${esc(r.name)} in 3D">
       <g class="sp-room" data-room="${r.i}" tabindex="0" role="button" aria-label="${esc(r.name)}">${walls}<polygon class="sp-floor" points="${P([[0, 0, 0], [L, 0, 0], [L, 0, W], [0, 0, W]])}"/><g class="sp-grid">${grid}</g>${ceil}${person}
       ${tx([L / 2, 0, W], `${L} m`, 0, fs * 1.5)}${tx([L, 0, W / 2], `${W} m`, fs * 1.4, fs * 1.0)}</g></svg>
       <figcaption data-room="${r.i}"><b>${esc(r.name)}</b><span>${L}×${W} m · ${Math.round(area(r))} m²${H ? "" : " · open air"}</span></figcaption></figure>`;
@@ -663,7 +663,7 @@ function roomPlan(l) {
     return `<g class="sp-room" data-room="${r.i}" tabindex="0" role="button" aria-label="${esc(r.name)}"><rect class="sp-floor" x="${r.ox}" y="0" width="${r.l}" height="${r.w}" rx=".15"/>${label}<text class="sp-dim" x="${cx}" y="${-pfs * .5}">${r.l} m</text></g>`;
   }).join("");
   const car = `<g class="sp-car" transform="translate(0,${carY})"><rect width="4.5" height="1.8" rx=".45"/><rect class="w" x="2.9" y=".22" width=".75" height="1.36" rx=".18"/><rect class="w" x=".55" y=".3" width=".55" height="1.2" rx=".15"/><text class="sp-dim" x="5.1" y="1.15" style="text-anchor:start">Car, 4.5 m</text></g>`;
-  const planSVG = `<svg class="sp-plan" viewBox="${-1.2} ${-pfs * 2.2} ${pw + 6} ${ph + pfs * 2.6}" role="img" aria-label="Floor plan drawn to scale" style="font-size:${pfs}px"><g class="sp-pgrid">${pgrid}</g>${planRooms}${car}</svg>`;
+  const planSVG = `<svg class="sp-plan" viewBox="${-1.2} ${-pfs * 2.2} ${pw + 6} ${ph + pfs * 2.6}" role="group" aria-label="Floor plan drawn to scale" style="font-size:${pfs}px"><g class="sp-pgrid">${pgrid}</g>${planRooms}${car}</svg>`;
 
   const info = rooms.map((r) => { const a = area(r); return { i: r.i, name: r.name, area: Math.round(a), crew: Math.max(2, Math.floor(a / 2.5)), h: r.h, doors: r.doors || "" }; });
   return `<div class="sp" data-view="iso" data-rooms="${esc(JSON.stringify(info))}" data-active="${big.i}">
