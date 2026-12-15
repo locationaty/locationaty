@@ -84,6 +84,19 @@ insert into auth.users (id, email) select uid, name || '@test.local' from t.user
 insert into public.admins (user_id) select uid from t.users where name = 'admin';
 insert into public.staff (id, user_id, name) select 'ST-test-staff', uid, 'Test staff' from t.users where name = 'staff';
 update public.staff set user_id = (select uid from t.users where name = 'admin') where id = 'ST-abdullah';
+-- A visitor's booking request: through submit_request() when bookings.sql (section 03) is loaded,
+-- which is then the only way in, otherwise a plain insert. Either way the request carries a full form.
+create function t.request(p_item text) returns text language plpgsql as $$
+declare r text; d jsonb := jsonb_build_object('name', 'Visitor', 'contact', 'visitor@example.com', 'from', (current_date + 5)::text, 'qty', 1);
+begin
+  if to_regprocedure('public.submit_request(text,jsonb,text)') is not null then
+    execute 'select public.submit_request($1, $2)' into r using p_item, d;
+  else
+    r := 'MKT-T-' || p_item;   -- no "returning": visitors can't read requests back
+    insert into public.requests (ref, item_id, data) values (r, p_item, d);
+  end if;
+  return r;
+end $$;
 select t.root('admin');
 insert into public.vendors (id, user_id, cat, company, status, verified, data)
 select v.id, (select uid from t.users where name = v.who), 'cameras', v.company, v.status, v.verified, '{}'::jsonb
@@ -104,9 +117,7 @@ select t.login('supC'); select public.accept_agreement('AG-supplier-1', 'Charlie
 select t.login('supE'); select public.accept_agreement('AG-supplier-1', 'Echo Owner');
 -- A confirmed project owned by the test staff member, with one draft line per supplier.
 select t.login('staff');
-insert into public.projects (id, title, client_name, client_contact, status, owner) values ('PRJ-T1', 'Test shoot', 'Client Co', 'client@example.com', 'draft', 'ST-test-staff');
-update public.projects set status = 'quoted' where id = 'PRJ-T1';
-update public.projects set status = 'confirmed' where id = 'PRJ-T1';
+insert into public.projects (id, title, client_name, client_contact, status, owner) values ('PRJ-T1', 'Test shoot', 'Client Co', 'client@example.com', 'confirmed', 'ST-test-staff');
 insert into public.project_lines (id, project_id, item_id, starts_at, ends_at, supplier_cost, sell_price, address)
 select 'L-' || x, 'PRJ-T1', 'ITM-' || x, now() + interval '3 days', now() + interval '4 days', 800, 1200, 'Riyadh studio' from unnest(array['A', 'C', 'D', 'E']) x;
 select t.root();
@@ -196,15 +207,19 @@ select t.login('supA');
 select t.lives($$ select public.respond_job('L-A', true) $$, 'OC-402 an eligible supplier accepts the job');
 -- Public booking requests and supplier answers.
 select t.login('anon');
-select t.lives($$ insert into public.requests (ref, item_id, data) values ('MKT-T-A', 'ITM-A', '{"name":"Visitor"}') $$, 'OC-402 a visitor can request an active supplier''s listing');
-select t.throws($$ insert into public.requests (ref, item_id, data) values ('MKT-T-D', 'ITM-D', '{}') $$, 'not available|paused', 'OC-402 a booking request for a paused supplier is refused');
-select t.throws($$ insert into public.requests (ref, item_id, data) values ('MKT-T-E', 'ITM-E', '{}') $$, 'not available|suspended', 'OC-402 a booking request for a suspended supplier is refused');
-select t.lives($$ insert into public.requests (ref, item_id, data) values ('MKT-T-C', 'ITM-C', '{}') $$, 'OC-402 an unverified supplier''s live listing can still get an enquiry');
+select t.lives($$ select t.request('ITM-A') $$, 'OC-402 a visitor can request an active supplier''s listing');
+select t.throws($$ select t.request('ITM-D') $$, 'not available|paused', 'OC-402 a booking request for a paused supplier is refused');
+select t.throws($$ select t.request('ITM-E') $$, 'not available|suspended', 'OC-402 a booking request for a suspended supplier is refused');
+select t.lives($$ select t.request('ITM-C') $$, 'OC-402 an unverified supplier''s live listing can still get an enquiry');
 select t.login('supC');
-select t.throws($$ update public.requests set status = 'Accepted' where ref = 'MKT-T-C' $$, 'verified', 'OC-402 an unverified supplier cannot accept a booking request');
+select t.throws($$ update public.requests set status = 'Accepted' where item_id = 'ITM-C' $$, 'verified', 'OC-402 an unverified supplier cannot accept a booking request');
 select t.login('supA');
-select t.lives($$ update public.requests set status = 'Accepted' where ref = 'MKT-T-A' $$, 'OC-402 a verified supplier accepts a booking request');
-select t.throws($$ update public.requests set data = '{"name":"Changed"}' where ref = 'MKT-T-A' $$, 'only answer|status', 'OC-402 a supplier can only answer a request, not rewrite the client''s details');
+select t.lives($$ update public.requests set status = 'Accepted' where item_id = 'ITM-A' $$, 'OC-402 a verified supplier accepts a booking request');
+-- The client's details stay as sent: refused outright (section 04) or quietly kept (section 03's guard).
+
+do $$ begin begin update public.requests set data = '{"name":"Changed"}' where item_id = 'ITM-A'; exception when others then null; end; end $$;
+select t.root();
+select t.check($$ select status = 'Accepted' and data ->> 'name' = 'Visitor' from public.requests where item_id = 'ITM-A' $$, 'OC-402 a supplier can only answer a request, not rewrite the client''s details');
 
 -- =====================================================================================
 -- OC-403  Dispatch, acceptance/rejection, reassignment and role-scoped job data
@@ -231,7 +246,7 @@ select t.lives(format($$ update public.project_lines set status = 'offered', sup
 select t.login('supA');
 select t.check($q$ select (select status = 'cancelled' from public.supplier_jobs where id = 'L-A') $q$, 'OC-403 the original supplier still sees their job, now cancelled');
 select t.check($q$ select t.val(format($$ select count(*) from public.supplier_jobs where id = %L $$, t.get('newline'))) = '0' $q$, 'OC-403 the original supplier cannot see the replacement job');
-select t.check($q$ select exists (select 1 from public.notifications where line_id = 'L-A' and kind = 'job_update') $q$, 'OC-403 the original supplier is told the job was cancelled');
+select t.check($q$ select (select count(*) = 1 from public.notifications where line_id = 'L-A' and kind in ('job_update', 'job_change') and body ilike '%cancel%') $q$, 'OC-403 the original supplier is told once that the job was cancelled');
 select t.login('supB');
 select t.lives(format($$ select public.respond_job(%L, false, 'Booked elsewhere') $$, t.get('newline')), 'OC-403 a supplier can decline');
 select t.check($q$ select (select status = 'declined' and decline_reason = 'Booked elsewhere' from public.supplier_jobs where id = t.get('newline')) $q$, 'OC-403 the decline and its reason are recorded');
@@ -319,7 +334,9 @@ update public.project_lines set supplier_cost = 950, starts_at = starts_at + int
 select t.check($q$ select (select count(*) = 1 from public.job_events where line_id = t.get('newline') and event = 'changed' and changes ? 'supplier_cost' and changes ? 'starts_at') $q$, 'OC-406 changing the cost or time of a confirmed job is logged with old and new values');
 select t.check($q$ select (select (changes -> 'supplier_cost' ->> 'from') = '900' and (changes -> 'supplier_cost' ->> 'to') = '950' from public.job_events where line_id = t.get('newline') and event = 'changed') $q$, 'OC-406 the cost change keeps the old and new amounts');
 select t.login('supB');
-select t.check($q$ select exists (select 1 from public.notifications where line_id = t.get('newline') and kind = 'job_update' and body ilike '%time%') $q$, 'OC-406 the supplier is told when the time of their job changes');
+select t.check($q$ select (select count(*) = 1 from public.notifications where line_id = t.get('newline') and kind in ('job_update', 'job_change') and (body ilike '%time%' or body ilike '%new dates%')) $q$, 'OC-406 the supplier is told once when the time of their job changes');
+-- With bookings.sql (section 03) loaded, new dates go back to the supplier to accept again.
+select public.respond_job(id, true) from public.supplier_jobs where id = t.get('newline') and status = 'offered';
 select t.check($q$ select (select supplier_cost = 950 from public.supplier_jobs where id = t.get('newline')) $q$, 'OC-406 the supplier sees their own agreed cost');
 select t.check($q$ select not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'supplier_addons' and column_name = 'sell_price') $q$, 'OC-406 the supplier add-on view leaves out One Click''s price');
 select t.login('anon');

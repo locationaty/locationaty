@@ -29,15 +29,33 @@
 -- =====================================================================================
 -- Shared: new notification and alert kinds
 -- =====================================================================================
-alter table public.notifications drop constraint if exists notifications_kind_check;
-alter table public.notifications add constraint notifications_kind_check
-  check (kind in ('job_offer', 'reminder', 'availability_check', 'addon', 'message', 'checkin_due', 'late', 'agreement', 'payout', 'job_update', 'review'));
--- Review results are about the supplier's account, not a job.
-alter table public.notifications drop constraint if exists notifications_job_kinds;
-alter table public.notifications add constraint notifications_job_kinds check (kind in ('availability_check', 'agreement', 'review') or line_id is not null);
+-- Each kind list keeps whatever kinds other files have added (bookings.sql adds 'job_change', for
+-- example), so the files can run in any order and re-running this one never drops a kind.
+create or replace function pg_temp.add_kinds(p_table regclass, p_name text, p_add text[]) returns text[]
+language plpgsql as $$
+declare d text; k text[];
+begin
+  select pg_get_constraintdef(oid) into d from pg_constraint where conname = p_name and conrelid = p_table;
+  select coalesce(array_agg(distinct x order by x), '{}') into k
+    from (select (regexp_matches(coalesce(d, ''), '''([a-z_]+)''', 'g'))[1] as x union select unnest(p_add)) v;
+  return k;
+end $$;
 
-alter table public.ops_alerts drop constraint if exists ops_alerts_kind_check;
-alter table public.ops_alerts add constraint ops_alerts_kind_check check (kind in ('late', 'absent', 'damage', 'declined', 'message'));
+do $$
+declare k text[];
+begin
+  k := pg_temp.add_kinds('public.notifications', 'notifications_kind_check', array['job_offer', 'reminder', 'availability_check', 'addon', 'message', 'job_update', 'review']);
+  execute 'alter table public.notifications drop constraint if exists notifications_kind_check';
+  execute format('alter table public.notifications add constraint notifications_kind_check check (kind = any (%L::text[]))', k);
+  -- Review results are about the supplier's account, not a job.
+  k := pg_temp.add_kinds('public.notifications', 'notifications_job_kinds', array['availability_check', 'review']);
+  execute 'alter table public.notifications drop constraint if exists notifications_job_kinds';
+  execute format('alter table public.notifications add constraint notifications_job_kinds check (kind = any (%L::text[]) or line_id is not null)', k);
+  k := pg_temp.add_kinds('public.ops_alerts', 'ops_alerts_kind_check', array['late', 'absent', 'damage', 'declined', 'message']);
+  execute 'alter table public.ops_alerts drop constraint if exists ops_alerts_kind_check';
+  execute format('alter table public.ops_alerts add constraint ops_alerts_kind_check check (kind = any (%L::text[]))', k);
+end $$;
+
 -- At most one open "declined" and one open "message" alert per job; a new one comes after it is handled.
 create unique index if not exists ops_alerts_open_once on public.ops_alerts (line_id, kind) where kind in ('declined', 'message') and handled_at is null;
 
@@ -382,6 +400,8 @@ create or replace function public.log_line() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare staff text := public.my_staff_id(); me text; v text := public.line_vendor(new); ch jsonb := '{}'::jsonb; f text;
   what text; owner text; reassigning boolean := current_setting('oc.reassigning', true) = '1';
+  -- bookings.sql (section 03) already tells the supplier about cancellations and new dates; don't send twice.
+  dated boolean := exists (select 1 from pg_trigger where tgname = 'project_lines_change_notify' and tgrelid = 'public.project_lines'::regclass);
 begin
   me := case when public.is_staff() then null else public.my_vendor_id() end;
   if tg_op = 'INSERT' then
@@ -397,7 +417,7 @@ begin
             public.line_vendor(old), old.item_id,
             case new.status when 'declined' then new.decline_reason when 'cancelled' then new.cancel_reason end, staff, me, auth.uid());
     -- The supplier loses an offered or accepted job: tell them.
-    if new.status = 'cancelled' and old.status in ('offered', 'accepted') and public.line_vendor(old) is not null then
+    if new.status = 'cancelled' and old.status in ('offered', 'accepted') and public.line_vendor(old) is not null and not dated then
       insert into public.notifications (vendor_id, line_id, kind, body)
       values (public.line_vendor(old), new.id, 'job_update', left('Job cancelled: ' || what || ' on '
               || to_char(old.starts_at at time zone 'Asia/Riyadh', 'Dy DD Mon, HH24:MI') || '.'
@@ -420,10 +440,11 @@ begin
     if ch <> '{}'::jsonb then
       insert into public.job_events (line_id, project_id, event, from_status, to_status, vendor_id, item_id, changes, actor_staff, actor_vendor, actor_user)
       values (new.id, new.project_id, 'changed', old.status, new.status, v, new.item_id, ch, staff, me, auth.uid());
-      if new.status in ('offered', 'accepted') and v is not null and (ch ?| array['starts_at', 'ends_at', 'address', 'map_url', 'instructions']) then
+      if new.status in ('offered', 'accepted') and v is not null
+         and (ch ?| array['address', 'map_url', 'instructions'] or (ch ?| array['starts_at', 'ends_at'] and not dated)) then
         insert into public.notifications (vendor_id, line_id, kind, body)
         values (v, new.id, 'job_update', left('Job changed: ' || what || '. '
-          || case when ch ?| array['starts_at', 'ends_at'] then 'New time: ' || to_char(new.starts_at at time zone 'Asia/Riyadh', 'Dy DD Mon, HH24:MI')
+          || case when ch ?| array['starts_at', 'ends_at'] and not dated then 'New time: ' || to_char(new.starts_at at time zone 'Asia/Riyadh', 'Dy DD Mon, HH24:MI')
                   || ' to ' || to_char(new.ends_at at time zone 'Asia/Riyadh', 'Dy DD Mon, HH24:MI') || '. ' else '' end
           || case when ch ?| array['address', 'map_url'] then 'New place: ' || coalesce(new.address, 'see the job') || '. ' else '' end
           || case when ch ? 'instructions' then 'Instructions were updated. ' else '' end

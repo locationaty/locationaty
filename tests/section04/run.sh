@@ -11,7 +11,7 @@ psql -v ON_ERROR_STOP=1 -qX -d postgres -c "drop database if exists $DB" -c "cre
 run() { psql -v ON_ERROR_STOP=1 -qX -d "$DB" -f "$1" >/dev/null 2>"/tmp/oc_s04_err" || { echo "FAILED: $1"; cat /tmp/oc_s04_err; exit 1; }; }
 run tests/section04/supabase_shim.sql
 for f in schema talent_crew hardening staff sourcing publishing outreach calendar projects notifications addons messages \
-         reliability performance checkins field inspections agreements invoices payouts performance; do
+         reliability location_bookings bookings performance checkins field inspections agreements invoices payouts performance; do
   [ -f "supabase/$f.sql" ] && run "supabase/$f.sql"
 done
 run supabase/section04.sql
