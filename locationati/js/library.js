@@ -32,7 +32,7 @@ function card(l) {
 }
 
 function page(m, q) {
-  A.setTitle("Location library");
+  A.setTitle(A.t("Full location list"));
   const s = { g: q.get("g") || "", q: q.get("q") || "", av: q.get("av") || "", priced: q.get("priced") === "1", sort: q.get("sort") || "rn" };
   const counts = Object.fromEntries(Object.keys(LIBRARY_GROUPS).map((k) => [k, LIBRARY.filter((l) => l.group === k).length]));
   let list = LIBRARY.slice();
@@ -49,7 +49,7 @@ function page(m, q) {
 
   A.view.innerHTML = `<div class="wrap lib" style="padding-bottom:96px">
     <div class="page-head lib-head">
-      <span class="label">Location library</span>
+      <span class="label">${A.t("Full location list")}</span>
       <h1 style="margin-top:6px">${LIBRARY.length} locations, already on file</h1>
       <p>Every location here has been scouted by the LOCATIONATY team and has a reference number (RN). Ask for any RN and we send photos, availability and a quote, usually the same day.</p>
       <div class="lib-stats">
@@ -134,7 +134,7 @@ function request(l) {
 function homeSection() {
   const top = Object.keys(LIBRARY_GROUPS);
   return `<section class="section-tight wrap rule-top">
-    <div class="section-head"><div><h2>The location library</h2><p>${LIBRARY.length} scouted locations on file, from villas and farms to hospitals and malls. Ask for any RN.</p></div><a class="link arrow" href="#/library">Browse all ${LIBRARY.length}</a></div>
+    <div class="section-head"><div><h2>${A.t("The full location list")}</h2><p>${LIBRARY.length} scouted locations on file, from villas and farms to hospitals and malls. Ask for any RN.</p></div><a class="link arrow" href="#/library">Browse all ${LIBRARY.length}</a></div>
     <div class="lib-groups lib-home">${top.map((k) => `<a href="#/library?g=${k}" style="--g:var(--lib-${k})">${GI[k]}${esc(LIBRARY_GROUPS[k])} <span class="mono">${LIBRARY.filter((l) => l.group === k).length}</span></a>`).join("")}</div>
   </section>`;
 }

@@ -13,7 +13,7 @@ let seed = +(process.env.SEED || Date.now() % 100000);
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 
-const ROUTES = ["#/", "#/explore", "#/library", "#/library?g=food", "#/collections", "#/how", "#/owners", "#/brief", "#/shortlist",
+const ROUTES = ["#/", "#/explore", "#/library", "#/library?g=food", "#/collections", "#/how", "#/how/verify", "#/how/protect", "#/owners", "#/brief", "#/shortlist",
   "#/market", "#/market/cameras", "#/market/production", "#/market/casting", "#/market/crew", "#/market/vehicles",
   "#/item/ITM-1001", "#/item/ITM-3001", "#/item/ITM-6002", "#/supplier/V-101", "#/location/LOC-0142", "#/location/LOC-0178",
   "#/suppliers", "#/access", "#/portal", "#/portal/signup", "#/crew", "#/crew/join?kind=talent", "#/crew/join?kind=crew", "#/crew/field",

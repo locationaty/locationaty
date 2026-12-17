@@ -19,7 +19,7 @@
 <div class="demo-bar" role="note">
   <span data-i18n="demo">Prototype — all listings, companies and prices are fictional demo content.</span>
   <nav class="demo-switch" aria-label="Prototype surfaces">
-    <a href="#/">Discover</a><a href="#/portal">Suppliers</a><a href="#/ops">Ops</a><a href="#/crew">Crew</a>
+    <a href="#/">Public site</a><a href="#/portal">Suppliers</a><a href="#/ops">Ops</a><a href="#/crew">Crew</a>
   </nav>
 </div>
 
@@ -28,14 +28,14 @@
     <a class="wordmark brand-logo" href="#/" aria-label="LOCATIONATY home"><img src="img/brand/logo.svg" alt="LOCATIONATY" width="111" height="24"></a>
     <span class="city" title="Launching in Riyadh first"><span class="dot"></span><span data-i18n="city">Riyadh</span></span>
     <nav class="main-nav" aria-label="Main">
-      <a href="#/explore" data-i18n="nav.explore">Explore</a>
-      <a href="#/library">Library</a>
+      <a href="#/explore" data-i18n="nav.explore">Verified locations</a>
+      <a href="#/library" data-i18n="nav.library">Full location list</a>
       <a href="#/collections" data-i18n="nav.collections">Collections</a>
       <a href="#/how" data-i18n="nav.how">How it works</a>
       <a href="#/owners" data-i18n="nav.owners">List your property</a>
     </nav>
     <div class="header-actions">
-      <button class="lang" id="langBtn" type="button" aria-label="Switch language" translate="no">عربي</button>
+      <button class="lang" id="langBtn" type="button" lang="ar" translate="no"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span id="langLabel">عربي</span></button>
       <a class="shortlist-link" href="#/shortlist"><span data-i18n="nav.shortlist">Shortlist</span> <span class="count" id="slCount">0</span></a>
       <a class="btn btn-ink btn-sm hide-sm" href="#/brief" data-i18n="cta.brief">Send your brief</a>
     </div>
@@ -52,14 +52,16 @@
     </div>
     <div>
       <h4 data-i18n="footer.producers">Producers</h4>
-      <a href="#/explore" data-i18n="nav.explore">Explore</a>
+      <a href="#/explore" data-i18n="nav.explore">Verified locations</a>
+      <a href="#/library" data-i18n="nav.library">Full location list</a>
       <a href="#/collections" data-i18n="nav.collections">Collections</a>
+      <a href="#/how" data-i18n="nav.how">How it works</a>
       <a href="#/brief" data-i18n="cta.brief">Send your brief</a>
     </div>
     <div>
       <h4 data-i18n="footer.owners">Owners</h4>
       <a href="#/owners" data-i18n="nav.owners">List your property</a>
-      <a href="#/how" data-i18n="footer.protect">How we protect properties</a>
+      <a href="#/how/protect" data-i18n="footer.protect">How we protect properties</a>
       <h4 style="margin-top:18px">Suppliers</h4>
       <a href="#/suppliers">How it works for suppliers</a>
       <a href="#/portal">Supplier portal</a>
@@ -67,7 +69,7 @@
     </div>
     <div>
       <h4 data-i18n="footer.company">Company</h4>
-      <a href="#/how" data-i18n="footer.verify">How we verify</a>
+      <a href="#/how/verify" data-i18n="footer.verify">How we verify</a>
       <span class="muted small">hello@locationaty.example</span>
       <span class="muted small">Sun–Thu, 9:00–18:00</span>
     </div>
