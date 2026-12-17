@@ -23,7 +23,7 @@ const serve = (port, routes) => new Promise((done) => {
     const u = new URL(req.url, "http://x"); const key = u.pathname + (u.searchParams.get("page") ? `?page=${u.searchParams.get("page")}` : "");
     const hit = routes[key] ?? routes[u.pathname];
     if (hit == null) { res.statusCode = 404; return res.end("not found"); }
-    const [type, body] = hit.gif ? ["image/gif", Buffer.from("R0lGODlhAQABAAAAACw=", "base64")] : typeof hit === "string" ? [/^</.test(hit) && !/^<!doctype/i.test(hit) ? "application/xml" : /^<!doctype/i.test(hit) ? "text/html; charset=utf-8" : "text/plain", hit] : ["application/json", JSON.stringify(hit)];
+    const [type, body] = hit.gif ? ["image/gif", Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64")] : typeof hit === "string" ? [/^</.test(hit) && !/^<!doctype/i.test(hit) ? "application/xml" : /^<!doctype/i.test(hit) ? "text/html; charset=utf-8" : "text/plain", hit] : ["application/json", JSON.stringify(hit)];
     res.setHeader("Content-Type", type); res.end(body);
   }).listen(port, "127.0.0.1", () => done(s));
 });
