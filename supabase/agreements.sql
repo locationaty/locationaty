@@ -83,7 +83,7 @@ do $$ declare c text; begin
   end loop;
 end $$;
 alter table public.notifications drop constraint if exists notifications_job_kinds;
-alter table public.notifications add constraint notifications_job_kinds check (kind in ('availability_check', 'agreement') or line_id is not null);
+alter table public.notifications add constraint notifications_job_kinds check (kind in ('availability_check', 'agreement', 'review') or line_id is not null);   -- review: section04.sql
 
 create or replace function public.guard_acceptance() returns trigger
 language plpgsql security definer set search_path = public as $$

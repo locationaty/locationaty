@@ -1625,3 +1625,15 @@ tr[data-room].on { background: #e3f3ef; }
 .imp-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .imp-ph.none { visibility: hidden; }
 .imp-desc { font-size: 12px; line-height: 1.35; margin-top: 4px; max-width: 420px; }
+
+/* Supplier verification and job operations (js/verification.js, js/jobops.js) */
+.ver-docs { display: grid; gap: 8px; }
+.ver-doc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; }
+.ver-doc.ok { background: #f0fdf4; border-color: #bbf7d0; }
+.ver-doc small.req { color: var(--amber, #b45309); }
+.ver-act { display: flex; gap: 6px; flex-wrap: wrap; }
+.ver-hist, .job-hist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.ver-hist li, .job-hist li { border-left: 2px solid var(--line-strong, #d1d5db); padding-left: 10px; }
+.job-file { padding: 8px 0; border-bottom: 1px solid var(--line, #e5e7eb); }
+.job-file-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.job-file-form input[name="title"], .job-file-form input[name="note"] { flex: 1; min-width: 160px; height: 34px; border: 1px solid var(--line-strong, #d1d5db); border-radius: 8px; padding: 0 10px; font: inherit; }

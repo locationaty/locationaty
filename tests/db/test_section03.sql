@@ -35,6 +35,23 @@ insert into public.items (id, vendor_id, cat, status, price, data) values
   ('ITM-T1', 'V-T1', 'cameras', 'live', 1000, '{"title": "Cinema camera", "qty": 1, "includes": ["Body", "2 batteries", "Monitor"]}'),
   ('ITM-T2', 'V-T2', 'vehicles', 'live', 1200, '{"title": "Production truck", "qty": 2}'),
   ('ITM-T3', 'V-T2', 'vehicles', 'draft', 900, '{"title": "Hidden van", "qty": 1}');
+-- With section04.sql (section 04) loaded: only verified suppliers can
+-- be offered or accept jobs, and verifying needs the category's documents on file. This records the
+-- documents as an admin and verifies every test supplier that isn't verified yet. Does nothing
+-- without section04.sql.
+do $$
+declare v record; d integer; adm text := (select user_id::text from public.admins limit 1);
+begin
+  if to_regclass('public.supplier_documents') is null then return; end if;
+  perform set_config('request.jwt.claim.sub', adm, false); perform set_config('test.uid', adm, false);
+  for v in select id, cat from public.vendors where not verified loop
+    foreach d in array public.supplier_required_docs(v.cat) loop
+      insert into public.supplier_documents (vendor_id, doc_index, label, note) values (v.id, d, 'Document ' || d, 'Test document');
+    end loop;
+    update public.vendors set verified = true where id = v.id;
+  end loop;
+  perform set_config('request.jwt.claim.sub', '', false); perform set_config('test.uid', '', false);
+end $$;
 
 -- ---------- OC-301: catalog, package inclusions, market/currency, availability ----------
 select t.as_user(null, 'anon');

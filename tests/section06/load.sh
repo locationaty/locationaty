@@ -6,7 +6,7 @@ R=$(cd "$(dirname "$0")/../.." && pwd)
 P="psql -h ${PGHOST_TEST:-/tmp/pg06} -p ${PGPORT_TEST:-5606} -U postgres -v ON_ERROR_STOP=1 -q"
 $P -d postgres -c "drop database if exists oc06" -c "create database oc06"
 $P -d oc06 -f "$(dirname "$0")/supabase-stub.sql"
-for f in schema talent_crew hardening staff sourcing publishing outreach calendar projects notifications addons messages reliability location_bookings bookings performance checkins field inspections agreements invoices payouts ${EXTRA_SQL-finance_audit job_runs} performance; do
+for f in schema talent_crew hardening staff sourcing publishing outreach calendar projects notifications addons messages reliability location_bookings bookings performance checkins field inspections agreements invoices payouts ${EXTRA_SQL-section04 finance_audit job_runs} performance; do
   $P -d oc06 -f "$R/supabase/$f.sql" >/dev/null || { echo "FAILED in $f.sql"; exit 1; }
 done
 echo "database built"

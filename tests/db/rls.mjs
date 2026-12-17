@@ -184,6 +184,10 @@ const FOREIGN_TO_A = {
   notifications: "vendor_id <> 'V-TA'",
   reliability_events: "vendor_id <> 'V-TA'",
   job_messages: "line_id <> 'PL-A'",
+  job_events: "vendor_id is distinct from 'V-TA'",   // section04.sql: each event names the supplier the job was with
+  job_files: "line_id <> 'PL-A'",
+  supplier_documents: "vendor_id <> 'V-TA'",
+  vendor_reviews: "vendor_id <> 'V-TA'",
 };
 // Sample row to copy for the INSERT column: B's row where the table has an owner.
 const SAMPLE = {

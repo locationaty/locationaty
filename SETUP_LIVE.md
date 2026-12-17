@@ -62,6 +62,13 @@ Run these in **SQL Editor** after step 4, one at a time and in this order (each 
 - Check **Ops → Finance → Invoice settings** (VAT number, CR number, bank details) before issuing the first real invoice.
 - Money is not moved by the site: client payments and supplier payouts are recorded after they happen (bank transfer or a licensed payment provider).
 
+## 5b. Supplier verification, job history and reassignment (Ops → Verification; QA section 04)
+Run `supabase/section04.sql` in **SQL Editor** after step 5, then `supabase/performance.sql` once more (both are safe to run again).
+
+- Supplier identity documents go to a **private** storage bucket (`supplier-documents`), one folder per supplier. Each upload is kept as a numbered version; nothing can be overwritten or deleted.
+- **Before running it:** suppliers that are already marked verified stay verified, but have no documents on file. If an admin later removes and gives back their verification, the required documents must be uploaded or recorded as "seen offline" in **Ops → Verification** first.
+- From now on only active, verified, not suspended suppliers can be offered or accept a job or a booking request, and a job that has been offered can't be deleted or quietly moved to another supplier: use **Reassign** on the project line. Every change is kept in the job's history.
+
 ## Last: security hardening (run after every other file)
 Run `supabase/section01.sql` last, and again whenever you add or re-run any other file:
 - public views become read-only (a write through a view would skip the table's security rules),
@@ -97,6 +104,7 @@ Run `supabase/legal.sql` after every other setup file above (steps 1 to 5 and an
 | Location sourcing, owner outreach and published locations (after step 3) | |
 | Projects, quotes, supplier jobs, calendars, reminders, extras, job messages and reliability points (after step 4) | |
 | Check-ins, field board, condition reports, damage, agreements, invoices, payments and supplier payouts (after step 5) | |
+| Supplier documents and verification reviews, job history, reassignment and job files (after step 5b) | |
 | Booking requests to suppliers | Crew app |
 | Service fee and review settings, approvals | "Scan website" (sample results; the real scraper runs on your Mac) |
 
