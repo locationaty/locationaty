@@ -45,7 +45,32 @@ const AR = {
   "Production facts": "معلومات الإنتاج", "Rooms and measurements": "الغرف والمقاسات", "What's allowed": "المسموح والممنوع", "Allowed": "مسموح", "On request": "بموافقة مسبقة", "Not allowed": "غير مسموح",
   "Verification": "التحقق", "Location and privacy": "الموقع والخصوصية", "Similar locations": "مواقع مشابهة", "Max crew": "أقصى طاقم", "Vehicles": "مركبات", "Largest space": "أكبر مساحة", "Power": "الكهرباء",
   "Your shortlist": "قائمتك المختصرة", "Request quote for all": "اطلب عرض سعر للجميع", "Copy share link": "نسخ رابط المشاركة", "Remove": "إزالة",
-  "Send request": "إرسال الطلب", "What happens next": "ماذا يحدث بعد ذلك", "Request sent": "تم إرسال الطلب"
+  "Send request": "إرسال الطلب", "What happens next": "ماذا يحدث بعد ذلك", "Request sent": "تم إرسال الطلب",
+  // Navigation names (prototype review, Dec 2026): each says what the page holds.
+  "Verified locations": "المواقع الموثّقة", "Full location list": "قائمة المواقع الكاملة", "The full location list": "قائمة المواقع الكاملة",
+  "Find a location": "ابحث عن موقع", "Public site": "الموقع العام", "Switch to Arabic": "التبديل إلى العربية", "Switch to English": "التبديل إلى الإنجليزية",
+  "Read how it works": "اقرأ كيف نعمل", "Where to look": "أين تبحث", "How it works pages": "صفحات كيف نعمل",
+  "Visited, measured and checked by our field team. Full page with photos, room sizes and rules.": "زارها فريقنا الميداني وقاسها وتحقق منها. صفحة كاملة بالصور ومقاسات الغرف والشروط.",
+  "Every location on file with a reference number (RN). Ask for any RN and we send photos, availability and a quote.": "كل موقع في سجلاتنا برقم مرجعي (RN). اطلب أي رقم مرجعي ونرسل لك الصور والتوفر وعرض السعر.",
+  "What we record before a listing goes public, and what each label on a listing means.": "ما نسجّله قبل نشر أي موقع، ومعنى كل وسم يظهر عليه.",
+  "What owners can expect before, during and after a shoot at their property.": "ما يمكن أن يتوقعه الملاك قبل التصوير في عقارهم وأثناءه وبعده.",
+  "Before a listing goes public": "قبل نشر أي موقع",
+  "Our team records these for every listing. A listing can't be published until they're in.": "يسجّل فريقنا هذه البنود لكل موقع، ولا يمكن نشره قبل اكتمالها.",
+  "Owner identity and authority checked": "التحقق من هوية المالك وصلاحيته",
+  "ID seen, and they own the property or have written authority to offer it.": "اطّلعنا على الهوية، والمالك يملك العقار أو لديه تفويض مكتوب بعرضه.",
+  "Owner agreement signed": "توقيع اتفاقية المالك",
+  "Filming permission, fees, deposit, rules, cancellation and publishing rights.": "إذن التصوير، والرسوم، والتأمين، والشروط، والإلغاء، وحقوق النشر.",
+  "Media release signed": "توقيع إذن استخدام الوسائط",
+  "Covers listing photos, 360 and video on LOCATIONATY channels.": "يشمل صور الموقع وتصوير 360 والفيديو على قنوات LOCATIONATY.",
+  "Field visit recorded": "تسجيل الزيارة الميدانية",
+  "The date our team visited and checked the facts. We re-check every 6 months.": "تاريخ زيارة فريقنا وتحققه من المعلومات. ونعيد التحقق كل 6 أشهر.",
+  "Every label on a listing comes from what we recorded. On each listing, the Verification section shows what its labels are based on.": "كل وسم على الموقع مأخوذ مما سجّلناه. وفي كل موقع، يوضح قسم التحقق أساس أوسمته.",
+  "Before the shoot": "قبل التصوير", "On the shoot day": "يوم التصوير", "After the shoot": "بعد التصوير",
+  "Nothing goes live without you. We publish only after you sign the agreement and approve the photos.": "لا يُنشر شيء دون موافقتك. ننشر فقط بعد توقيعك الاتفاقية واعتمادك الصور.",
+  "You set the rules. Hours, rooms, what can be moved and what's off limits are written into every booking.": "أنت تضع الشروط. الساعات والغرف وما يمكن نقله وما هو ممنوع تُكتب في كل حجز.",
+  "Our location manager checks the production in and out.": "يتولى مدير الموقع لدينا تسجيل دخول فريق الإنتاج وخروجه.",
+  "Where a location has a refundable deposit, it is settled after the handover report is shared.": "إذا كان للموقع تأمين مسترد، تتم تسويته بعد مشاركة تقرير التسليم.",
+  "List your property": "أضف موقعك"
 };
 let lang = store.get("loc_lang", "en");
 const t = (s) => (lang === "ar" && AR[s]) || s;
@@ -55,7 +80,11 @@ const fmtDate = (iso) => iso ? new Date(iso + "T12:00").toLocaleDateString(lang 
 function applyLang() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  $("#langBtn").textContent = lang === "ar" ? "English" : "عربي";
+  // The button names the other language, in that language, so it reads clearly from either side.
+  const lb = $("#langBtn"), other = lang === "ar" ? "en" : "ar";
+  lb.lang = other;
+  $("#langLabel").textContent = other === "ar" ? "عربي" : "English";
+  lb.setAttribute("aria-label", other === "ar" ? "التبديل إلى العربية · Switch to Arabic" : "Switch to English · التبديل إلى الإنجليزية");
   $$("[data-i18n]").forEach((el) => { el.dataset.en ??= el.textContent.trim(); el.textContent = t(el.dataset.en); });
 }
 // Switching language reloads the page so every part (header, forms, 3D labels) comes up in the new language.
@@ -207,7 +236,7 @@ const routes = [
   [/^\/brief$/, () => briefForm()],
   [/^\/owners$/, () => ownerPage()],
   [/^\/sent$/, (p, q) => sent(q)],
-  [/^\/how$/, how],
+  [/^\/how(?:\/(verify|protect))?$/, (m) => how(m[1] || "")],
   [/^\/ops(?:\/(\w+))?(?:\/([\w-]+))?$/, ops],
   [/^\/crew\/field$/, (m, q) => { if (!(window.TALENT && TALENT.fieldGate())) crew(m, q); }]
 ];
@@ -266,7 +295,7 @@ function renderRoute() {
   const surface = path.startsWith("/ops") ? "ops" : path.startsWith("/crew") ? "crew" : path.startsWith("/portal") ? "portal" : "discover";
   document.body.className = "surface-" + surface;
   $$(".demo-switch a").forEach((a) => a.classList.toggle("on", a.getAttribute("href").slice(1).split("/")[1] === (surface === "discover" ? "" : surface)));
-  $$(".main-nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + path || (a.getAttribute("href") === "#/market" && /^\/(market|item|supplier)/.test(path)) || (a.getAttribute("href") === "#/library" && path === "/library")));
+  $$(".main-nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + path || (a.getAttribute("href") === "#/market" && /^\/(market|item|supplier)/.test(path)) || (a.getAttribute("href") === "#/library" && path === "/library") || (a.getAttribute("href") === "#/how" && path.startsWith("/how/"))));
   view.onclick = view.onchange = view.onsubmit = null;
   if (surface === "ops" && opsLocked()) { opsGate(); applyLang(); window.scrollTo(0, 0); return; }
   for (const [re, fn] of routes) {
@@ -344,9 +373,9 @@ function home() {
   </section>
 
   <section class="section wrap">
-    <div class="section-head"><h2>${t("How it works")}</h2></div>
+    <div class="section-head"><h2>${t("How it works")}</h2><a class="link arrow" href="#/how">${t("Read how it works")}</a></div>
     <div class="steps">
-      <div class="step"><h3>${t("Discover")}</h3><p>Search by brief or browse. Every listing shows room sizes, power, parking, rules and when it was last checked.</p></div>
+      <div class="step"><h3>${t("Find a location")}</h3><p>Search by brief or browse. Every listing shows room sizes, power, parking, rules and when it was last checked.</p></div>
       <div class="step"><h3>${t("Request a scout or quote")}</h3><p>Pick dates and crew size. No account needed. You get a reference number straight away.</p></div>
       <div class="step"><h3>${t("Confirm with our team")}</h3><p>We confirm with the owner, send an itemised quote, and run the location on the day — including the handover report.</p></div>
     </div>
@@ -388,12 +417,12 @@ function paramsFromQuery(q) {
 
 /* ---------- Explore ---------- */
 function explore(m, q) {
-  setTitle("Explore");
+  setTitle(t("Verified locations"));
   const cats = [...new Set(LOCATIONS.map((l) => l.category))];
   const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(label)}</option>`;
   view.innerHTML = `
   <div class="wrap explore-head">
-    <h1>${t("All locations")}</h1>
+    <h1>${t("Verified locations")}</h1>
     <form class="explore-search" id="exSearch" role="search">
       <div class="search"><label class="sr-only" for="eq">Search</label><input id="eq" autocomplete="off" value="${esc(q.get("q") || "")}" placeholder="${esc(t("e.g. retro house, 20 crew, parking, under SAR 8000"))}"><button class="btn btn-ink" type="submit">${t("Search")}</button></div>
     </form>
@@ -551,7 +580,7 @@ function detail(m, override) {
 
   view.innerHTML = `
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#/explore">${t("Explore")}</a><span>/</span><a href="#/explore?type=${encodeURIComponent(l.category)}">${esc(l.category)}</a><span>/</span><span class="mono">${l.id}</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#/explore">${t("Verified locations")}</a><span>/</span><a href="#/explore?type=${encodeURIComponent(l.category)}">${esc(l.category)}</a><span>/</span><span class="mono">${l.id}</span></nav>
     <div class="gallery">${g.slice(0, 3).map((id, i) => `<button type="button" data-lb="${i}" aria-label="Open photo: ${esc(l.captions[i])}"><img src="${IMG(id, i === 0 ? 1400 : 700)}" alt="${esc(l.captions[i])}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>${i === 2 ? `<span class="more">All ${l.images.length} photos${l.badges.some((b) => b.code === "360") ? " · 360" : ""}</span>` : ""}</button>`).join("")}</div>
 
     <div class="detail">
@@ -1034,17 +1063,26 @@ function ownerPage() {
   wireForm(form, "loc_draft_owner", ["ptype", "district", "desc"], (f) => ({ type: "Owner lead", production: "—", dates: "—", crew: 0, locations: [], notes: `${f.get("ptype")} in ${f.get("district")}. ${f.get("desc") || ""}` }));
 }
 
-function how() {
-  setTitle("How it works");
-  view.innerHTML = `<div class="wrap" style="padding-bottom:96px">
-    <div class="page-head"><h1>${t("How it works")}</h1><p>What we check, what our labels mean, and what happens between your request and wrap.</p></div>
+/* "How it works", "How we verify" and "How we protect properties" each have their own page
+   (#/how, #/how/verify, #/how/protect), with tabs between them. Text comes from what the product
+   does: the request stages, the Rights & evidence step in Ops, and the check-in/check-out records. */
+function how(tab) {
+  const TABS = [["", "How it works"], ["verify", "How we verify"], ["protect", "How we protect properties"]];
+  const cur = TABS.find(([k]) => k === tab) || TABS[0];
+  setTitle(t(cur[1]));
+  const tabs = `<nav class="how-tabs" aria-label="${esc(t("How it works pages"))}">${TABS.map(([k, lb]) => `<a href="#/how${k ? "/" + k : ""}"${k === cur[0] ? ' aria-current="page"' : ""}>${t(lb)}</a>`).join("")}</nav>`;
+  const head = (lede) => `<div class="page-head"><h1>${t(cur[1])}</h1><p>${t(lede)}</p>${tabs}</div>`;
+  let body;
+  if (tab === "verify") {
+    body = `${head("What we record before a listing goes public, and what each label on a listing means.")}
     <div class="prose">
-      <h2>From request to wrap</h2>
-      <p>These are the stages you'll see on your request. Internally we track more detail, but you only need these.</p>
+      <h2>${t("Before a listing goes public")}</h2>
+      <p>${t("Our team records these for every listing. A listing can't be published until they're in.")}</p>
       <table class="table"><tbody>
-        ${[["Request sent", "You have a reference number."], ["Checking availability", "We're confirming your dates with the owner."], ["Quote ready", "Itemised quote with a validity date."], ["Confirmed", "Signed terms and deposit received."], ["Shoot day", "Our location manager checks you in and out."], ["Wrapped", "Handover report shared; deposit settled."]].map(([a, b], i) => `<tr><td class="mono" style="width:40px">0${i + 1}</td><td style="width:200px"><b style="font-weight:500">${a}</b></td><td class="muted">${b}</td></tr>`).join("")}
+        ${[["Owner identity and authority checked", "ID seen, and they own the property or have written authority to offer it."], ["Owner agreement signed", "Filming permission, fees, deposit, rules, cancellation and publishing rights."], ["Media release signed", "Covers listing photos, 360 and video on LOCATIONATY channels."], ["Field visit recorded", "The date our team visited and checked the facts. We re-check every 6 months."]].map(([a, b], i) => `<tr><td class="mono" style="width:40px">0${i + 1}</td><td style="width:240px"><b style="font-weight:500">${t(a)}</b></td><td class="muted">${t(b)}</td></tr>`).join("")}
       </tbody></table>
-      <h2>What our labels mean</h2>
+      <h2>${t("What our labels mean")}</h2>
+      <p>${t("Every label on a listing comes from what we recorded. On each listing, the Verification section shows what its labels are based on.")}</p>
       <table class="table"><tbody>
         <tr><td style="width:160px"><span class="badge flat b-VERIFIED">Verified</span></td><td>Our field team visited, measured the rooms and checked the facts on the page. The date is shown; we re-check every 6 months.</td></tr>
         <tr><td><span class="badge flat b-NEVER_FILMED">Never filmed</span></td><td>No known commercial booking through LOCATIONATY, and the owner says it hasn't been used for commercial filming.</td></tr>
@@ -1052,14 +1090,47 @@ function how() {
         <tr><td><span class="badge flat">New</span></td><td>Published in the last 30 days.</td></tr>
         <tr><td><span class="badge flat">Fast approval</span></td><td>The owner has pre-approved our standard terms, so we can usually confirm quickly.</td></tr>
       </tbody></table>
-      <h2 id="protect">How we protect properties</h2>
+    </div>`;
+  } else if (tab === "protect") {
+    body = `${head("What owners can expect before, during and after a shoot at their property.")}
+    <div class="prose">
+      <h2>${t("Before the shoot")}</h2>
       <ul>
+        <li>${t("Nothing goes live without you. We publish only after you sign the agreement and approve the photos.")}</li>
         <li>Private homes show the neighbourhood only. The address goes to the confirmed production.</li>
+        <li>${t("You set the rules. Hours, rooms, what can be moved and what's off limits are written into every booking.")}</li>
+      </ul>
+      <h2>${t("On the shoot day")}</h2>
+      <ul>
+        <li>${t("Our location manager checks the production in and out.")}</li>
         <li>Our location manager photographs every room at check-in, and again at check-out from the same angles.</li>
         <li>Furniture that is moved is logged and put back to its original position.</li>
-        <li>Any difference found at check-out is reviewed by a person with the owner and the production — never decided automatically.</li>
       </ul>
-    </div></div>`;
+      <h2>${t("After the shoot")}</h2>
+      <ul>
+        <li>Any difference found at check-out is reviewed by a person with the owner and the production — never decided automatically.</li>
+        <li>${t("Where a location has a refundable deposit, it is settled after the handover report is shared.")}</li>
+      </ul>
+      <p style="margin-top:28px"><a class="btn btn-ink" href="#/owners">${t("List your property")}</a></p>
+    </div>`;
+  } else {
+    body = `${head("What we check, what our labels mean, and what happens between your request and wrap.")}
+    <div class="prose">
+      <h2>From request to wrap</h2>
+      <p>These are the stages you'll see on your request. Internally we track more detail, but you only need these.</p>
+      <table class="table"><tbody>
+        ${[["Request sent", "You have a reference number."], ["Checking availability", "We're confirming your dates with the owner."], ["Quote ready", "Itemised quote with a validity date."], ["Confirmed", "Signed terms and deposit received."], ["Shoot day", "Our location manager checks you in and out."], ["Wrapped", "Handover report shared; deposit settled."]].map(([a, b], i) => `<tr><td class="mono" style="width:40px">0${i + 1}</td><td style="width:200px"><b style="font-weight:500">${a}</b></td><td class="muted">${b}</td></tr>`).join("")}
+      </tbody></table>
+      <h2>${t("Where to look")}</h2>
+      <div class="how-links">
+        <a href="#/explore"><b>${t("Verified locations")}</b><span>${t("Visited, measured and checked by our field team. Full page with photos, room sizes and rules.")}</span></a>
+        <a href="#/library"><b>${t("Full location list")}</b><span>${t("Every location on file with a reference number (RN). Ask for any RN and we send photos, availability and a quote.")}</span></a>
+        <a href="#/how/verify"><b>${t("How we verify")}</b><span>${t("What we record before a listing goes public, and what each label on a listing means.")}</span></a>
+        <a href="#/how/protect"><b>${t("How we protect properties")}</b><span>${t("What owners can expect before, during and after a shoot at their property.")}</span></a>
+      </div>
+    </div>`;
+  }
+  view.innerHTML = `<div class="wrap how-page" style="padding-bottom:96px">${body}</div>`;
 }
 
 /* ================= OPS ================= */
@@ -1855,7 +1926,7 @@ if (window.VERIFICATION) VERIFICATION.init(OPS_API);
 if (window.JOBOPS) JOBOPS.init(OPS_API);
 if (window.TALENT) TALENT.init({ $, $$, view, setTitle, toast, TODAY, routes, go: (h) => { if (location.hash === h) route(); else location.hash = h; } });
 if (window.ACCESS) ACCESS.init({ $, $$, view, setTitle, toast, store, routes });
-if (window.LIB) LIB.init({ $, $$, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });
+if (window.LIB) LIB.init({ $, $$, t, view, setTitle, getLeads, saveLeads, TODAY, routes, goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } });
 /* Live backend: load from Supabase first. If it can't be reached, show an error with a retry
    (never demo data: a visitor would think their changes were saved). */
 const loadDB = () => (window.DB ? DB.ready({ toast }).catch((e) => { console.error(e); toast("Couldn't load operations data", 5000); }) : Promise.resolve());
