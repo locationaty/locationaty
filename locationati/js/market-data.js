@@ -76,6 +76,7 @@ const MARKET_CATS = {
       { k: "languages", label: "Languages", type: "chips", options: LIST("Arabic|English|French|Urdu|Hindi|Tagalog|Turkish") },
       { k: "credits", label: "Recent credits", type: "textarea", ph: "e.g. STC Ramadan ad (2025), 2nd unit DOP" },
       { k: "kit", label: "Own kit", type: "textarea", opt: true, ph: "e.g. Sony FX6 package, 3 primes, gimbal" },
+      { k: "overtime", label: "Overtime rate (SAR per hour)", type: "number", opt: true, hint: "After the agreed hours. Leave empty to agree it per job." },
       { k: "travel", label: "Can travel outside Riyadh", type: "toggle" },
       { k: "reel", label: "Showreel / portfolio link", type: "url", opt: true, ph: "https://" },
       { k: "consent", label: "I agree to be listed on LOCATIONATY", type: "toggle", req: true }
@@ -341,9 +342,29 @@ const MARKET_ONBOARD = {
   }
 };
 
+/* Supplier setup guide: how a supplier uses the portal and what to upload. Supplier-only:
+   producer and LOCATIONATY steps aren't shown to suppliers. */
+const SUPPLIER_GUIDE = {
+  portal: [
+    ["Overview", "Your requests, jobs and views at a glance."],
+    ["My items", "Everything you list. Use Add item to create one, or Import to bring your website catalogue. It shows in the list once you save."],
+    ["Requests", "Productions ask for your items. Confirm you're available and send your price, or say you're not available."],
+    ["Jobs and Calendar", "Confirmed bookings, with dates, call times and the location once confirmed."],
+    ["Team & roles", "Invite the people who answer requests or manage your listings. Each person sees only your account. Up to 5 people; ask LOCATIONATY if you need more."],
+    ["Earnings", "What you've been paid and what's coming, paid to your bank within 7 days of each job."]
+  ],
+  uploads: {
+    cameras: ["Real photos of your own kit (not brand photos): front, side and the full package laid out", "Day rate, and a weekly rate if you have one", "What's in each package, one item per line", "Quantity you can rent out at the same time"],
+    production: ["Photos of the service set up on a real job", "Price per day, per person or per job", "Capacity (people served, tent size, kVA) and setup time", "How much notice you need"],
+    casting: ["Headshot and full-length photo on a plain background for each talent", "Day or half-day rate", "Signed consent for each profile; for under-18s the guardian's consent", "Showreel link if they have one"],
+    crew: ["A clear headshot", "Day rate and overtime rate", "Your three best recent credits", "Showreel or portfolio link"],
+    vehicles: ["Outside and inside photos of each vehicle", "Day rate and distance limit", "Registration and insurance for each vehicle", "Whether it comes with a driver and can appear on camera"]
+  }
+};
+
 /* The setup wizard steps every supplier goes through. */
 const ONBOARD_STEPS = [
-  { k: "how", t: "How bookings work" },
+  { k: "how", t: "How it works for you" },
   { k: "profile", t: "Company profile" },
   { k: "docs", t: "Documents" },
   { k: "listings", t: "First listings" },
