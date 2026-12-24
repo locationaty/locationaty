@@ -1673,3 +1673,18 @@ tr[data-room].on { background: #e3f3ef; }
 .job-file { padding: 8px 0; border-bottom: 1px solid var(--line, #e5e7eb); }
 .job-file-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 .job-file-form input[name="title"], .job-file-form input[name="note"] { flex: 1; min-width: 160px; height: 34px; border: 1px solid var(--line-strong, #d1d5db); border-radius: 8px; padding: 0 10px; font: inherit; }
+
+/* Supplier setup guide (supplier-only) and request answers */
+.sg-sec { margin: 0 0 22px; }
+.sg-sec h3 { font-size: 15px; margin: 0 0 8px; }
+.sg-steps { list-style: none; counter-reset: sg; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sg-steps li { counter-increment: sg; position: relative; padding: 2px 0 2px 34px; line-height: 1.45; }
+.sg-steps li::before { content: counter(sg); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--acc, #087d80); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+.sg-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.45; }
+.sg-list b { font-weight: 600; }
+.pt-req-ans { margin-top: 10px; padding: 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 6px; display: grid; gap: 10px; max-width: 420px; }
+.pt-req-ans .field { margin: 0; }
+.pt-req-ans-done { color: var(--ink, #0f172a); }
+@media (max-width: 640px) { .pt-req-a { flex-wrap: wrap; } }
+.sg-steps li span, .sg-list li span { display: block; color: var(--muted, #64748b); font-size: 13px; }
+.sg-list li:not(:has(b)) span { color: inherit; font-size: inherit; }

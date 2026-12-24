@@ -389,6 +389,7 @@ function portal(m, q) {
   const v = me();
   if (sec === "logout") { if (isLive()) { LIVE.signOut().then(() => { A.toast("Signed out"); A.go("#/portal"); }); return; } signOut(); A.toast("Signed out"); A.go("#/portal"); return; }
   if (sec === "signup") return signup(q);
+  if (sec === "join") return joinPage(q);
   if (!v && isLive() && LIVE.user() && sec !== "login") return liveNoVendor();
   if (!v || sec === "login") return login(q);
   const cat = MARKET_CATS[v.cat];
@@ -396,9 +397,15 @@ function portal(m, q) {
   const newReqs = getReqs().filter((r) => r.vendor === v.id && r.status === "New").length;
   const pct = obPct(v);
   const extTabs = hooks.portalTabs.map((t) => [t.key, t.label, t.icon, t.count ? t.count(v) : null]);
-  const nav = v.individual ? [["", "Overview", "home", null], ["items", "My profile", "user", null], ...(mine.length ? [] : [["new", "Create profile", "plus", null]]), ["requests", "Requests", "inbox", newReqs], ...extTabs, ["profile", "Account", "box", null]] : [...(pct < 100 ? [["setup", "Setup guide", "flag", `${pct}%`]] : []), ["", "Overview", "home", null], ["items", cat.person ? "My talent" : `My ${cat.nounPl}`, "box", mine.length], ["new", cat.person ? "Add talent" : `Add ${cat.noun}`, "plus", null], ["import", v.cat === "casting" ? "Upload cast" : "Import from website", "globe", null], ["requests", "Requests", "inbox", newReqs], ...extTabs, ["team", "Team & roles", "users", (v.team || []).length || null], ["profile", "Profile", "user", null]];
-  const active = sec === "item" ? (m[2] === "new" ? "new" : "items") : sec;
-  const first = (v.contact || v.company).split(" ")[0];
+  // Add item and Import are buttons inside My items, so they don't take a line in the sidebar.
+  // Team members (v.member) see only what their role allows; the database enforces the same (supplier_portal.sql).
+  const itemsTab = ["items", cat.person ? "My talent" : `My ${cat.nounPl}`, "box", mine.length];
+  const nav = v.member ? [...(memberCan(v, "listings") ? [itemsTab] : []), ["requests", "Requests", "inbox", newReqs]]
+    : v.individual ? [["", "Overview", "home", null], ["items", "My profile", "user", null], ...(mine.length ? [] : [["new", "Create profile", "plus", null]]), ["requests", "Requests", "inbox", newReqs], ...extTabs, ["profile", "Account", "box", null]]
+    : [...(pct < 100 ? [["setup", "Setup guide", "flag", `${pct}%`]] : []), ["", "Overview", "home", null], itemsTab, ["requests", "Requests", "inbox", newReqs], ...extTabs, ["team", "Team & roles", "users", teamCount(v) || null], ["profile", "Profile", "user", null]];
+  const active = sec === "item" ? (m[2] === "new" && v.individual ? "new" : "items") : sec === "import" && !v.individual ? "items" : sec;
+  if (v.member && !memberSection(v, sec, m[2])) { A.go(memberCan(v, "listings") ? "#/portal/items" : "#/portal/requests"); return; }
+  const first = (v.member ? v.name || v.company : v.contact || v.company).split(" ")[0];
   view(`<div class="pt" style="--acc:${cat.accent}">
     <aside class="pt-side" aria-label="Supplier portal">
       <a class="pt-brand" href="#/portal"><span class="pt-logo has-mark"><img src="img/brand/mark.svg" alt=""></span><span>LOCATIONATY<small>${v.individual ? (v.cat === "crew" ? "Crew profile" : "Talent profile") : "Supplier studio"}</small></span></a>
@@ -407,7 +414,7 @@ function portal(m, q) {
       <div class="pt-side-foot">
         <a href="#/supplier/${v.id}">${UI.ext}<span>My public page</span></a>
         <a href="#/market/${v.cat}">${UI.ext}<span>Marketplace</span></a>
-        <div class="pt-me"><span class="pt-avatar">${esc(first.slice(0, 1))}</span><span><b>${esc(first)}</b><small>${esc(v.username)}</small></span><a href="#/portal/logout" title="Sign out" aria-label="Sign out">${UI.out}</a></div>
+        <div class="pt-me"><span class="pt-avatar">${esc(first.slice(0, 1))}</span><span><b>${esc(first)}</b><small>${esc(v.member ? `${v.role} · ${v.email || ""}` : v.username)}</small></span><a href="#/portal/logout" title="Sign out" aria-label="Sign out">${UI.out}</a></div>
       </div>
     </aside>
     <main class="pt-main" id="pMain"></main>
@@ -416,7 +423,7 @@ function portal(m, q) {
   if (sec === "items") pItems(main, v, q);
   else if (sec === "item") pEditor(main, v, m[2]);
   else if (sec === "import") pImport(main, v);
-  else if (sec === "requests") pRequests(main, v);
+  else if (sec === "requests") pRequests(main, v, q.get("tab"));
   else if (sec === "profile") pProfile(main, v);
   else if (sec === "setup") pSetup(main, v, q);
   else if (sec === "team") pTeam(main, v);
@@ -458,7 +465,7 @@ function login(q) {
         <button class="btn btn-block" type="submit">Send reset link</button>` : `<p class="muted small" style="margin:0">Password reset works on the live site. In this demo, use one of the demo accounts.</p>`}
         <div class="banner green" id="forgotMsg" role="status" hidden style="margin:0"></div>
       </form>
-      <p class="small" style="margin-top:16px">New supplier? <a href="#/portal/signup">Create an account</a> — it's free to list. <a href="#/suppliers">How it works</a> · <a href="#/access">Demo logins</a></p>
+      <p class="small" style="margin-top:16px">New supplier? <a href="#/portal/signup">Create an account</a> — it's free to list. ${live ? `Invited by your company? <a href="#/portal/join">Join your team</a> · ` : ""}<a href="#/suppliers">How it works</a> · <a href="#/access">Demo logins</a></p>
     </div>
     ${live ? "" : `<aside class="auth-demo">
       <span class="label">Demo accounts</span>
@@ -634,25 +641,60 @@ function pDash(main, v, q) {
   };
 }
 
+/* A supplier's request card. Suppliers see only their own requests (the database's row rules decide),
+   in a short form: what, when, how many and the producer's note. They answer with Available plus their
+   price (owner and managers only) or Not available. LOCATIONATY then quotes the client. */
 function reqCard(r) {
-  const it = itemOf(r.item);
+  const it = itemOf(r.item); const v = me();
   const st = r.status === "Accepted" ? "ok" : r.status === "Declined" ? "no" : "new";
+  const price = v && canPrice(v);
+  const answer = r.status === "Accepted" ? `Available${r.quote != null && r.quote !== "" ? ` · your price ${A.fmtSAR(+r.quote)}` : ""}${r.answerNote ? ` · “${esc(r.answerNote)}”` : ""}` : r.status === "Declined" ? `Not available${r.answerNote ? ` · “${esc(r.answerNote)}”` : ""}` : "";
   return `<div class="pt-req ${st}" data-ref="${r.ref}">
     <span class="pt-req-img">${it ? thumb(it, { small: true }) : ""}</span>
-    <div class="pt-req-b"><div class="pt-req-t"><b>${esc(it?.title || r.item)}</b><span class="pt-tag ${st}">${r.status === "New" ? "New" : r.status}</span></div>
-      <div class="pt-req-s">${esc(r.company)} · ${A.fmtDate(r.from)}${r.to && r.to !== r.from ? ` → ${A.fmtDate(r.to)}` : ""}${r.qty > 1 ? ` · ×${r.qty}` : ""} · <span class="mono">${r.ref}</span></div>
-      ${r.notes ? `<div class="pt-req-n">“${esc(r.notes)}”</div>` : ""}</div>
-    <div class="pt-req-a">${r.status === "New" ? `<button class="pt-icon-btn" type="button" data-req="${r.ref}" data-to="Declined" title="Decline" aria-label="Decline">${UI.x}</button><button class="pt-btn pt-btn-acc" type="button" data-req="${r.ref}" data-to="Accepted">${UI.check} Accept</button>` : `<span class="pt-num">${A.fmtSAR(reqValue(r))}</span>`}</div>
+    <div class="pt-req-b"><div class="pt-req-t"><b>${esc(it?.title || r.item)}</b><span class="pt-tag ${st}">${r.status === "New" ? "Waiting on you" : r.status === "Accepted" ? "Available" : "Not available"}</span></div>
+      <div class="pt-req-s">${A.fmtDate(r.from)}${r.to && r.to !== r.from ? ` → ${A.fmtDate(r.to)}` : ""}${r.qty > 1 ? ` · ×${r.qty}` : ""} · <span class="mono">${r.ref}</span></div>
+      ${r.notes ? `<div class="pt-req-n">“${esc(r.notes)}”</div>` : ""}
+      ${answer ? `<div class="pt-req-s pt-req-ans-done">${answer}</div>` : ""}
+      ${r.status === "New" ? `<div class="pt-req-ans" hidden>
+        ${price ? `<div class="field"><label for="q_${r.ref}">Your price (SAR)</label><input id="q_${r.ref}" data-q type="number" min="0" inputmode="numeric" value="${reqValue(r) || ""}"><span class="hint">For the whole request. LOCATIONATY adds its fee and quotes the client.</span><span class="err">Enter a price of 0 or more.</span></div>` : `<p class="muted small" style="margin:0">The account owner or a manager adds the price.</p>`}
+        <div class="field"><label for="n_${r.ref}">Note for LOCATIONATY <span class="opt">(optional)</span></label><input id="n_${r.ref}" data-n maxlength="500" placeholder="e.g. Can deliver the day before"></div>
+        <div style="display:flex;gap:8px"><button class="pt-btn pt-btn-acc" type="button" data-ans="${r.ref}">${UI.check} Send</button><button class="pt-link" type="button" data-ans-cancel>Cancel</button></div>
+      </div>` : ""}</div>
+    <div class="pt-req-a">${r.status === "New" ? `<button class="pt-btn" type="button" data-req="${r.ref}" data-to="Declined">${UI.x} Not available</button><button class="pt-btn pt-btn-acc" type="button" data-avail="${r.ref}">${UI.check} Available</button>` : `<span class="pt-num">${A.fmtSAR(r.quote != null && r.quote !== "" ? +r.quote : reqValue(r))}</span>`}</div>
   </div>`;
 }
 const reqRow = (r) => reqCard(r);
-function handleReq(e, rerender) {
-  const b = e.target.closest("[data-req]"); if (!b) return false;
-  const R = getReqs(); const r = R.find((x) => x.ref === b.dataset.req); r.status = b.dataset.to; saveReqs(R);
+function answerReq(ref, patch) {
+  const R = getReqs(); const r = R.find((x) => x.ref === ref); if (!r) return null;
+  Object.assign(r, patch); saveReqs(R);
   const L = A.getLeads(); const l = L.find((x) => x.ref === r.ref);
-  if (l) { l.next = r.status === "Accepted" ? "Supplier confirmed — send client the price" : "Supplier declined — offer an alternative"; if (l.stage === "New") l.stage = "Qualified"; A.saveLeads(L); }
-  A.toast(r.status === "Accepted" ? "Accepted — LOCATIONATY will confirm with the client" : "Declined — we'll offer the client an alternative");
-  const card = b.closest(".pt-req"); if (card) card.classList.add(r.status === "Accepted" ? "flash-ok" : "flash-no");
+  if (l) { l.next = r.status === "Accepted" ? `Supplier available${r.quote != null && r.quote !== "" ? ` at ${A.fmtSAR(+r.quote)}` : ""} — send client the price` : "Supplier not available — offer an alternative"; if (l.stage === "New") l.stage = "Qualified"; A.saveLeads(L); }
+  return r;
+}
+function handleReq(e, rerender) {
+  const card = e.target.closest(".pt-req");
+  const open = e.target.closest("[data-avail]");
+  if (open && card) { const f = A.$(".pt-req-ans", card); f.hidden = false; open.hidden = true; (A.$("[data-q]", f) || A.$("[data-n]", f)).focus(); return true; }
+  if (e.target.closest("[data-ans-cancel]") && card) { A.$(".pt-req-ans", card).hidden = true; const b = A.$("[data-avail]", card); if (b) b.hidden = false; return true; }
+  const send = e.target.closest("[data-ans]");
+  if (send && card) {
+    const qi = A.$("[data-q]", card), note = A.$("[data-n]", card).value.trim().slice(0, 500);
+    let quote = null;
+    if (qi) {
+      const raw = qi.value.trim(); const n = +raw;
+      const bad = raw !== "" && (!Number.isFinite(n) || n < 0);
+      qi.closest(".field").classList.toggle("invalid", bad); if (bad) { qi.focus(); return true; }
+      quote = raw === "" ? null : n;
+    }
+    answerReq(send.dataset.ans, { status: "Accepted", available: true, ...(qi ? { quote } : {}), answerNote: note || null });
+    A.toast("Sent — LOCATIONATY will confirm with the client"); card.classList.add("flash-ok");
+    setTimeout(rerender, 420); return true;
+  }
+  const b = e.target.closest("[data-req]"); if (!b) return false;
+  const r = answerReq(b.dataset.req, { status: "Declined", available: false, quote: null });
+  if (!r) return true;
+  A.toast("Marked not available — we'll offer the client an alternative");
+  if (card) card.classList.add("flash-no");
   setTimeout(rerender, 420);
   return true;
 }
@@ -1000,12 +1042,19 @@ function pImport(main, v) {
 }
 
 /* ---------- Portal: requests & profile ---------- */
-function pRequests(main, v) {
+function pRequests(main, v, tab) {
   A.setTitle("Requests");
   const reqs = getReqs().filter((r) => r.vendor === v.id);
-  main.innerHTML = `<div class="ops-top"><div><h1>Booking requests</h1><div class="muted">Productions ask through LOCATIONATY. Accept to hold the dates — our team confirms the price and paperwork with the client.</div></div></div>
-    <section class="box">${reqs.map((r) => reqRow(r)).join("") || `<div class="qrow"><span></span><div class="s">No requests yet.</div></div>`}</section>`;
-  wireReqActions(main, () => pRequests(main, v));
+  const waiting = reqs.filter((r) => r.status === "New"), answered = reqs.filter((r) => r.status !== "New");
+  tab = tab || (waiting.length || !answered.length ? "waiting" : "answered");
+  const list = tab === "waiting" ? waiting : answered;
+  main.innerHTML = `<div class="ops-top"><div><h1>Booking requests</h1><div class="muted">Requests for your ${esc(MARKET_CATS[v.cat].nounPl)} only. Say if you're available and send your price — LOCATIONATY confirms with the client.</div></div></div>
+    <div class="pt-seg" id="rqTabs" role="tablist" style="margin-bottom:12px"><button type="button" data-rq="waiting" class="${tab === "waiting" ? "on" : ""}">Waiting on you${waiting.length ? ` (${waiting.length})` : ""}</button><button type="button" data-rq="answered" class="${tab === "answered" ? "on" : ""}">Answered${answered.length ? ` (${answered.length})` : ""}</button></div>
+    <section class="pt-card"><div class="pt-reqs">${list.map((r) => reqRow(r)).join("") || `<div class="pt-empty">${reqs.length ? (tab === "waiting" ? "Nothing waiting on you." : "Nothing answered yet.") : "No requests yet."}</div>`}</div></section>`;
+  main.onclick = (e) => {
+    const t = e.target.closest("[data-rq]"); if (t) { pRequests(main, v, t.dataset.rq); return; }
+    handleReq(e, () => pRequests(main, me(), tab));
+  };
 }
 
 function pProfile(main, v) {
@@ -1102,41 +1151,129 @@ function permTable() {
   return `<div style="overflow-x:auto"><table class="pt-table wf-perm"><thead><tr><th></th>${TEAM_ROLES.map((r) => `<th>${r.key}<small>${esc(r.note)}</small></th>`).join("")}</tr></thead><tbody>${TEAM_PERMS.map(([k, l]) => `<tr><td>${l}</td>${TEAM_ROLES.map((r) => `<td>${r.can[k] ? `<span class="wf-yes">${UI.check}</span>` : `<span class="wf-no">—</span>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
-/* ---------- Portal: team ---------- */
+/* ---------- Portal: team ----------
+   The owner adds their own team. Managers handle listings, rates and requests; Staff answer requests.
+   Team members see only this supplier's listings and requests, never payouts, documents or jobs.
+   The team can't grow past the supplier's limit (5 unless Ops raises it). In the live site the team is the
+   vendor_members table and supplier_portal.sql enforces the roles and the limit; in the demo it's kept in
+   the supplier's record. */
+const TEAM_DEFAULT_LIMIT = 5;
+const teamLimit = (v) => (Number.isInteger(+v.team_limit) && v.team_limit !== null && v.team_limit !== "" ? +v.team_limit : TEAM_DEFAULT_LIMIT);
+const liveTeam = {};   // vendor id -> rows from vendor_members (live site)
+function teamRows(v) {
+  if (isLive()) return (liveTeam[v.id] || []).map((m) => ({ id: m.id, name: m.name, email: m.email, role: m.role, status: m.status === "active" ? "Joined" : m.status === "invited" ? "Invited" : "Removed" }));
+  return (v.team || []).map((m, i) => ({ id: String(i), ...m }));
+}
+const teamCount = (v) => teamRows(v).filter((m) => m.status !== "Removed").length;
+const memberCan = (v, perm) => { const r = TEAM_ROLES.find((x) => x.key === (v.member ? v.role : "Owner")); return !!(r && r.can[perm]); };
+const canPrice = (v) => !v.member || memberCan(v, "prices");
+function memberSection(v, sec) {
+  if (sec === "requests") return true;
+  if (["items", "item", "import"].includes(sec)) return memberCan(v, "listings");
+  return sec === "logout";
+}
+async function loadLiveTeam(v) {
+  const { data, error } = await LIVE.client.from("vendor_members").select("*").eq("vendor_id", v.id).order("created_at");
+  if (error) throw error;
+  liveTeam[v.id] = data || [];
+}
 function teamHTML(v) {
-  const team = [{ name: v.contact || v.company, email: v.email, role: "Owner", you: true }, ...(v.team || [])];
-  return `<div class="pt-reqs">${team.map((p, i) => `<div class="pt-req"><span class="pt-avatar">${esc((p.name || "?").slice(0, 1))}</span><div class="pt-req-b"><div class="pt-req-t"><b>${esc(p.name)}</b>${p.you ? `<span class="pt-tag">You</span>` : p.status ? `<span class="pt-tag amber">${esc(p.status)}</span>` : ""}</div><div class="pt-req-s">${esc(p.email || "")}</div></div><div class="pt-req-a"><span class="pt-tag new">${esc(p.role)}</span>${p.you ? "" : `<button class="pt-icon-btn" type="button" data-rmm="${i - 1}" title="Remove" aria-label="Remove ${esc(p.name)}">${UI.x}</button>`}</div></div>`).join("")}</div>
-    <div class="ob-inv" id="invForm">
-      <div class="field"><label for="iv_n">Name</label><input id="iv_n" name="name" required placeholder="e.g. Ahmed"></div>
-      <div class="field"><label for="iv_e">Email</label><input id="iv_e" name="email" type="email" required placeholder="name@company.com"></div>
+  const rows = teamRows(v), used = teamCount(v), lim = teamLimit(v), full = used >= lim;
+  const owner = { name: v.contact || v.company, email: v.email, role: "Owner", you: true };
+  return `<div class="pt-reqs">${[owner, ...rows.filter((m) => m.status !== "Removed")].map((p) => `<div class="pt-req"><span class="pt-avatar">${esc((p.name || "?").slice(0, 1))}</span><div class="pt-req-b"><div class="pt-req-t"><b>${esc(p.name)}</b>${p.you ? `<span class="pt-tag">You</span>` : p.status ? `<span class="pt-tag ${p.status === "Joined" ? "ok" : "amber"}">${esc(p.status)}</span>` : ""}</div><div class="pt-req-s">${esc(p.email || "")}</div></div><div class="pt-req-a"><span class="pt-tag new">${esc(p.role)}</span>${p.you ? "" : `<button class="pt-icon-btn" type="button" data-rmm="${esc(p.id)}" title="Remove" aria-label="Remove ${esc(p.name)}">${UI.x}</button>`}</div></div>`).join("")}</div>
+    <p class="muted small" id="teamUse" style="margin:12px 0 0"><b>${used} of ${lim}</b> team places used. Each person sees only your listings and requests.${full ? " To add more people, contact LOCATIONATY and we'll raise your limit." : ""}</p>
+    ${full ? "" : `<div class="ob-inv" id="invForm">
+      <div class="field"><label for="iv_n">Name</label><input id="iv_n" name="name" required maxlength="120" placeholder="e.g. Ahmed"></div>
+      <div class="field"><label for="iv_e">Email</label><input id="iv_e" name="email" type="email" required maxlength="200" placeholder="name@company.com"></div>
       <div class="field"><label for="iv_r">Role</label><select id="iv_r" name="role">${TEAM_ROLES.filter((r) => r.key !== "Owner").map((r) => `<option>${r.key}</option>`).join("")}</select></div>
       <button class="pt-btn pt-btn-acc" type="button" data-invite>${UI.plus} Invite</button>
-    </div>
+    </div>`}
+    ${isLive() ? `<p class="muted small" style="margin:8px 0 0">Invited people create their login at <b>Supplier portal → Join your team</b> with the same email.</p>` : ""}
     <div style="margin-top:18px">${permTable()}</div>`;
 }
 function wireTeam(root, v, rerender) {
   const box = A.$("#invForm", root);
   const el = (n) => A.$(`[name="${n}"]`, box);
-  const invite = () => {
-    const n = el("name").value.trim(), em = el("email").value.trim(), okE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em);
+  const invite = async () => {
+    const n = el("name").value.trim(), em = el("email").value.trim().toLowerCase(), okE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em), role = el("role").value;
     el("name").closest(".field").classList.toggle("invalid", !n);
     el("email").closest(".field").classList.toggle("invalid", !okE);
     if (!n || !okE) return;
-    updateVendor(v.id, (x) => { x.team = [...(x.team || []), { name: n, email: em, role: el("role").value, status: "Invited" }]; });
-    A.toast(`Invite sent to ${n} as ${el("role").value}`); rerender();
+    if (teamCount(v) >= teamLimit(v)) { A.toast(`Your team is at its limit of ${teamLimit(v)} people. Contact LOCATIONATY to raise it.`, 4000); return; }
+    if (teamRows(v).some((m) => m.status !== "Removed" && String(m.email).toLowerCase() === em) || em === String(v.email || "").toLowerCase()) { A.toast("That person is already on your team"); return; }
+    if (isLive()) {
+      const { error } = await LIVE.client.from("vendor_members").insert({ vendor_id: v.id, name: n, email: em, role });
+      if (error) { A.toast(LIVE.safeError(error), 4500); return; }
+      await loadLiveTeam(v).catch(() => {});
+    } else updateVendor(v.id, (x) => { x.team = [...(x.team || []), { name: n, email: em, role, status: "Invited" }]; });
+    A.toast(`${n} invited as ${role}`); rerender();
   };
-  box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); invite(); } });
-  root.addEventListener("click", (e) => {
+  if (box) box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); invite(); } });
+  root.addEventListener("click", async (e) => {
     if (e.target.closest("[data-invite]")) { invite(); return; }
     const b = e.target.closest("[data-rmm]"); if (!b) return;
-    updateVendor(v.id, (x) => { x.team.splice(+b.dataset.rmm, 1); });
-    A.toast("Removed from team"); rerender();
+    if (!A.armed(b, "Click again to remove")) return;
+    if (isLive()) {
+      const { error } = await LIVE.client.from("vendor_members").update({ status: "removed" }).eq("id", b.dataset.rmm);
+      if (error) { A.toast(LIVE.safeError(error), 4500); return; }
+      await loadLiveTeam(v).catch(() => {});
+    } else updateVendor(v.id, (x) => { x.team.splice(+b.dataset.rmm, 1); });
+    A.toast("Removed from team — they no longer have access"); rerender();
   });
 }
 function pTeam(main, v) {
   A.setTitle("Team");
-  main.innerHTML = `<div class="pt-head"><div><h1>Team & roles</h1><p>Invite the people who handle your listings and requests.</p></div></div><section class="pt-card" id="teamBox">${teamHTML(v)}</section>`;
-  wireTeam(A.$("#teamBox"), v, () => pTeam(main, me()));
+  const draw = () => { main.innerHTML = `<div class="pt-head"><div><h1>Team & roles</h1><p>Invite the people who handle your listings and requests.</p></div></div><section class="pt-card" id="teamBox">${teamHTML(v)}</section>`; wireTeam(A.$("#teamBox"), v, () => pTeam(main, me())); };
+  if (isLive() && !liveTeam[v.id]) { main.innerHTML = `<div class="pt-head"><div><h1>Team & roles</h1><p>Loading your team…</p></div></div>`; loadLiveTeam(v).then(draw, (err) => { A.toast(LIVE.safeError(err), 4500); liveTeam[v.id] = []; draw(); }); return; }
+  draw();
+}
+
+/* ---------- Portal: join a supplier's team (live site) ----------
+   An invited person makes a login with the email the owner invited. Their access comes from
+   vendor_members once they confirm the email and sign in (join_supplier_team in supplier_portal.sql). */
+function joinPage(q) {
+  A.setTitle("Join your team");
+  const live = isLive();
+  view(`<div class="auth"><div class="auth-card">
+    <div class="auth-brand"><img src="img/brand/logo.svg" alt="LOCATIONATY" width="102" height="22"><small>SUPPLIERS</small></div>
+    <h1>Join your team</h1>
+    ${live ? `<p class="muted">Use the email your company invited. You'll see only your company's listings and requests your role allows.</p>
+    <form class="form" id="joinForm" novalidate style="gap:14px;margin-top:16px">
+      <div class="field"><label for="je">Invited email</label><input id="je" name="e" type="email" autocomplete="email" required><span class="err">Enter the email you were invited with.</span></div>
+      <div class="field"><label for="jp">Choose a password</label><input id="jp" name="p" type="password" autocomplete="new-password" minlength="8" required><span class="err">At least 8 characters.</span></div>
+      <div class="banner" id="joinMsg" role="status" hidden style="margin:0"></div>
+      <button class="btn btn-ink btn-block" type="submit">Create my login</button>
+    </form>
+    <p class="small" style="margin-top:14px">Already have a login? <a href="#/portal/login">Sign in</a></p>` : `<p class="muted">Team logins work on the live site. In this demo, open the supplier portal with a demo account.</p><a class="btn btn-ink" href="#/portal/login">Supplier sign in</a>`}
+  </div></div>`);
+  const f = A.$("#joinForm"); if (!f) return;
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const em = f.e.value.trim(), okE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em), okP = f.p.value.length >= 8;
+    f.e.closest(".field").classList.toggle("invalid", !okE); f.p.closest(".field").classList.toggle("invalid", !okP);
+    if (!okE || !okP) return;
+    const btn = A.$("[type=submit]", f); btn.disabled = true;
+    const r = await LIVE.signUpMember(em, f.p.value);
+    btn.disabled = false;
+    const msg = A.$("#joinMsg"); msg.hidden = false;
+    if (r.error) { msg.className = "banner"; msg.textContent = r.error; return; }
+    if (r.confirm) { msg.className = "banner green"; msg.textContent = "Check your inbox to confirm the email, then sign in."; return; }
+    if (!r.member) { msg.className = "banner"; msg.textContent = "We couldn't find an invitation for this email. Ask your company's account owner to invite you."; return; }
+    A.go("#/portal");
+  });
+}
+
+/* ---------- Portal: supplier setup guide ----------
+   The first setup step is the supplier's own guide: their part of a booking, how to use the portal,
+   the documents we need and what to upload. Producer and LOCATIONATY steps aren't shown here. */
+function supplierGuideHTML(v) {
+  const cat = MARKET_CATS[v.cat], ob = MARKET_ONBOARD[v.cat];
+  const mySteps = MARKET_FLOWS[v.cat].filter((s) => s.who === "supplier");
+  return `<h2>How LOCATIONATY works for you</h2><p class="ob-lead">${esc(ob.pitch)} LOCATIONATY handles the client, the contract and the payment. Here is your part.</p>
+    <div class="sg-sec"><h3>Your part of a booking</h3><ol class="sg-steps">${mySteps.map((s) => `<li><b>${esc(s.t)}</b><span>${esc(s.d)}</span></li>`).join("")}<li><b>Get paid</b><span>Your rate reaches your bank within 7 days of the job.</span></li></ol></div>
+    <div class="sg-sec"><h3>Using your studio</h3><ul class="sg-list">${SUPPLIER_GUIDE.portal.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul></div>
+    <div class="sg-sec"><h3>Documents we need</h3><p class="muted small" style="margin:0 0 8px">Upload them in the Documents step. Our team checks them once before your first booking.</p>${ob.docs.map(([d, n]) => `<div class="wf-doc"><span class="pt-check">${UI.check}</span><span>${esc(d)}<small>${esc(n)}</small></span></div>`).join("")}</div>
+    <div class="sg-sec"><h3>What to upload for each ${esc(cat.noun)}</h3><ul class="sg-list">${SUPPLIER_GUIDE.uploads[v.cat].map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul>${ob.tips.length ? `<p class="muted small" style="margin:10px 0 0">${ob.tips.map(esc).join(" ")}</p>` : ""}</div>`;
 }
 
 /* ---------- Portal: setup wizard ---------- */
@@ -1149,7 +1286,7 @@ function pSetup(main, v, q) {
   const go = (s) => A.go(`#/portal/setup?step=${s}`);
   const foot = (label = "Save and continue") => `<div class="ob-foot">${prev ? `<button type="button" class="pt-btn" data-go="${prev.k}">Back</button>` : "<span></span>"}<div style="display:flex;gap:8px">${next ? `<button type="button" class="pt-link" data-go="${next.k}">Skip for now</button>` : ""}<button type="submit" class="pt-btn pt-btn-acc">${label} ${UI.arrow}</button></div></div>`;
   let body = "";
-  if (k === "how") body = `<h2>How bookings work</h2><p class="ob-lead">${esc(ob.pitch)} Here's every step of a ${esc(cat.label.toLowerCase())} booking — your steps are highlighted.</p>${roleSeg("supplier")}<div id="wfFlow" style="margin-top:16px">${flowHTML(v.cat, "supplier")}</div>${foot("Got it")}`;
+  if (k === "how") body = supplierGuideHTML(v) + foot("Got it");
   else if (k === "profile") body = `<h2>Your company profile</h2><p class="ob-lead">This is what producers see on your supplier page.</p>
     <div class="mk-fields"><div class="field" style="grid-column:1/-1"><label for="o_about">About your company</label><textarea id="o_about" name="about" required placeholder="What you offer, years in business, who you've worked with.">${esc(v.about || "")}</textarea><span class="err">A short description, please.</span></div>
     <div class="field"><label for="o_contact">Contact person</label><input id="o_contact" name="contact" value="${esc(v.contact || "")}"></div>
@@ -1186,7 +1323,6 @@ function pSetup(main, v, q) {
   if (k === "team") wireTeam(A.$("#teamBox"), v, () => pSetup(main, me(), q));
   form.addEventListener("click", (e) => {
     const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); go(g.dataset.go); return; }
-    const r = e.target.closest("[data-role]"); if (r) { A.$$("[data-role]", form).forEach((b) => b.classList.toggle("on", b === r)); A.$("#wfFlow").innerHTML = flowHTML(v.cat, r.dataset.role); return; }
     const s = e.target.closest("[data-starter]");
     if (s) {
       const t = ob.starters[+s.dataset.starter]; const all = getItems();
@@ -1284,16 +1420,17 @@ function opsMarket(main) {
           ${pending.map((i) => { const v = vendorOf(i.vendor); const minor = isMinor(i.cat, i.subtype, i.f?.age); return `<div class="qrow mk-qrow"><span class="mk-thumb-sm">${thumb(i, { small: true })}</span><div style="min-width:0"><div class="t">${esc(i.title)} <span class="mono muted">${i.id}</span></div><div class="s">${esc(v?.company)} · ${esc(i.subtype)} · ${A.fmtSAR(i.price)} / ${esc(i.unit)}${minor ? ` · guardian consent ${i.f?.guardianOk ? "✓ signed" : "✗ missing"}` : ""}${(i.photos || []).length ? ` · ${i.photos.length} photos` : " · no photos"}</div></div><div style="display:flex;gap:6px"><button class="btn btn-sm" type="button" data-rev="${i.id}" data-to="rejected">Reject</button><button class="btn btn-sm btn-ink" type="button" data-rev="${i.id}" data-to="live">Approve</button></div></div>`; }).join("") || `<div class="qrow"><span></span><div class="s">Nothing waiting. New supplier listings land here when review is on for their category.</div></div>`}
         </section>
         <section class="box" id="suppliers"><div class="box-h"><h2>Suppliers</h2><span class="muted small">Fee override replaces the category fee for that supplier</span></div>
-          <div style="overflow-x:auto"><table class="dtable"><thead><tr><th>Supplier</th><th>Category</th><th>Live</th><th>Requests</th><th>Fee override</th><th>Status</th><th></th></tr></thead><tbody>
+          <div style="overflow-x:auto"><table class="dtable"><thead><tr><th>Supplier</th><th>Category</th><th>Live</th><th>Requests</th><th>Fee override</th><th>Team limit</th><th>Status</th><th></th></tr></thead><tbody>
           ${vendors.map((v) => `<tr><td><a href="#/supplier/${v.id}" style="font-weight:500">${esc(v.company)}</a><div class="muted small">${esc(v.contact)} · <span class="mono">${esc(v.username)}</span>${v.verified ? "" : ` · <span style="color:var(--amber)">not verified</span>`}</div></td>
             <td>${MARKET_CATS[v.cat].label}<div class="muted small">Setup ${obPct(v)}%</div></td><td class="mono">${items.filter((i) => i.vendor === v.id && i.status === "live").length}</td><td class="mono">${reqs.filter((r) => r.vendor === v.id).length}</td>
             <td><input type="number" min="0" max="100" step="1" data-vfee="${v.id}" value="${v.markup ?? ""}" placeholder="${s.markup[v.cat]}% default" style="width:120px;height:30px;border:1px solid var(--line-strong);border-radius:3px;padding:0 8px;font-family:var(--mono);font-size:13px"></td>
+            <td>${v.individual ? `<span class="muted small">—</span>` : `<input type="number" min="0" max="200" step="1" data-vteam="${v.id}" value="${teamLimit(v)}" aria-label="Team limit for ${esc(v.company)}" style="width:70px;height:30px;border:1px solid var(--line-strong);border-radius:3px;padding:0 8px;font-family:var(--mono);font-size:13px">`}</td>
             <td><select data-vstat="${v.id}" style="height:30px">${["Active", "Paused"].map((o) => `<option ${(v.status || "Active") === o ? "selected" : ""}>${o}</option>`).join("")}</select></td>
             <td style="text-align:end">${window.VERIFICATION ? `<a class="btn btn-sm" href="#/ops/verification?v=${v.id}">${v.verified ? "Documents" : "Review"}</a> ` : v.verified ? "" : `<button class="btn btn-sm" type="button" data-verify="${v.id}">Verify</button> `}<button class="btn btn-sm" type="button" data-as="${v.id}" title="Open the portal signed in as this supplier">Open portal as</button></td></tr>`).join("")}
           </tbody></table></div>
         </section>
         <section class="box" id="mk-reqs"><div class="box-h"><h2>Recent requests</h2><a class="small" href="#/ops/leads">In Leads</a></div>
-          ${reqs.slice(0, 8).map((r) => { const it = itemOf(r.item); const v = vendorOf(r.vendor); return `<div class="qrow"><span class="pri ${r.status === "New" ? "med" : ""}"></span><div style="min-width:0"><div class="t">${esc(it?.title || r.item)} <span class="mono muted">${r.ref}</span></div><div class="s">${esc(r.company)} → ${esc(v?.company)} · ${A.fmtDate(r.from)} · client price ${it ? A.fmtSAR((clientPrice(it) || 0) * (r.qty || 1)) : "—"} · supplier ${it ? A.fmtSAR((+it.price || 0) * (r.qty || 1)) : "—"}</div></div><span class="tag ${r.status === "Accepted" ? "green" : r.status === "Declined" ? "red" : "amber"}">${r.status === "New" ? "Waiting on supplier" : r.status}</span></div>`; }).join("")}
+          ${reqs.slice(0, 8).map((r) => { const it = itemOf(r.item); const v = vendorOf(r.vendor); return `<div class="qrow"><span class="pri ${r.status === "New" ? "med" : ""}"></span><div style="min-width:0"><div class="t">${esc(it?.title || r.item)} <span class="mono muted">${r.ref}</span></div><div class="s">${esc(r.company)} → ${esc(v?.company)} · ${A.fmtDate(r.from)} · client price ${it ? A.fmtSAR((clientPrice(it) || 0) * (r.qty || 1)) : "—"} · supplier ${it ? A.fmtSAR((+it.price || 0) * (r.qty || 1)) : "—"}${r.status === "Accepted" && r.quote != null && r.quote !== "" ? ` · <b>supplier quoted ${A.fmtSAR(+r.quote)}</b>` : ""}${r.answerNote ? ` · “${esc(r.answerNote)}”` : ""}</div></div><span class="tag ${r.status === "Accepted" ? "green" : r.status === "Declined" ? "red" : "amber"}">${r.status === "New" ? "Waiting on supplier" : r.status === "Accepted" ? "Available" : "Not available"}</span></div>`; }).join("")}
         </section>
       </div>
       <div style="display:grid;gap:16px">
@@ -1338,10 +1475,11 @@ function opsMarket(main) {
     const vf = e.target.closest("[data-verify]"); if (vf) { const vs = getVendors(); vs.find((x) => x.id === vf.dataset.verify).verified = true; saveVendors(vs); A.toast("Supplier verified"); opsMarket(main); }
   };
   main.onchange = (e) => {
-    const f = e.target.closest("[data-vfee]"), st = e.target.closest("[data-vstat]");
-    if (!f && !st) return;
-    const vs = getVendors(); const v = vs.find((x) => x.id === (f ? f.dataset.vfee : st.dataset.vstat));
-    if (f) { v.markup = f.value === "" ? null : Math.max(0, Math.min(100, +f.value)); A.toast(v.markup === null ? `${v.company}: back to category fee` : `${v.company}: fee set to ${v.markup}%`); }
+    const f = e.target.closest("[data-vfee]"), st = e.target.closest("[data-vstat]"), tl = e.target.closest("[data-vteam]");
+    if (!f && !st && !tl) return;
+    const vs = getVendors(); const v = vs.find((x) => x.id === (f ? f.dataset.vfee : st ? st.dataset.vstat : tl.dataset.vteam));
+    if (tl) { const n = Math.round(+tl.value); if (!Number.isFinite(n) || n < 0 || n > 200 || tl.value === "") { A.toast("Team limit is a number from 0 to 200"); tl.value = teamLimit(v); return; } v.team_limit = n; A.toast(`${v.company}: team limit set to ${n}`); }
+    else if (f) { v.markup = f.value === "" ? null : Math.max(0, Math.min(100, +f.value)); A.toast(v.markup === null ? `${v.company}: back to category fee` : `${v.company}: fee set to ${v.markup}%`); }
     else { v.status = st.value; A.toast(`${v.company} ${st.value === "Paused" ? "paused — listings hidden" : "active"}`); }
     saveVendors(vs);
   };

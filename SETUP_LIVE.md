@@ -69,6 +69,14 @@ Run `supabase/section04.sql` in **SQL Editor** after step 5, then `supabase/perf
 - **Before running it:** suppliers that are already marked verified stay verified, but have no documents on file. If an admin later removes and gives back their verification, the required documents must be uploaded or recorded as "seen offline" in **Ops → Verification** first.
 - From now on only active, verified, not suspended suppliers can be offered or accept a job or a booking request, and a job that has been offered can't be deleted or quietly moved to another supplier: use **Reassign** on the project line. Every change is kept in the job's history.
 
+## 5c. Supplier teams and request answers (supabase/supplier_portal.sql)
+Run `supabase/supplier_portal.sql` in **SQL Editor** after `section04.sql` (before or after `legal.sql`), then `supabase/section01.sql` and `supabase/performance.sql` once more. It is safe to run again. **Run it before the matching site update goes live:** the new supplier screens save to these columns.
+
+- **Team & roles is real now.** A supplier's owner invites people by email as **Manager** (listings, rates and requests) or **Staff** (requests only, no prices). The invited person creates a login at **Supplier portal → Join your team** with the same email; once the email is confirmed they're in. Team members never see payouts, documents, jobs, the team list or other suppliers. Only the owner can invite or remove people, and removing someone takes their access away at once.
+- **Team size limit:** 5 people per supplier (the owner doesn't count). Suppliers can't raise it; an admin changes it in **Ops → Marketplace → Suppliers → Team limit** (0 to 200).
+- **Request answers:** suppliers (and their team) see only their own requests and answer **Available** with their price and a note, or **Not available**. Only the owner or a Manager can send a price. Who answered and when is recorded. Ops sees every request with the supplier's answer.
+- Database checks: `bash tests/supplier-portal/run.sh` (local PostgreSQL; never point it at Supabase).
+
 ## Last: security hardening (run after every other file)
 Run `supabase/section01.sql` last, and again whenever you add or re-run any other file:
 - public views become read-only (a write through a view would skip the table's security rules),
