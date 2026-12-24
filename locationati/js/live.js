@@ -353,6 +353,6 @@ return {
   inRecovery: () => st.recovery,
   takeNotice: () => { const n = st.notice; st.notice = ""; return n; },
   safeError,
-  me, signIn, signUp, signUpMember, adminSignUp, signOut, resetPassword, updatePassword, useRecoveryTokens, actAs, bumpViews, loadDemo, submitRequest
+  me, uploadPhotos, signIn, signUp, signUpMember, adminSignUp, signOut, resetPassword, updatePassword, useRecoveryTokens, actAs, bumpViews, loadDemo, submitRequest
 };
 })();

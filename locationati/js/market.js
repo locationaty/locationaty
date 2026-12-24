@@ -41,6 +41,8 @@ const SEED_REQS = demoDates([
 ]);
 const getReqs = () => isLive() ? LIVE.get("reqs") : A.store.get(K.reqs, null) || clone(SEED_REQS);
 const saveReqs = (v) => isLive() ? LIVE.save("reqs", v) : A.store.set(K.reqs, v);
+/* The person to greet: a team member's own name, or the contact unless it is just the company name again. */
+const personName = (v) => { const n = String((v.member ? v.name : v.contact) || "").trim(); return n && n.toLowerCase() !== String(v.company || "").trim().toLowerCase() ? n.split(" ")[0] : ""; };
 const vendorOf = (id) => getVendors().find((v) => v.id === id);
 const itemOf = (id) => getItems().find((i) => i.id === id);
 const me = () => { if (isLive()) return LIVE.me(); const id = A.store.get(K.session, null); return id ? vendorOf(id) : null; };
@@ -156,7 +158,7 @@ function market(m, q) {
   const catKey = m[1] && MARKET_CATS[m[1]] ? m[1] : "";
   const cat = catKey && MARKET_CATS[catKey];
   A.setTitle(cat ? cat.label : "Marketplace");
-  const s = { q: q.get("q") || "", sub: q.get("sub") || "", sort: q.get("sort") || "popular", age: q.get("age") || "", look: q.get("look") || "", ht: q.get("ht") || "", build: q.get("build") || "" };
+  const s = { q: q.get("q") || "", sub: q.get("sub") || "", sort: q.get("sort") || "popular", age: q.get("age") || "", look: q.get("look") || "", ht: q.get("ht") || "", build: q.get("build") || "", on: /^\d{4}-\d{2}-\d{2}$/.test(q.get("on") || "") ? q.get("on") : "" };
   const all = getItems().filter(isPublic);
   const tabs = `<nav class="mk-tabs" aria-label="Marketplace categories"><a href="#/market" class="${!catKey ? "on" : ""}">All</a>${CAT_KEYS.map((k) => `<a href="#/market/${k}" class="${catKey === k ? "on" : ""}">${MARKET_CATS[k].label} <span class="mono muted">${all.filter((i) => i.cat === k).length}</span></a>`).join("")}</nav>`;
   const head = `<div class="page-head"><span class="label">Production marketplace</span><h1 style="margin-top:6px">${cat ? esc(cat.label) : "Gear, services, talent and vehicles"}</h1><p>${cat ? esc(cat.blurb) : "Book everything around the location from suppliers LOCATIONATY works with. Prices are per day unless shown otherwise; our team confirms availability with the supplier."}</p>${tabs}</div>`;
@@ -175,6 +177,7 @@ function market(m, q) {
   if (s.look) list = list.filter((i) => (i.f?.look || []).includes(s.look));
   if (s.ht) { const [lo, hi] = s.ht.split("-").map(Number); list = list.filter((i) => { const h = +(i.f?.body?.height || i.f?.height); return h >= lo && h <= hi; }); }
   if (s.build) list = list.filter((i) => i.f?.body?.build === s.build);
+  if (s.on && window.CALENDAR) list = list.filter((i) => { const st = CALENDAR.stateOn({ item_id: i.id }, s.on); return st === "free" || st === "tentative" || (st === "booked" && (+i.qty || 1) > 1); });
   if (s.sort === "low") list.sort((a, b) => (clientPrice(a) || 1e9) - (clientPrice(b) || 1e9));
   else if (s.sort === "high") list.sort((a, b) => (clientPrice(b) || 0) - (clientPrice(a) || 0));
   else if (s.sort === "new") list.sort((a, b) => String(b.created).localeCompare(String(a.created)));
@@ -189,6 +192,7 @@ function market(m, q) {
       <select name="look" aria-label="Look"><option value="">Any look</option>${lookOpts.map((o) => `<option ${s.look === o ? "selected" : ""}>${o}</option>`).join("")}</select>` : ""}
       ${catKey === "casting" ? `<select name="ht" aria-label="Height"><option value="">Any height</option>${HEIGHTS.map(([v, l]) => `<option value="${v}" ${s.ht === v ? "selected" : ""}>${l}</option>`).join("")}</select>
       <select name="build" aria-label="Build"><option value="">Any build</option>${["Slim", "Average", "Athletic", "Heavy-set"].map((o) => `<option ${s.build === o ? "selected" : ""}>${o}</option>`).join("")}</select>` : ""}
+      <label class="mk-on">Free on <input type="date" name="on" min="${A.TODAY}" value="${esc(s.on)}"></label>
       <select name="sort" aria-label="Sort"><option value="popular">Most viewed</option><option value="low" ${s.sort === "low" ? "selected" : ""}>Price: low to high</option><option value="high" ${s.sort === "high" ? "selected" : ""}>Price: high to low</option><option value="new" ${s.sort === "new" ? "selected" : ""}>Newest</option></select>
       <button class="btn btn-sm btn-ink" type="submit">Search</button>
     </form>
@@ -199,7 +203,7 @@ function market(m, q) {
   const go = (patch) => { const p = new URLSearchParams({ ...s, ...patch }); [...p.keys()].forEach((k) => { if (!p.get(k) || (k === "sort" && p.get(k) === "popular")) p.delete(k); }); A.goQuiet(`#/market/${catKey}${p.toString() ? "?" + p : ""}`); };
   const f = A.$("#mkf");
   f.addEventListener("submit", (e) => { e.preventDefault(); const d = new FormData(f); go(Object.fromEntries(d.entries())); });
-  f.addEventListener("change", (e) => { if (e.target.tagName === "SELECT") f.requestSubmit(); });
+  f.addEventListener("change", (e) => { if (e.target.tagName === "SELECT" || e.target.name === "on") f.requestSubmit(); });
   A.$$("[data-sub]").forEach((b) => b.addEventListener("click", () => go({ sub: b.dataset.sub })));
 }
 function supplierCTA(catKey) {
@@ -224,7 +228,7 @@ function itemPage(m) {
     let val = f[x.k];
     if (x.type === "toggle") val = val ? "Yes" : "";
     else if (Array.isArray(val)) val = val.join(", ");
-    else if (x.k === "week" || x.k === "deposit") val = val ? A.fmtSAR(clientPriceFor(item, val)) : "";
+    else if (["week", "deposit", "deliveryFee", "overtime"].includes(x.k)) val = val ? A.fmtSAR(clientPriceFor(item, val)) : "";
     return val === "" || val == null ? "" : `<div><dt>${esc(x.label.replace(/\s*\(SAR\)/, ""))}</dt><dd>${esc(val)}</dd></div>`;
   }).join("");
   const list = (f.includes || f.features || "").split("\n").map((x) => x.trim()).filter(Boolean);
@@ -243,6 +247,7 @@ function itemPage(m) {
         ${f.body && window.TALENT ? TALENT.profileBlock(f.body) : ""}
         ${specs ? `<section class="block"><h2 class="label" style="margin-bottom:12px">Details</h2><dl class="mk-dl">${specs}</dl></section>` : ""}
         ${list.length ? `<section class="block"><h2 class="label" style="margin-bottom:12px">${f.includes ? "What's included" : "Features"}</h2><ul class="mk-list">${list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
+        ${window.STOREFRONT ? STOREFRONT.setHTML(item) : ""}
         ${minor ? `<section class="block banner teal">Child talent: booked through ${esc(v.company)} with the guardian's signed consent. A guardian is on set at all times, and working hours follow the agency's child-welfare rules.</section>` : ""}
         <section class="block"><h2 class="label" style="margin-bottom:12px">Supplier</h2><a class="mk-sup" href="#/supplier/${v.id}"><span class="mk-tile-ic" style="--acc:${cat.accent}">${ICONS[CAT_ICON[item.cat]]}</span><span><b>${esc(v.company)}</b><br><span class="muted small">${esc(v.city || "Riyadh")} · ${getItems().filter((i) => i.vendor === v.id && isPublic(i)).length} listings</span></span></a></section>
       </div>
@@ -268,6 +273,7 @@ function itemPage(m) {
   A.$$("[data-ph]").forEach((b) => b.addEventListener("click", () => { A.$(".mk-hero img").src = A.IMG(photos[+b.dataset.ph]); }));
   const form = A.$("#reqForm"), panel = A.$("#reqPanel");
   hooks.itemHooks.forEach((h) => h.wire && h.wire(item, form));
+  if (window.STOREFRONT) STOREFRONT.wireSet(item);
   // One key per form: pressing twice, or retrying after a network error, never makes a second request.
   const reqKey = crypto.randomUUID ? crypto.randomUUID() : `rq-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   const mark = (el, bad) => (el?.closest(".field") || el?.closest(".check"))?.classList.toggle("invalid", bad);
@@ -277,6 +283,7 @@ function itemPage(m) {
     let bad = null;
     A.$$("[required]", form).forEach((i) => { const b = i.type === "checkbox" ? !i.checked : !i.value.trim(); mark(i, b); if (b && !bad) bad = i; });
     if (bad) { bad.focus(); return; }
+    const set = window.STOREFRONT ? STOREFRONT.picked() : [];
     const d = Object.fromEntries(new FormData(form).entries());
     const contact = d.contact.trim(); const isEmail = /@/.test(contact);
     // Same checks as public.validate_request() (supabase/bookings.sql).
@@ -299,13 +306,22 @@ function itemPage(m) {
       ref = same ? same.ref : mkRef();
       if (!same) { while (R.some((x) => x.ref === ref)) ref = mkRef(); R.unshift({ ref, key: reqKey, item: item.id, vendor: v.id, created: new Date().toISOString().slice(0, 16), ...fields, status: "New", fresh: true }); saveReqs(R); }
     }
+    // The rest of the set: one request per listing (each has its own supplier), tied to the first by its reference.
+    const also = [], missed = [];
+    for (const x of set) {
+      const f2 = { ...fields, qty: 1, notes: [`Part of a set with ${ref}.`, fields.notes].filter(Boolean).join(" ") };
+      if (isLive()) { const r = await LIVE.submitRequest(x.id, f2, crypto.randomUUID ? crypto.randomUUID() : `${reqKey}-${x.id}`); if (r.error) missed.push(x); else also.push({ x, ref: r.ref }); }
+      else { const R = getReqs(); let r2 = mkRef(); while (R.some((y) => y.ref === r2)) r2 = mkRef(); R.unshift({ ref: r2, item: x.id, vendor: x.vendor, created: new Date().toISOString().slice(0, 16), ...f2, status: "New", fresh: true }); saveReqs(R); also.push({ x, ref: r2 }); }
+    }
     if (!form.isConnected) return;
     const req = { ref, created: new Date().toISOString().slice(0, 16), ...fields };
     const leads = A.getLeads();
-    leads.unshift({ ref: req.ref, created: req.created, stage: "New", type: cat.person ? "Casting" : "Rental", name: req.name, company: req.company, email: isEmail ? contact : "", phone: isEmail ? "" : contact, production: "—", dates: `${req.from} → ${req.to}`, crew: 0, locations: [], notes: `${item.title} ×${req.qty} from ${v.company}. ${req.notes}`, owner: null, next: "Confirm with supplier", due: A.TODAY, fresh: true });
+    leads.unshift({ ref: req.ref, created: req.created, stage: "New", type: cat.person ? "Casting" : "Rental", name: req.name, company: req.company, email: isEmail ? contact : "", phone: isEmail ? "" : contact, production: "—", dates: `${req.from} → ${req.to}`, crew: 0, locations: [], notes: `${item.title} ×${req.qty} from ${v.company}. ${also.length ? `Set: ${also.map((a) => `${a.x.title} (${a.ref})`).join(", ")}. ` : ""}${req.notes}`, owner: null, next: "Confirm with supplier", due: A.TODAY, fresh: true });
     A.saveLeads(leads);
     panel.innerHTML = `<span class="label">Request sent</span><h2 style="font-family:var(--serif);font-size:26px;margin:8px 0 6px">Reference <span class="mono" style="font-size:20px">${req.ref}</span></h2>
       <p class="muted">${esc(item.title)} · ${A.fmtDate(req.from)}${req.to !== req.from ? ` – ${A.fmtDate(req.to)}` : ""}${req.qty > 1 ? ` · ×${req.qty}` : ""}</p>
+      ${also.length ? `<ul class="mk-list">${also.map((a) => `<li>${esc(a.x.title)} <span class="mono">${a.ref}</span></li>`).join("")}</ul>` : ""}
+      ${missed.length ? `<div class="banner" role="alert">We couldn't request ${missed.map((x) => esc(x.title)).join(", ")}. Open the listing and try again.</div>` : ""}
       <ol class="muted" style="padding-inline-start:18px;font-size:14.5px"><li>We check availability with ${esc(v.company)}.</li><li>You get a confirmed price and pickup / delivery details.</li><li>Add it to your location booking, or book it on its own.</li></ol>
       <a class="btn btn-block" href="#/market/${item.cat}">Keep browsing</a>`;
     A.toast("Request sent to the LOCATIONATY team");
@@ -328,6 +344,7 @@ function supplierPage(m) {
       <div class="detail-sub" style="margin-bottom:0"><span>${esc(v.city || "Riyadh")}</span>${v.verified ? `<span class="badge flat b-VERIFIED">Verified supplier</span>` : `<span class="badge flat">New supplier</span>`}<span>${list.length} ${list.length === 1 ? cat.noun : cat.nounPl}</span></div></div>
     </div>
     <div class="mk-grid" style="margin-top:28px">${list.map((i) => mkCard(i)).join("") || `<p class="muted">Nothing listed yet.</p>`}</div>
+    ${window.STOREFRONT ? STOREFRONT.publicHTML(v, list) : ""}
   </div>`);
 }
 
@@ -356,13 +373,6 @@ const UI = {
   users: U('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.8 3.3-6 6.5-6s5.8 2.2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.6 3.5 6"/>')
 };
 const hash = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-/* Demo trend: 14 daily values that add up to roughly `total`, stable per seed. */
-function series(seed, total, n = 14) {
-  let h = hash(seed); const raw = [];
-  for (let i = 0; i < n; i++) { h = (h * 1103515245 + 12345) >>> 0; raw.push(0.55 + (h % 1000) / 1000 + i * 0.06 + Math.sin(i / 2) * 0.18); }
-  const sum = raw.reduce((a, b) => a + b, 0);
-  return raw.map((x) => Math.max(0, Math.round((x / sum) * total)));
-}
 function spark(vals, w = 120, h = 34) {
   const max = Math.max(1, ...vals), min = Math.min(...vals), rng = Math.max(1, max - min);
   const pts = vals.map((v, i) => [(i / (vals.length - 1)) * w, h - 3 - ((v - min) / rng) * (h - 8)]);
@@ -380,6 +390,7 @@ function countUp(root) {
     requestAnimationFrame(step);
   });
 }
+const chartDay = (i, n) => { const d = new Date(A.TODAY + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (n - 1 - i)); return d.toISOString().slice(0, 10); };
 const dayLabel = (i, n) => { const d = new Date(A.TODAY + "T12:00"); d.setDate(d.getDate() - (n - 1 - i)); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
 const reqValue = (r) => { const it = itemOf(r.item); if (!it) return 0; const days = r.to && r.from ? Math.max(1, Math.round((new Date(r.to) - new Date(r.from)) / 864e5) + 1) : 1; return (+it.price || 0) * (r.qty || 1) * (it.unit === "day" ? days : 1); };
 
@@ -405,7 +416,7 @@ function portal(m, q) {
     : [...(pct < 100 ? [["setup", "Setup guide", "flag", `${pct}%`]] : []), ["", "Overview", "home", null], itemsTab, ["requests", "Requests", "inbox", newReqs], ...extTabs, ["team", "Team & roles", "users", teamCount(v) || null], ["profile", "Profile", "user", null]];
   const active = sec === "item" ? (m[2] === "new" && v.individual ? "new" : "items") : sec === "import" && !v.individual ? "items" : sec;
   if (v.member && !memberSection(v, sec, m[2])) { A.go(memberCan(v, "listings") ? "#/portal/items" : "#/portal/requests"); return; }
-  const first = (v.member ? v.name || v.company : v.contact || v.company).split(" ")[0];
+  const first = personName(v) || v.company;
   view(`<div class="pt" style="--acc:${cat.accent}">
     <aside class="pt-side" aria-label="Supplier portal">
       <a class="pt-brand" href="#/portal"><span class="pt-logo has-mark"><img src="img/brand/mark.svg" alt=""></span><span>LOCATIONATY<small>${v.individual ? (v.cat === "crew" ? "Crew profile" : "Talent profile") : "Supplier studio"}</small></span></a>
@@ -580,17 +591,18 @@ function pDash(main, v, q) {
   const setup = ONBOARD_STEPS.map((x) => [x.t, obs[x.k], `#/portal/setup?step=${x.k}`]);
   const done = setup.filter((x) => x[1]).length, pct = Math.round((done / setup.length) * 100);
   const hr = new Date().getHours(), hello = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
-  const vSeries = series(v.id + "v", Math.max(views, 14));
-  const rSeries = series(v.id + "r", Math.max(reqs.length * 3, 6)).map((x) => Math.round(x / 2));
+  // Real requests per day. Views are only stored as a total, so there is no daily views chart.
+  const rSeries = Array.from({ length: 14 }, (_, i) => reqs.filter((r) => String(r.created).slice(0, 10) === chartDay(i, 14)).length);
+  const recent = rSeries.reduce((a, b) => a + b, 0), who = personName(v);
   const top = [...mine].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 4);
   const maxV = Math.max(1, ...top.map((i) => i.views || 0));
   const stat = (ic, label, n, pre, s, delta, href) => `<a class="pt-stat" href="${href}"><div class="pt-stat-h"><span class="pt-stat-ic">${UI[ic]}</span>${delta ? `<span class="pt-delta">${delta}</span>` : ""}</div><b data-count="${n}" data-pre="${pre}">${pre}0</b><span>${label}</span>${s ? spark(s) : ""}</a>`;
   main.innerHTML = `
-    ${q.get("welcome") ? `<div class="pt-toast-in">Welcome to LOCATIONATY, ${esc(v.contact.split(" ")[0])}. Add your first ${cat.noun} or import them from your website.</div>` : ""}
+    ${q.get("welcome") ? `<div class="pt-toast-in">Welcome to LOCATIONATY${who ? `, ${esc(who)}` : ""}. Add your first ${cat.noun} or import them from your website.</div>` : ""}
     <section class="pt-hero">
       <div class="pt-hero-txt">
         <span class="pt-pill"><i></i>${live.length ? "Your storefront is live" : "Not live yet"}</span>
-        <h1>${hello}, ${esc((v.contact || v.company).split(" ")[0])}.</h1>
+        <h1>${hello}${who ? `, ${esc(who)}` : ""}.</h1>
         <p>${open.length ? `You have <b>${open.length} new request${open.length > 1 ? "s" : ""}</b> waiting. Productions are browsing your ${cat.nounPl} right now.` : `${live.length} ${live.length === 1 ? cat.noun : cat.nounPl} live on the marketplace. Add more to show up in more searches.`}</p>
         <div class="pt-hero-act"><a class="pt-btn pt-btn-light" href="#/portal/item/new">${UI.plus} ${cat.person ? "Add talent" : `Add ${cat.noun}`}</a><a class="pt-btn pt-btn-ghost" href="#/portal/import">${UI.globe} Import website</a></div>
       </div>
@@ -600,15 +612,14 @@ function pDash(main, v, q) {
     <div class="pt-stats">
       ${stat("live", "Live listings", live.length, "", null, mine.length > live.length ? `${mine.length - live.length} not live` : "", "#/portal/items")}
       ${stat("eye", "Total views", views, "", null, "", "#/portal/items")}
-      ${stat("bolt", "New requests", open.length, "", rSeries, open.length ? "Reply today" : "", "#/portal/requests")}
+      ${stat("bolt", "New requests", open.length, "", recent ? rSeries : null, open.length ? "Reply today" : "", "#/portal/requests")}
       ${stat("coin", "Booked value", booked, "SAR ", null, booked ? "Confirmed" : "", "#/portal/requests")}
     </div>
 
     <div class="pt-cols">
       <div class="pt-col">
         <section class="pt-card">
-          <div class="pt-card-h"><div><h2>Activity</h2><span>Last 14 days</span></div>
-            <div class="pt-seg" role="tablist"><button type="button" class="on" data-metric="views">Views</button><button type="button" data-metric="reqs">Requests</button></div></div>
+          <div class="pt-card-h"><div><h2>Requests per day</h2><span>${recent ? `${recent} in the last 14 days` : "Last 14 days"}</span></div></div>
           <div class="pt-chart" id="ptChart"></div>
         </section>
         <section class="pt-card">
@@ -628,15 +639,13 @@ function pDash(main, v, q) {
         </section>
       </div>
     </div>`;
-  const drawChart = (metric) => {
-    const vals = metric === "views" ? vSeries : rSeries, max = Math.max(1, ...vals);
-    if (!A.$("#ptChart")) return;
-    A.$("#ptChart").innerHTML = `<div class="pt-bars">${vals.map((x, i) => `<div class="pt-b" tabindex="0" style="--h:${Math.max(4, Math.round((x / max) * 100))}%;--d:${i * 25}ms"><span class="pt-tip"><b>${x}</b> ${metric === "views" ? "views" : "requests"}<small>${dayLabel(i, vals.length)}</small></span></div>`).join("")}</div><div class="pt-axis"><span>${dayLabel(0, vals.length)}</span><span>Today</span></div>`;
+  const drawChart = () => {
+    const vals = rSeries, max = Math.max(1, ...vals);
+    if (!recent) { A.$("#ptChart").innerHTML = `<div class="pt-empty">No requests in the last 14 days. ${live.length ? "New ones show up here the day they arrive." : "Publish a listing so productions can find you."}</div>`; return; }
+    A.$("#ptChart").innerHTML = `<div class="pt-bars">${vals.map((x, i) => `<div class="pt-b" tabindex="0" style="--h:${Math.max(2, Math.round((x / max) * 100))}%;--d:${i * 25}ms"><span class="pt-tip"><b>${x}</b> ${x === 1 ? "request" : "requests"}<small>${dayLabel(i, vals.length)}</small></span></div>`).join("")}</div><div class="pt-axis"><span>${dayLabel(0, vals.length)}</span><span>Today</span></div>`;
   };
-  drawChart("views"); countUp(main);
+  drawChart(); countUp(main);
   main.onclick = (e) => {
-    const m = e.target.closest("[data-metric]");
-    if (m) { A.$$("[data-metric]", main).forEach((b) => b.classList.toggle("on", b === m)); drawChart(m.dataset.metric); return; }
     handleReq(e, () => pDash(main, me(), new URLSearchParams()));
   };
 }
@@ -648,12 +657,14 @@ function reqCard(r) {
   const it = itemOf(r.item); const v = me();
   const st = r.status === "Accepted" ? "ok" : r.status === "Declined" ? "no" : "new";
   const price = v && canPrice(v);
+  const warn = r.status === "New" && window.STOREFRONT ? STOREFRONT.clash(r) : "";
   const answer = r.status === "Accepted" ? `Available${r.quote != null && r.quote !== "" ? ` · your price ${A.fmtSAR(+r.quote)}` : ""}${r.answerNote ? ` · “${esc(r.answerNote)}”` : ""}` : r.status === "Declined" ? `Not available${r.answerNote ? ` · “${esc(r.answerNote)}”` : ""}` : "";
   return `<div class="pt-req ${st}" data-ref="${r.ref}">
     <span class="pt-req-img">${it ? thumb(it, { small: true }) : ""}</span>
     <div class="pt-req-b"><div class="pt-req-t"><b>${esc(it?.title || r.item)}</b><span class="pt-tag ${st}">${r.status === "New" ? "Waiting on you" : r.status === "Accepted" ? "Available" : "Not available"}</span></div>
       <div class="pt-req-s">${A.fmtDate(r.from)}${r.to && r.to !== r.from ? ` → ${A.fmtDate(r.to)}` : ""}${r.qty > 1 ? ` · ×${r.qty}` : ""} · <span class="mono">${r.ref}</span></div>
       ${r.notes ? `<div class="pt-req-n">“${esc(r.notes)}”</div>` : ""}
+      ${warn ? `<div class="pt-req-s sf-warn">${esc(warn)}</div>` : ""}
       ${answer ? `<div class="pt-req-s pt-req-ans-done">${answer}</div>` : ""}
       ${r.status === "New" ? `<div class="pt-req-ans" hidden>
         ${price ? `<div class="field"><label for="q_${r.ref}">Your price (SAR)</label><input id="q_${r.ref}" data-q type="number" min="0" inputmode="numeric" value="${reqValue(r) || ""}"><span class="hint">For the whole request. LOCATIONATY adds its fee and quotes the client.</span><span class="err">Enter a price of 0 or more.</span></div>` : `<p class="muted small" style="margin:0">The account owner or a manager adds the price.</p>`}
@@ -1070,19 +1081,25 @@ function pProfile(main, v) {
       <div class="row2"><div class="field"><label for="pp">Phone / WhatsApp</label><input id="pp" name="phone" value="${esc(v.phone || "")}"></div>
       <div class="field"><label for="pe">Email</label><input id="pe" name="email" type="email" value="${esc(v.email || "")}"></div></div>
       <div class="field"><label for="pw">Website</label><input id="pw" name="website" type="url" value="${esc(v.website || "")}" placeholder="https://"></div>
+      ${window.STOREFRONT ? STOREFRONT.editorHTML(v) : ""}
       <div class="row2"><div class="field"><label>Username</label><input value="${esc(v.username)}" disabled></div>
       <div class="field"><label for="px">New password <span class="opt">(optional)</span></label><input id="px" name="password" type="password" autocomplete="new-password" minlength="6"><span class="err">At least 6 characters.</span></div></div>
       <div><button class="btn btn-sm btn-teal" type="submit">Save profile</button></div>
     </form>`;
   const form = A.$("#profForm");
-  form.addEventListener("submit", (e) => {
+  const sf = window.STOREFRONT ? STOREFRONT.wireEditor(form, v) : null;
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(form).entries());
     form.company.closest(".field").classList.toggle("invalid", !d.company.trim());
     form.password.closest(".field").classList.toggle("invalid", !!d.password && d.password.length < 6);
     if (!d.company.trim() || (d.password && d.password.length < 6)) return;
+    const extra = sf ? sf.read() : {};
+    if (!extra) { A.$(".sf-edit .invalid", form).scrollIntoView({ block: "center" }); return; }
+    const btn = A.$("[type=submit]", form); btn.disabled = true;
+    if (extra.portfolio) extra.portfolio = await STOREFRONT.storePhotos(v.id, extra.portfolio);
     const vs = getVendors(); const x = vs.find((y) => y.id === v.id);
-    Object.assign(x, { company: d.company.trim(), about: d.about.trim(), contact: d.contact.trim(), city: d.city.trim(), phone: d.phone.trim(), email: d.email.trim(), website: d.website.trim() });
+    Object.assign(x, { company: d.company.trim(), about: d.about.trim(), contact: d.contact.trim(), city: d.city.trim(), phone: d.phone.trim(), email: d.email.trim(), website: d.website.trim(), ...extra });
     if (d.password) x.password = d.password;
     saveVendors(vs); A.toast("Profile saved"); portal([null, "profile"], new URLSearchParams());
   });
@@ -1538,5 +1555,5 @@ function init(api) {
     [/^\/portal(?:\/(\w+))?(?:\/([\w-]+))?$/, portal]
   );
 }
-return { init, homeSection, opsMarket, opsAdminGate, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice } };
+return { init, homeSection, opsMarket, opsAdminGate, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice, isPublic } };
 })();

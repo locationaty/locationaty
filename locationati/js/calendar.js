@@ -10,12 +10,16 @@ let A;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const DAY = 864e5;
 const iso = (d) => new Date(d).toISOString().slice(0, 10);
-const today = () => iso(Date.now());
+const RIYADH = 3 * 36e5;
+const today = () => iso(Date.now() + RIYADH);
 const addDays = (s, n) => iso(Date.parse(s + "T12:00:00Z") + n * DAY);
 const CONFIRM_EVERY = 30;   // days between "my calendar is up to date" confirmations
-const KIND = { unavailable: ["Unavailable", "red"], tentative: ["Tentative hold", "amber"], booked: ["Booked", "teal"] };
+const KIND = { unavailable: ["Unavailable", "red"], tentative: ["Hold", "amber"], booked: ["Confirmed", "teal"] };
+/* Prep and wrap days around a job are unavailable blocks with a fixed note, so the database needs nothing new. */
+const PREP = "Prep day", WRAP = "Wrap day";
+const isPrep = (e) => e.kind === "unavailable" && (e.note === PREP || e.note === WRAP);
 
-const rel = (n) => iso(Date.now() + n * DAY);
+const rel = (n) => iso(Date.now() + RIYADH + n * DAY);
 DB.define("availability_blocks", { view: "public_item_busy", own: true, order: "starts_on", seed: () => [
   { id: "AB-1", item_id: "ITM-4001", location_id: null, starts_on: rel(6), ends_on: rel(8), kind: "unavailable", note: "Private event", created_at: rel(-3) + "T09:00:00Z" },
   { id: "AB-2", item_id: "ITM-1001", location_id: null, starts_on: rel(12), ends_on: rel(13), kind: "tentative", note: "Held for a repeat client", created_at: rel(-2) + "T09:00:00Z" },
@@ -73,15 +77,15 @@ function editorHTML(t, monthStart) {
   return `<div class="cal" data-cal-month="${m0}">
     <div class="cal-nav"><button type="button" class="btn btn-sm" data-cal-go="-1" aria-label="Previous month">‹</button>${legend()}<button type="button" class="btn btn-sm" data-cal-go="1" aria-label="Next month">›</button></div>
     <div class="cal-ms">${month(t, m0)}${month(t, m1)}</div>
-    <p class="muted small" style="margin:8px 0 14px">Tap a free day to mark it unavailable; tap it again for a tentative hold, and once more to free it. Booked days come from confirmed jobs.</p>
+    <p class="muted small" style="margin:8px 0 14px">Tap a free day to mark it unavailable; tap it again for a hold, and once more to free it. Confirmed days come from your jobs; add prep and wrap days next to each one below.</p>
     <form class="cal-add" data-cal-add>
       <label>From <input type="date" name="from" min="${today()}" required></label>
       <label>To <input type="date" name="to" min="${today()}"></label>
-      <label>Status <select name="kind"><option value="unavailable">Unavailable</option><option value="tentative">Tentative hold</option></select></label>
+      <label>Status <select name="kind"><option value="unavailable">Unavailable</option><option value="tentative">Hold (tentative)</option></select></label>
       <label class="grow">Note <input name="note" maxlength="200" placeholder="Optional, only One Click sees it"></label>
       <button class="btn btn-sm btn-ink" type="submit">Add</button>
     </form>
-    <div class="cal-list">${list.map((e) => `<div class="cal-row"><span class="tag ${KIND[e.kind][1]}">${KIND[e.kind][0]}</span><span>${range(e)}</span><span class="muted small">${esc(e.label || e.note || "")}</span>${e.kind === "booked" ? "" : `<button type="button" class="link small" data-cal-del="${e.id}">Remove</button>`}</div>`).join("") || `<p class="muted small">Nothing booked or blocked from today on.</p>`}</div>
+    <div class="cal-list">${list.map((e) => `<div class="cal-row"><span class="tag ${isPrep(e) ? "" : KIND[e.kind][1]}">${isPrep(e) ? e.note : KIND[e.kind][0]}</span><span>${range(e)}</span><span class="muted small">${esc(e.label || (isPrep(e) ? "" : e.note) || "")}</span>${e.kind === "booked" ? `<span class="cal-pw"><button type="button" class="link small" data-cal-side="prep" data-from="${e.starts_on}">Add prep day</button> <button type="button" class="link small" data-cal-side="wrap" data-from="${e.ends_on}">Add wrap day</button></span>` : `<button type="button" class="link small" data-cal-del="${e.id}">Remove</button>`}</div>`).join("") || `<p class="muted small">Nothing booked or blocked from today on.</p>`}</div>
   </div>`;
 }
 
@@ -92,6 +96,16 @@ function wireEditor(root, t, redraw) {
     if (go) { const m0 = box.dataset.calMonth; const next = +go.dataset.calGo > 0 ? addDays(m0, 32).slice(0, 8) + "01" : addDays(m0, -1).slice(0, 8) + "01"; redraw(next); return; }
     const del = e.target.closest("[data-cal-del]");
     if (del) { DB.remove("availability_blocks", del.dataset.calDel); A.toast("Removed"); redraw(box.dataset.calMonth); return; }
+    const side = e.target.closest("[data-cal-side]");
+    if (side) {
+      const prep = side.dataset.calSide === "prep", step = prep ? -1 : 1, note = prep ? PREP : WRAP;
+      let day = addDays(side.dataset.from, step), hit;
+      while ((hit = entries(t).find((x) => overlaps(x, day, day))) && hit.note === note) day = addDays(day, step);   // next to the ones already added
+      if (hit) { A.toast(`${fmt(day)} is already taken (${KIND[hit.kind][0].toLowerCase()})`); return; }
+      if (day < today()) { A.toast("That day has passed"); return; }
+      DB.insert("availability_blocks", { item_id: t.item_id || null, location_id: t.location_id || null, starts_on: day, ends_on: day, kind: "unavailable", note, created_at: new Date().toISOString() });
+      A.toast(`${note} added on ${fmt(day)}`); redraw(box.dataset.calMonth); return;
+    }
     const d = e.target.closest("[data-day]"); if (!d || d.disabled) return;
     const day = d.dataset.day;
     const hit = entries(t).find((x) => overlaps(x, day, day));
@@ -115,6 +129,16 @@ function wireEditor(root, t, redraw) {
 }
 
 /* ---------- Supplier studio → Calendar ---------- */
+/* Every listing on one strip: the next 28 days, so free and booked days can be compared at a glance. */
+function strip(items, picked) {
+  const days = Array.from({ length: 28 }, (_, i) => addDays(today(), i));
+  const offers = window.PROJECTS ? DB.all("project_lines", (l) => l.status === "offered") : [];
+  return `<div class="cal-strip" role="region" aria-label="All listings, next 28 days" tabindex="0"><table><thead><tr><th></th>${days.map((d) => { const x = new Date(d + "T12:00:00Z"); return `<th class="${d === today() ? "now" : ""}"><small>${["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][x.getUTCDay()]}</small>${x.getUTCDate()}</th>`; }).join("")}</tr></thead><tbody>
+    ${items.map((i) => `<tr><th><a href="#/portal/calendar/${i.id}" class="${i.id === picked ? "on" : ""}">${esc(i.title)}</a></th>${days.map((d) => {
+      let st = stateOn({ item_id: i.id }, d);
+      if (st === "free" && offers.some((l) => l.item_id === i.id && PROJECTS.riyDay(l.starts_at) <= d && PROJECTS.riyDay(l.ends_at) >= d)) st = "tentative";
+      return `<td><i class="cal-d ${st}" title="${fmt(d)}: ${KIND[st] ? KIND[st][0] : "Free"}"></i></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
 function portalPage(main, v, q, sub) {
   A.setTitle("Calendar");
   const mine = MARKET.api.getItems().filter((i) => i.vendor === v.id && i.status !== "rejected");
@@ -126,6 +150,8 @@ function portalPage(main, v, q, sub) {
         <div><b>${due ? "Please confirm your calendar" : "Calendar confirmed"}</b><div class="muted small">${last ? `Last confirmed ${fmt(last.slice(0, 10))}.` : "Never confirmed."} We ask every ${CONFIRM_EVERY} days.</div></div>
         <button class="pt-btn ${due ? "pt-btn-acc" : ""}" type="button" id="calConfirm">${MARKET.UI.check} My calendar is up to date</button>
       </div>
+      ${window.STOREFRONT ? STOREFRONT.conflicts(v).map((c) => `<div class="banner" role="alert" style="margin-bottom:16px"><b>Double booking on ${fmt(c.from)}:</b> ${esc(c.item.title)} is promised to ${c.labels.map(esc).join(" and ")}. Message LOCATIONATY to move one of them.</div>`).join("") : ""}
+      ${mine.length > 1 ? `<section class="pt-card" style="margin-bottom:16px"><div class="pt-card-h"><div><h2>All listings</h2><span>Next 28 days. Holds include job offers you haven't answered.</span></div></div>${strip(mine, pick.id)}</section>` : ""}
       ${mine.length ? `<div class="cal-pick" role="tablist">${mine.map((i) => `<a href="#/portal/calendar/${i.id}" class="${i.id === pick.id ? "on" : ""}" role="tab">${esc(i.title)}</a>`).join("")}</div>
       <div class="pt-card">${editorHTML({ item_id: pick.id }, m0)}</div>` : `<div class="pt-card"><p class="muted">Add a listing first; each listing has its own calendar.</p></div>`}`;
     main.querySelector("#calConfirm").addEventListener("click", () => { confirmNow(v); A.toast("Thanks — your calendar is confirmed"); portalPage(main, v, q, sub); });

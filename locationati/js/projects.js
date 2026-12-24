@@ -476,5 +476,5 @@ function init(api) {
   MARKET.hooks.portalTabs.unshift({ key: "jobs", label: "Jobs", icon, count: (v) => myJobs(v).filter((l) => l.status === "offered").length || null, render: portalJobs });
   if (window.CALENDAR) CALENDAR.bookingSources.push(booked);
 }
-return { init, linePanels, jobPanels, projectPanels, prefetch, views, extrasOf, confirmChecks, acceptChecks, extras, offerChecks, lineName, lineKind, lineVendor, projectTitle, myJobs, linesOf, totals, when, fmtTime, hoursUntil, riyDay, L_STATUS, P_STATUS, tag, itemOf };
+return { init, respond, newProject, linePanels, jobPanels, projectPanels, prefetch, views, extrasOf, confirmChecks, acceptChecks, extras, offerChecks, lineName, lineKind, lineVendor, projectTitle, myJobs, linesOf, totals, when, fmtTime, hoursUntil, riyDay, L_STATUS, P_STATUS, tag, itemOf };
 })();

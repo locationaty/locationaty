@@ -21,6 +21,7 @@ const MARKET_CATS = {
       { k: "deposit", label: "Deposit (SAR)", type: "number", opt: true },
       { k: "operator", label: "Operator / technician available", type: "toggle" },
       { k: "delivery", label: "Delivery", type: "select", options: LIST("Pickup only|Delivery in Riyadh|Delivery anywhere in KSA") },
+      { k: "deliveryFee", label: "Delivery cost (SAR)", type: "number", opt: true, hint: "To the location and back. Leave empty if it's included or depends on distance" },
       { k: "insurance", label: "Client must show equipment insurance", type: "toggle" }
     ],
     facts: (f) => [f.brand && f.model ? `${f.brand} ${f.model}` : f.brand, f.specs, f.delivery]
@@ -36,6 +37,8 @@ const MARKET_CATS = {
       { k: "setup", label: "Setup time", type: "text", ph: "e.g. 2 hours on site", opt: true },
       { k: "lead", label: "Notice needed", type: "select", options: LIST("Same day|24 hours|48 hours|1 week") },
       { k: "areaServed", label: "Area served", type: "select", options: LIST("Riyadh only|Riyadh + 150 km|All of KSA") },
+      { k: "week", label: "Weekly rate (SAR)", type: "number", opt: true, hint: "Leave empty to quote on request" },
+      { k: "deliveryFee", label: "Transport cost (SAR)", type: "number", opt: true, hint: "To the location and back. Leave empty if it's included" },
       { k: "staff", label: "Comes with staff", type: "toggle" }
     ],
     facts: (f) => [f.capacity, f.lead ? `Notice: ${f.lead}` : "", f.areaServed]
@@ -98,7 +101,9 @@ const MARKET_CATS = {
       { k: "onCamera", label: "Can appear on camera", type: "toggle" },
       { k: "fuel", label: "Fuel included", type: "toggle" },
       { k: "features", label: "Features", type: "textarea", ph: "e.g. 2 makeup stations, mirrors with lights, AC, own generator" },
-      { k: "km", label: "Distance limit", type: "text", ph: "e.g. 250 km / day", opt: true }
+      { k: "km", label: "Distance limit", type: "text", ph: "e.g. 250 km / day", opt: true },
+      { k: "week", label: "Weekly rate (SAR)", type: "number", opt: true, hint: "Leave empty to quote on request" },
+      { k: "deliveryFee", label: "Delivery to location (SAR)", type: "number", opt: true, hint: "Leave empty if it's included" }
     ],
     facts: (f) => [[f.year, f.make, f.model].filter(Boolean).join(" "), f.seats ? `${f.seats} seats` : "", f.driver]
   }
@@ -114,7 +119,7 @@ const MARKET_DEFAULT_SETTINGS = {
 
 /* Demo supplier accounts. Passwords are demo values for the prototype only. */
 const SEED_VENDORS = [
-  { id: "V-101", cat: "cameras", company: "Najd Camera House", contact: "Turki Al-Harbi", username: "najdcamera", password: "demo1234", phone: "+966 50 000 1101", email: "rentals@najdcamera.example", website: "https://najdcamera.example", city: "Riyadh — Al Olaya", about: "Cinema camera and lighting rental since 2014. Prepped kits, 24/7 support on set.", verified: true, markup: null, created: "2026-09-02" },
+  { id: "V-101", cat: "cameras", company: "Najd Camera House", contact: "Turki Al-Harbi", username: "najdcamera", password: "demo1234", phone: "+966 50 000 1101", email: "rentals@najdcamera.example", website: "https://najdcamera.example", city: "Riyadh — Al Olaya", about: "Cinema camera and lighting rental since 2014. Prepped kits, 24/7 support on set.", showreel: "https://najdcamera.example/showreel", work: [{ title: "National Day commercial", client: "Sadu Productions", year: "2025", url: "" }, { title: "Desert road series, season 1", client: "Wadi Films", year: "2024", url: "" }], verified: true, markup: null, created: "2026-09-02" },
   { id: "V-102", cat: "production", company: "Riyadh Unit Base Services", contact: "Majed Al-Otaibi", username: "unitbase", password: "demo1234", phone: "+966 50 000 1102", email: "ops@unitbase.example", website: "https://unitbase.example", city: "Riyadh — Al Sulay", about: "Catering, tents, generators and toilets for film units. One call, everything on site by call time.", verified: true, markup: null, created: "2026-09-18" },
   { id: "V-103", cat: "casting", company: "Wajeh Casting Agency", contact: "Hessa Al-Qahtani", username: "wajeh", password: "demo1234", phone: "+966 50 000 1103", email: "casting@wajeh.example", website: "https://wajehcasting.example", city: "Riyadh — Hittin", about: "Licensed casting agency: actors, models, children and crowd. Chaperones provided for all minors.", verified: true, markup: null, created: "2026-10-04" },
   { id: "V-104", cat: "vehicles", company: "Desert Line Vehicles", contact: "Saad Al-Dosari", username: "desertline", password: "demo1234", phone: "+966 50 000 1104", email: "book@desertline.example", website: "https://desertline.example", city: "Riyadh — Exit 18", about: "Vanity caravans, crew transport and 4×4s for desert shoots. Experienced film drivers.", verified: true, markup: null, created: "2026-10-11" },
@@ -289,7 +294,7 @@ const MARKET_FLOWS = {
 const MARKET_ONBOARD = {
   cameras: {
     pitch: "Rental houses get bookings from productions that already have a location — they need the kit next.",
-    docs: [["Commercial registration (CR)", "Required"], ["VAT certificate", "If registered"], ["Equipment list with serial numbers", "Recommended"], ["Your rental terms (damage, late return)", "Recommended"]],
+    docs: [["Commercial registration (CR)", "Required"], ["VAT certificate", "If registered"], ["Equipment list with serial numbers", "Recommended"], ["Your rental terms (damage, late return)", "Recommended"], ["Equipment insurance", "Recommended"], ["Drone or filming permits", "If they apply to you"]],
     starters: [
       { title: "Cinema camera package", subtype: "Full camera package", unit: "day", f: { includes: "Body\nMedia + reader\nBatteries\nMonitor" } },
       { title: "Prime lens set", subtype: "Lens / lens set", unit: "day", f: {} },
@@ -301,7 +306,7 @@ const MARKET_ONBOARD = {
   },
   production: {
     pitch: "Every location booking needs a unit base. We bundle your services into the producer's quote.",
-    docs: [["Commercial registration (CR)", "Required"], ["Municipality / food safety licence", "For catering"], ["Generator and electrical safety certificate", "For power"], ["Staff ID list", "Recommended"]],
+    docs: [["Commercial registration (CR)", "Required"], ["Municipality / food safety licence", "For catering"], ["Generator and electrical safety certificate", "For power"], ["Staff ID list", "Recommended"], ["Public liability insurance", "Recommended"]],
     starters: [
       { title: "Catering — hot lunch", subtype: "Catering truck", unit: "person", f: { capacity: "Serves up to 80 people" } },
       { title: "Unit base tent", subtype: "Tents & shade", unit: "day", f: { capacity: "10 × 20 m" } },

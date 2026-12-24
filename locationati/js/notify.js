@@ -70,6 +70,9 @@ function markRead(ids) {
 /* ---------- Supplier studio → Notifications ---------- */
 function row(n) {
   const href = n.line_id ? `#/portal/jobs/${n.line_id}` : n.kind === "availability_check" ? "#/portal/calendar" : "";
+  // A job still waiting for an answer can be answered right here, in one tap.
+  const l = ["job_offer", "job_change"].includes(n.kind) && n.line_id && DB.get("project_lines", n.line_id);
+  if (l && l.status === "offered") return `<div class="nt-row new"><span class="nt-dot"></span><div style="min-width:0"><div class="small muted">${KIND[n.kind]} · ${stamp(n.created_at)}</div><div>${esc(n.body)}</div><a class="small" href="${href}">Open</a></div><div class="nt-act"><button class="pt-btn" type="button" data-job="${l.id}" data-n="${n.id}" data-yes="0">${MARKET.UI.x} Decline</button><button class="pt-btn pt-btn-acc" type="button" data-job="${l.id}" data-n="${n.id}" data-yes="1">${MARKET.UI.check} Accept</button></div></div>`;
   return `<div class="nt-row ${n.read_at ? "" : "new"}"><span class="nt-dot"></span><div style="min-width:0"><div class="small muted">${KIND[n.kind]} · ${stamp(n.created_at)}</div><div>${esc(n.body)}</div>${href ? `<a class="small" href="${href}">Open</a>` : ""}</div>${n.read_at ? `<span class="muted small">Seen</span>` : `<button class="pt-btn" type="button" data-read="${n.id}">${MARKET.UI.check} Got it</button>`}</div>`;
 }
 async function portalPage(main, v) {
@@ -80,6 +83,17 @@ async function portalPage(main, v) {
     ${unread(v).length ? `<div class="pt-head-act"><button class="pt-btn" type="button" id="ntAll">Mark all as seen</button></div>` : ""}</div>
     <section class="pt-card"><div class="nt-list">${list.map(row).join("") || `<div class="pt-empty">No notifications yet.</div>`}</div></section>`;
   main.onclick = async (e) => {
+    const j = e.target.closest("[data-job]");
+    if (j) {
+      const yes = j.dataset.yes === "1";
+      if (!yes && !A.armed(j, "Tap again to decline")) return;
+      j.disabled = true;
+      const r = await PROJECTS.respond(j.dataset.job, yes, null);
+      if (r && r.error) { A.go("#/portal/jobs/" + j.dataset.job); return; }   // the job page shows what's missing
+      await markRead([j.dataset.n]);
+      A.toast(yes ? "Accepted — it's on your calendar" : "Declined — thanks for telling us quickly");
+      portalPage(main, v); return;
+    }
     const b = e.target.closest("[data-read]"); const all = e.target.closest("#ntAll");
     if (!b && !all) return;
     await markRead(b ? [b.dataset.read] : unread(v).map((n) => n.id));

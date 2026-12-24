@@ -337,7 +337,6 @@ function home() {
         ${["hospital corridor with medical props", "warehouse, 50 crew, truck access", "never filmed heritage house", "night rooftop"].map((x) => `<button type="button" data-try="${esc(x)}">${esc(x)}</button>`).join("")}
       </div>
       <div class="hero-actions">
-        <a class="btn btn-light" href="#/explore">${t("Explore locations")}</a>
         <a class="btn btn-light" href="#/brief">${t("Send your brief")}</a>
       </div>
     </div>
@@ -1909,6 +1908,7 @@ if (window.OPS) OPS.init(OPS_API);
 if (window.SOURCING) SOURCING.init(OPS_API);
 if (window.OUTREACH) OUTREACH.init(OPS_API);
 if (window.CALENDAR) CALENDAR.init(OPS_API);
+if (window.STOREFRONT) STOREFRONT.init(OPS_API);
 if (window.PROJECTS) PROJECTS.init(OPS_API);
 if (window.QUOTES) QUOTES.init(OPS_API);
 if (window.NOTIFY) NOTIFY.init(OPS_API);
