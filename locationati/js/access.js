@@ -54,7 +54,7 @@ function page() {
     <section class="acc-sec">
       <div class="acc-h"><span class="acc-n">1</span><div><h2>Producer / client</h2><p class="muted">Production companies looking for locations, gear and talent. No login needed.</p></div></div>
       <div class="acc-links">
-        <a class="acc-link" href="#/library"><b>Location library</b><span>156 scouted locations with RN, price and availability</span></a>
+        <a class="acc-link" href="#/library"><b>Full location list</b><span>156 scouted locations with RN, price and availability</span></a>
         <a class="acc-link" href="#/explore"><b>Explore locations</b><span>Search with photos, rooms and rules</span></a>
         <a class="acc-link" href="#/brief"><b>Send a brief</b><span>Tell us the shoot, we shortlist</span></a>
       </div>

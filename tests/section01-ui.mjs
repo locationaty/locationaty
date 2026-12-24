@@ -449,7 +449,7 @@ if (want("105")) {
 }
 
 /* ===================================================================== OC-106 */
-const ROUTES_PUBLIC = ["#/", "#/explore", "#/library", "#/location/LOC-0142", "#/collections", "#/how", "#/owners", "#/brief", "#/market", "#/market/cameras", "#/item/ITM-1001", "#/suppliers"];
+const ROUTES_PUBLIC = ["#/", "#/explore", "#/library", "#/location/LOC-0142", "#/collections", "#/how", "#/how/verify", "#/how/protect", "#/owners", "#/brief", "#/market", "#/market/cameras", "#/item/ITM-1001", "#/suppliers"];
 const ROUTES_PORTAL = ["#/portal", "#/portal/items"]; // signed in as V-104
 const ROUTES_OPS = ["#/ops", "#/ops/inventory", "#/ops/sourcing", "#/ops/leads", "#/ops/projects", "#/ops/market"];
 const signInSupplier = (p) => p.evaluate(() => localStorage.setItem("loc_mk_session", JSON.stringify("V-104")));
@@ -472,7 +472,7 @@ if (want("106")) {
     check(ID, "lang: Arabic persists after reload", (await page.evaluate(() => document.documentElement.lang + "/" + document.documentElement.dir)) === "ar/rtl", await page.evaluate(() => document.documentElement.lang));
     await page.click("#langBtn"); await page.waitForLoadState("domcontentloaded"); await settle(page, 400);
     const en = await page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir, nav: [...document.querySelectorAll(".main-nav a")].map((a) => a.innerText.trim()) }));
-    check(ID, "lang: English restores lang=en dir=ltr and English labels", en.lang === "en" && en.dir === "ltr" && en.nav[0] === "Explore", JSON.stringify(en));
+    check(ID, "lang: English restores lang=en dir=ltr and English labels", en.lang === "en" && en.dir === "ltr" && en.nav[0] === "Verified locations", JSON.stringify(en));
     await page.reload({ waitUntil: "domcontentloaded" }); await settle(page);
     check(ID, "lang: English persists after reload", (await page.evaluate(() => document.documentElement.lang)) === "en", "");
 

@@ -78,8 +78,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .main-nav a { text-decoration: none; padding: 6px 0; border-bottom: 1px solid transparent; }
 .main-nav a:hover, .main-nav a.on { border-bottom-color: var(--ink); }
 .header-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 16px; }
-.lang { background: none; border: 0; cursor: pointer; font-size: 14px; padding: 4px; color: var(--muted); font-family: "IBM Plex Sans Arabic", var(--sans); }
-.lang:hover { color: var(--ink); }
+/* Language switch: a solid, bordered button in full-contrast ink, so the other language's name stays sharp on any page. */
+.lang { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 17px; background: var(--surface); color: var(--ink); cursor: pointer; font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; }
+.lang[lang="ar"] { font-family: "IBM Plex Sans Arabic", var(--sans); font-size: 15px; }
+.lang[lang="en"] { font-family: "IBM Plex Sans", var(--sans); }
+.lang svg { flex: none; color: var(--teal); }
+.lang:hover { border-color: var(--ink); }
 .shortlist-link { text-decoration: none; font-size: 14.5px; display: inline-flex; gap: 6px; align-items: center; }
 .count { font-family: var(--mono); font-size: 11.5px; min-width: 20px; height: 20px; padding: 0 5px; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 10px; }
 .count.has { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -110,7 +114,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* Hero */
 .hero { position: relative; min-height: min(78vh, 720px); display: grid; align-items: end; color: #fff; background: #2a2622; overflow: hidden; }
 .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,14,20,.78) 0%, rgba(10,14,20,.35) 45%, rgba(10,14,20,.05) 75%); }
+/* Two shades over the photo: one from the bottom, one from the side the text starts on (left in English,
+   right in Arabic), so the heading never sits on the bright part of the image in either language. */
+.hero::after { content: ""; position: absolute; inset: 0; background:
+  linear-gradient(to right, rgba(10,14,20,.74) 0%, rgba(10,14,20,.52) 40%, rgba(10,14,20,0) 72%),
+  linear-gradient(to top, rgba(10,14,20,.78) 0%, rgba(10,14,20,.35) 45%, rgba(10,14,20,.05) 75%); }
+[dir="rtl"] .hero::after { background:
+  linear-gradient(to left, rgba(10,14,20,.74) 0%, rgba(10,14,20,.52) 40%, rgba(10,14,20,0) 72%),
+  linear-gradient(to top, rgba(10,14,20,.78) 0%, rgba(10,14,20,.35) 45%, rgba(10,14,20,.05) 75%); }
+.hero h1, .hero .lede, .hero-examples { text-shadow: 0 1px 2px rgba(0,0,0,.45), 0 0 18px rgba(0,0,0,.25); }
 .hero-inner { position: relative; z-index: 1; padding-block: 72px 56px; width: 100%; }
 .hero h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 5.4vw, 72px); line-height: 1.02; letter-spacing: -.015em; max-width: 13ch; }
 [dir="rtl"] .hero h1 { line-height: 1.25; letter-spacing: 0; }
@@ -378,6 +390,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .confirm li { margin-bottom: 10px; }
 
 .prose { max-width: 680px; }
+/* How it works · How we verify · How we protect properties: one page each, tabs between them */
+.how-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 22px; }
+.how-tabs a { text-decoration: none; font-size: 14px; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--surface); }
+.how-tabs a:hover { border-color: var(--ink); }
+.how-tabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.how-links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.how-links a { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); text-decoration: none; }
+.how-links a:hover { border-color: var(--ink); }
+.how-links b { font-weight: 500; }
+.how-links span { color: var(--muted); font-size: 14.5px; line-height: 1.45; }
 .prose h2 { font-family: var(--serif); font-size: 26px; margin: 40px 0 10px; }
 .prose p, .prose li { font-size: 16.5px; }
 
@@ -1050,6 +1072,14 @@ body.surface-portal .seg label { border-radius: 12px; }
 }
 
 /* ============ Responsive ============ */
+@media (max-width: 1280px) { .city { display: none; } .header-row { gap: 22px; } .main-nav { gap: 18px; } }
+/* The menu names say what each page holds, so they are longer: below 1180px the menu takes its own row instead of wrapping words. */
+.main-nav a { white-space: nowrap; }
+@media (max-width: 1180px) {
+  .header-row { flex-wrap: wrap; height: auto; min-height: 64px; padding-top: 12px; column-gap: 16px; row-gap: 6px; }
+  .main-nav { order: 3; flex: 0 0 100%; gap: 20px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding-bottom: 6px; }
+  .filters { top: 96px; }
+}
 @media (max-width: 1100px) {
   .main-nav { gap: 16px; }
   .rail { grid-auto-columns: calc((100% - 2 * 20px) / 3); }
@@ -1101,6 +1131,12 @@ body.surface-portal .seg label { border-radius: 12px; }
   .rail { grid-auto-columns: 82%; }
   .hero { min-height: 640px; }
   .hero .lede { font-size: 16px; }
+  /* On a phone the text runs the full width, so shade the whole photo more evenly. */
+  .hero::after, [dir="rtl"] .hero::after { background: linear-gradient(to top, rgba(10,14,20,.82) 0%, rgba(10,14,20,.55) 50%, rgba(10,14,20,.35) 100%); }
+  .how-links { grid-template-columns: 1fr; }
+  .how-page .table td { width: auto !important; vertical-align: top; }
+  .how-page .table td.mono { width: 28px !important; }
+  .lang { height: 32px; padding: 0 10px; }
   .search input { height: 52px; font-size: 16px; padding: 0 12px; }
   .search .btn { padding: 0 14px; }
   .section { padding-block: 56px; }
