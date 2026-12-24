@@ -102,11 +102,17 @@ async function load() {
   st.items = [...items.values()].sort((a, b) => String(b.created).localeCompare(String(a.created)));
   st.reqs = reqs;
   // Someone a supplier invited to their team: their access comes from vendor_members, not from owning a supplier.
-  st.member = null;
+  st.member = null; st.fee = null;
   if (st.user && !st.admin && !st.vendors.some((v) => v.user_id === st.user.id)) {
     const { data, error } = await sb.rpc("join_supplier_team");
     if (error) console.warn("team membership", error.code || "");
     else if (data && data.vendor_id) st.member = data;
+  }
+  // The fee on this supplier's own rates. Empty when Settings keeps the client price private.
+  if (st.user && !st.admin && (st.member || st.vendors.some((v) => v.user_id === st.user.id))) {
+    const { data, error } = await sb.rpc("supplier_fee");
+    if (error) console.warn("supplier fee", error.code || "");
+    else st.fee = data || null;
   }
   // A supplier who confirmed their email: create the profile they filled in at sign-up.
   if (st.user && !st.member && !st.vendors.some((v) => v.user_id === st.user.id)) {
@@ -347,6 +353,7 @@ return {
   save, saveSettings,
   settings: () => (st.settings ? clone(st.settings) : null),
   flags: () => st.flags,
+  fee: () => st.fee || null,
   user: () => st.user,
   sessionUser,
   isAdmin: () => st.admin,

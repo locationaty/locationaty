@@ -57,7 +57,10 @@ const nextId = (prefix, list, start) => isLive() ? `${prefix}-${Date.now()}${Str
 const mkRef = () => { const d = new Date(); return `MKT-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}-${Math.floor(1000 + Math.random() * 9000)}`; };
 
 /* ---------- Pricing: supplier rate + LOCATIONATY service fee ---------- */
+/* Live, signed in as a supplier: their own listings hold their own rate, so the fee comes from supplier_fee(). */
+const ownFee = (item) => { const f = isLive() && !LIVE.isAdmin() && LIVE.fee(); return f && f.vendor === item.vendor ? f : null; };
 function feePct(item) {
+  const own = ownFee(item); if (own) return +own.pct || 0;
   const s = getSettings(); if (!s.markupOn) return 0;
   const v = vendorOf(item.vendor);
   return v && v.markup !== null && v.markup !== "" && v.markup !== undefined ? +v.markup : +(s.markup[item.cat] || 0);
@@ -65,8 +68,15 @@ function feePct(item) {
 function clientPrice(item) {
   const p = +item.price; if (!p) return null;
   const m = feePct(item); if (!m) return p;
-  const r = +getSettings().round || 1;
+  const r = +(ownFee(item) || getSettings()).round || 1;
   return Math.max(r, Math.round((p * (1 + m / 100)) / r) * r);
+}
+/* What the supplier gets, the service fee and what the client pays. Empty when Settings keeps the client price private. */
+const showsSplit = () => !!getSettings().showSupplierClientPrice && (!isLive() || LIVE.isAdmin() || !!LIVE.fee());
+function splitHTML(item, amount) {
+  const rate = +amount; if (!(rate > 0) || !showsSplit()) return "";
+  const client = clientPriceFor(item, rate), fee = client - rate, pct = feePct(item);
+  return `<span class="mk-split"><span>You get <b>${A.fmtSAR(rate)}</b></span><span>${Math.abs(fee - rate * pct / 100) < 0.01 && pct ? `Service fee (${pct}%)` : "Service fee"} <b>${A.fmtSAR(fee)}</b></span><span>Client price <b>${A.fmtSAR(client)}</b></span></span>`;
 }
 const per = (u) => u ? `<span class="muted">/ ${esc(u)}</span>` : "";
 const priceHTML = (item, mode) => {
@@ -667,7 +677,7 @@ function reqCard(r) {
       ${warn ? `<div class="pt-req-s sf-warn">${esc(warn)}</div>` : ""}
       ${answer ? `<div class="pt-req-s pt-req-ans-done">${answer}</div>` : ""}
       ${r.status === "New" ? `<div class="pt-req-ans" hidden>
-        ${price ? `<div class="field"><label for="q_${r.ref}">Your price (SAR)</label><input id="q_${r.ref}" data-q type="number" min="0" inputmode="numeric" value="${reqValue(r) || ""}"><span class="hint">For the whole request. LOCATIONATY adds its fee and quotes the client.</span><span class="err">Enter a price of 0 or more.</span></div>` : `<p class="muted small" style="margin:0">The account owner or a manager adds the price.</p>`}
+        ${price ? `<div class="field"><label for="q_${r.ref}">Your price (SAR)</label><input id="q_${r.ref}" data-q type="number" min="0" inputmode="numeric" value="${reqValue(r) || ""}"><span class="hint">For the whole request. LOCATIONATY adds its fee and quotes the client.</span><span class="err">Enter a price of 0 or more.</span><div data-split aria-live="polite">${it ? splitHTML(it, reqValue(r)) : ""}</div></div>` : `<p class="muted small" style="margin:0">The account owner or a manager adds the price.</p>`}
         <div class="field"><label for="n_${r.ref}">Note for LOCATIONATY <span class="opt">(optional)</span></label><input id="n_${r.ref}" data-n maxlength="500" placeholder="e.g. Can deliver the day before"></div>
         <div style="display:flex;gap:8px"><button class="pt-btn pt-btn-acc" type="button" data-ans="${r.ref}">${UI.check} Send</button><button class="pt-link" type="button" data-ans-cancel>Cancel</button></div>
       </div>` : ""}</div>
@@ -682,6 +692,11 @@ function answerReq(ref, patch) {
   if (l) { l.next = r.status === "Accepted" ? `Supplier available${r.quote != null && r.quote !== "" ? ` at ${A.fmtSAR(+r.quote)}` : ""} — send client the price` : "Supplier not available — offer an alternative"; if (l.stage === "New") l.stage = "Qualified"; A.saveLeads(L); }
   return r;
 }
+document.addEventListener("input", (e) => {
+  const q = e.target.closest?.(".pt-req [data-q]"); if (!q) return;
+  const r = getReqs().find((x) => x.ref === q.closest(".pt-req").dataset.ref), it = r && itemOf(r.item), box = A.$("[data-split]", q.closest(".field"));
+  if (box) box.innerHTML = it ? splitHTML(it, q.value) : "";
+});
 function handleReq(e, rerender) {
   const card = e.target.closest(".pt-req");
   const open = e.target.closest("[data-avail]");
@@ -801,7 +816,7 @@ function pEditor(main, v, id) {
   const it = existing ? clone(existing) : { id: null, vendor: v.id, cat: v.cat, title: "", subtype: "", price: "", unit: cat.units[0], qty: 1, desc: "", photos: [], f: {}, status: "draft", source: "manual" };
   let photos = [...(it.photos || [])];
   const needsReview = settings.review[v.cat];
-  const seeClient = settings.showSupplierClientPrice;
+  const seeClient = showsSplit();
   A.setTitle(existing ? `Edit ${it.title}` : cat.person ? "Add talent" : `Add ${cat.noun}`);
   const [tc, tl] = STATUS_TAG[it.status] || ["", it.status];
   main.innerHTML = `
@@ -821,7 +836,7 @@ function pEditor(main, v, id) {
         </fieldset>
         <fieldset><legend>Price & availability</legend>
           <div class="row2">
-            <div class="field"><label for="f_price">Your rate (SAR)</label><input id="f_price" name="price" type="number" min="0" inputmode="numeric" value="${esc(it.price)}" required><span class="hint">What you get paid${seeClient ? "" : ". LOCATIONATY handles client billing"}.</span><span class="err">Add your rate.</span></div>
+            <div class="field"><label for="f_price">Your rate (SAR)</label><input id="f_price" name="price" type="number" min="0" inputmode="numeric" value="${esc(it.price)}" required><span class="hint">What you get paid${seeClient ? "" : ". LOCATIONATY handles client billing"}.</span><span class="err">Add your rate.</span><div id="rateSplit" aria-live="polite"></div></div>
             <div class="field"><label for="f_unit">Per</label><select id="f_unit" name="unit">${cat.units.map((u) => `<option ${it.unit === u ? "selected" : ""}>${u}</option>`).join("")}</select></div>
           </div>
           ${cat.person ? "" : `<div class="field" style="max-width:220px"><label for="f_qty">How many do you have?</label><input id="f_qty" name="qty" type="number" min="1" value="${esc(it.qty || 1)}"></div>`}
@@ -846,6 +861,7 @@ function pEditor(main, v, id) {
     A.$$("[data-minor]", form).forEach((el) => { el.hidden = !minor; });
     A.$$("[data-group]", form).forEach((el) => { el.hidden = c.subtype !== "Extras / crowd group"; });
     A.$$("[data-group-hide]", form).forEach((el) => { el.hidden = c.subtype === "Extras / crowd group"; });
+    A.$("#rateSplit").innerHTML = splitHTML(c, c.price);
     A.$("#pvCard").innerHTML = mkCard({ ...c, id: c.id || "NEW", title: c.title || (cat.person ? "Name" : "Your item"), subtype: c.subtype || cat.subtypes[0] }, seeClient ? "preview" : "supplier");
     A.$("#pvCard a").removeAttribute("href");
   };
@@ -1524,7 +1540,7 @@ function opsSettings(main) {
               ${CAT_KEYS.map((k) => `<tr><td>${MARKET_CATS[k].label}</td><td class="num"><input type="number" min="0" max="100" step="0.5" name="fee_${k}" value="${s.markup[k]}" style="width:80px"></td><td class="num" data-ex="${k}"></td></tr>`).join("")}
             </tbody></table>
             <div class="field"><label for="round">Round client prices to the nearest</label><select id="round" name="round">${[1, 5, 10, 50].map((r) => `<option value="${r}" ${+s.round === r ? "selected" : ""}>SAR ${r}</option>`).join("")}</select></div>
-            <label class="check" style="margin:0"><input type="checkbox" name="showSupplierClientPrice" ${s.showSupplierClientPrice ? "checked" : ""}> <span>Show suppliers the client price in their portal</span></label>
+            <label class="check" style="margin:0"><input type="checkbox" name="showSupplierClientPrice" ${s.showSupplierClientPrice ? "checked" : ""}> <span>Show suppliers the client price in their portal<br><span class="muted small">They see their rate, the service fee and the client price.</span></span></label>
             <div><span class="flabel" style="font-size:14px;font-weight:500">Review new listings before they go live</span>
               <div class="seg seg-sm" style="margin-top:8px">${CAT_KEYS.map((k) => `<label><input type="checkbox" name="rev_${k}" ${s.review[k] ? "checked" : ""}> ${MARKET_CATS[k].label}</label>`).join("")}</div>
               <span class="muted small">Recommended on for casting, so a person checks consent and photos of children.</span></div>
@@ -1599,5 +1615,5 @@ function init(api) {
     [/^\/portal(?:\/(\w+))?(?:\/([\w-]+))?$/, portal]
   );
 }
-return { init, homeSection, opsMarket, opsSettings, opsAdminGate, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice, isPublic } };
+return { init, homeSection, opsMarket, opsSettings, opsAdminGate, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice, isPublic, splitHTML, showsSplit } };
 })();

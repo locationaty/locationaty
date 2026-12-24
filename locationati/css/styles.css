@@ -1717,6 +1717,9 @@ tr[data-room].on { background: #e3f3ef; }
 .sf-pick b { font-weight: 500; display: block; }
 .sf-price { white-space: nowrap; }
 .sf-sum { font-weight: 500; margin: 12px 0 0; min-height: 1.5em; }
+.mk-split { display: grid; gap: 2px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.mk-split b { font-weight: 500; color: var(--ink); white-space: nowrap; }
+.pt-table .mk-split { margin: 0; min-width: 150px; }
 .sf-warn { color: var(--amber); font-weight: 500; }
 .mk-on { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .mk-filter .mk-on input { flex: none; min-width: 0; }

@@ -453,6 +453,18 @@ if (want("103")) {
     }
     check(ID, "live supplier (not staff/admin): every Ops route shows the 'not an admin' gate", !leaks.length, leaks.join("; "));
   });
+  // Client price for suppliers: the fee comes from supplier_fee(), never from the settings table.
+  const splitOn = { review: {}, showSupplierClientPrice: true };
+  await scenario("client price on", { live: { ...liveConfig(), rpc: { review_flags: splitOn, supplier_fee: { vendor: "V-9001", pct: 10, round: 10 } } }, session: SUP }, async (page) => {
+    await go(page, "#/portal/item/ITM-9001");
+    const t = (await page.innerText("#rateSplit")).replace(/\s+/g, " "), card = await page.innerText("#pvCard .mk-price");
+    check(ID, "live supplier sees rate, fee and client price", /You get SAR 1,000/.test(t) && /Service fee \(10%\) SAR 100/.test(t) && /Client price SAR 1,100/.test(t) && /1,100/.test(card), t + " | " + card);
+    check(ID, "another supplier's price, which already has the fee, is not raised again", await page.evaluate(() => MARKET.api.clientPrice(MARKET.api.itemOf("ITM-9002"))) === 1000);
+  });
+  await scenario("client price, function missing", { live: { ...liveConfig(), rpc: { review_flags: splitOn, supplier_fee: { error: { message: "no function", code: "PGRST202" } } } }, session: SUP }, async (page) => {
+    await go(page, "#/portal/item/ITM-9001");
+    check(ID, "without supplier_fee() no wrong client price is shown", (await page.innerText("#rateSplit")) === "" && !/fee included/.test(await page.innerText(".mk-preview")));
+  });
   await scenario("103 staff", { live: liveConfig(), session: STAFF }, async (page) => {
     const bad = [];
     for (const h of ["#/ops/leads", "#/ops/sourcing", "#/ops/projects"]) { await go(page, h, 300); if (!(await page.$(".ops-side")) || (await page.$("#admForm, #admRe"))) bad.push(h); }

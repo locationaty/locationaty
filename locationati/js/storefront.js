@@ -87,11 +87,11 @@ function ratesPage(main, v) {
   const cat = MARKET_CATS[v.cat], has = (k) => cat.fields.some((f) => f.k === k);
   const cols = [has("week") && ["week", "Per week"], has("overtime") && ["overtime", "Overtime / hour"], has("deposit") && ["deposit", "Deposit"], has("deliveryFee") && ["deliveryFee", "Delivery cost"]].filter(Boolean);
   const dv = cat.fields.find((f) => f.k === "delivery");
-  const mine = M().getItems().filter((i) => i.vendor === v.id);
+  const mine = M().getItems().filter((i) => i.vendor === v.id), split = M().showsSplit();
   const num = (i, k, val, lb) => `<td><input type="number" min="0" inputmode="numeric" data-rate="${i.id}" data-k="${k}" value="${esc(val ?? "")}" placeholder="—" aria-label="${esc(lb)}, ${esc(i.title)}"></td>`;
   main.innerHTML = `<div class="pt-head"><div><h1>Rates & delivery</h1><p>One table for all your prices, in SAR. Clients see it as your rate card, with the LOCATIONATY fee included.</p></div></div>
-    <section class="pt-card pt-table-wrap">${mine.length ? `<table class="pt-table sf-edit-rates"><thead><tr><th>Listing</th><th>Rate</th><th>Per</th>${cols.map(([, lb]) => `<th>${lb}</th>`).join("")}${dv ? "<th>Delivery</th>" : ""}</tr></thead><tbody>
-      ${mine.map((i) => `<tr><td><a href="#/portal/item/${i.id}">${esc(i.title)}</a></td>${num(i, "price", i.price, "Rate")}<td>${esc(i.unit)}</td>${cols.map(([k, lb]) => num(i, k, i.f?.[k], lb)).join("")}${dv ? `<td><select data-rate="${i.id}" data-k="delivery" aria-label="Delivery, ${esc(i.title)}"><option value="">—</option>${dv.options.map((o) => `<option ${i.f?.delivery === o ? "selected" : ""}>${o}</option>`).join("")}</select></td>` : ""}</tr>`).join("")}</tbody></table>` : `<div class="pt-empty">Add a listing first, then set its rates here.</div>`}</section>
+    <section class="pt-card pt-table-wrap">${mine.length ? `<table class="pt-table sf-edit-rates"><thead><tr><th>Listing</th><th>Rate</th><th>Per</th>${split ? "<th>Client price</th>" : ""}${cols.map(([, lb]) => `<th>${lb}</th>`).join("")}${dv ? "<th>Delivery</th>" : ""}</tr></thead><tbody>
+      ${mine.map((i) => `<tr><td><a href="#/portal/item/${i.id}">${esc(i.title)}</a></td>${num(i, "price", i.price, "Rate")}<td>${esc(i.unit)}</td>${split ? `<td data-split="${i.id}">${M().splitHTML(i, i.price)}</td>` : ""}${cols.map(([k, lb]) => num(i, k, i.f?.[k], lb)).join("")}${dv ? `<td><select data-rate="${i.id}" data-k="delivery" aria-label="Delivery, ${esc(i.title)}"><option value="">—</option>${dv.options.map((o) => `<option ${i.f?.delivery === o ? "selected" : ""}>${o}</option>`).join("")}</select></td>` : ""}</tr>`).join("")}</tbody></table>` : `<div class="pt-empty">Add a listing first, then set its rates here.</div>`}</section>
     ${mine.length ? `<p class="muted small" style="margin-top:10px">Each price saves when you leave its box. Leave it empty to quote on request.</p>` : ""}`;
   main.onchange = (e) => {
     const el = e.target.closest("[data-rate]"); if (!el) return;
@@ -104,6 +104,7 @@ function ratesPage(main, v) {
     }
     if (k === "price") it.price = val; else it.f = { ...(it.f || {}), [k]: val };
     M().saveItems(all); A.toast(`${it.title}: saved`);
+    const cell = split && k === "price" && A.$(`[data-split="${it.id}"]`, main); if (cell) cell.innerHTML = M().splitHTML(it, val);
   };
 }
 

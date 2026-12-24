@@ -146,7 +146,7 @@
   window.LOC_I18N.tr = (s) => tr(s) || s;
   window.LOC_I18N.ready = new Promise((ok) => {
     const s = document.createElement("script");
-    s.src = "js/i18n-ar.js?v=6";
+    s.src = "js/i18n-ar.js?v=7";
     s.onload = () => {
       D = window.LOC_AR || {};
       const start = () => {

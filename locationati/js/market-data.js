@@ -114,6 +114,7 @@ const MARKET_DEFAULT_SETTINGS = {
   markupOn: true,
   markup: { cameras: 10, production: 10, casting: 15, crew: 10, vehicles: 10 },
   round: 10,
+  showSupplierClientPrice: true,
   review: { cameras: false, production: false, casting: true, crew: true, vehicles: false }
 };
 

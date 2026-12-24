@@ -35,6 +35,20 @@ from public.vendors
 where status = 'Active' and not public.is_suspended(id);
 grant select on public.market_items, public.public_vendors to anon, authenticated;
 
+-- The fee on the signed-in supplier's own rates, for the "You get / Service fee / Client price" lines.
+-- Owners and managers only, never another supplier's fee, and nothing while Settings keeps it private.
+create or replace function public.supplier_fee() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('vendor', v.id,
+           'pct', case when coalesce((s.data ->> 'markupOn')::boolean, true) then coalesce(v.markup, (s.data -> 'markup' ->> v.cat)::numeric, 0) else 0 end,
+           'round', greatest(coalesce(nullif((s.data ->> 'round')::numeric, 0), 1), 1))
+  from public.settings s
+  join public.vendors v on v.id = coalesce(public.my_vendor_id(), public.member_vendor_id('prices'))
+  where s.id = 1 and coalesce((s.data ->> 'showSupplierClientPrice')::boolean, false);
+$$;
+revoke execute on function public.supplier_fee() from public, anon;
+grant execute on function public.supplier_fee() to authenticated;
+
 -- "Open portal as": an admin looking at a supplier's private pages is written to the audit log.
 -- The site opens the portal only after this succeeds.
 create or replace function public.log_portal_open(p_vendor text) returns void
