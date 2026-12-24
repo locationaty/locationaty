@@ -5,7 +5,7 @@
 (() => {
 "use strict";
 
-const TODAY = "2026-11-03"; // demo "today", matches seed data
+const TODAY = LOC_TODAY; // today in Riyadh; the sample data moves with it (js/data.js)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const view = $("#view");

@@ -1,3 +1,21 @@
+/* Sample rows were written around 3 Nov 2026. demoDates() moves every date in them by the same number of
+   days, so "today", overdue follow-ups and upcoming shoots always read correctly. LOC_TODAY is today in Riyadh. */
+const DEMO_DAY = "2026-11-03";
+const LOC_TODAY = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+const demoDates = (() => {
+  const shift = Math.round((Date.parse(LOC_TODAY) - Date.parse(DEMO_DAY)) / 864e5);
+  const MON = { Oct: 9, Nov: 10 };
+  const move = (t) => new Date(t + shift * 864e5);
+  const one = (s) => s
+    .replace(/\b2026-\d{2}-\d{2}/g, (d) => move(Date.parse(d)).toISOString().slice(0, 10))
+    .replace(/\b((?:Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?(\d{1,2})( (?:Oct|Nov))?–(\d{1,2}) (Oct|Nov)\b|\b((?:Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?(\d{1,2}) (Oct|Nov)\b/g, (m, w1, a, m1, b, m2, w2, d, mo) => {
+      const f = (day, month, week) => move(Date.UTC(2026, MON[month], +day)).toLocaleDateString("en-GB", { ...(week ? { weekday: "short" } : {}), day: "numeric", month: "short", timeZone: "UTC" }).replace(",", "");
+      return d ? f(d, mo, w2) : `${f(a, (m1 || " " + m2).trim(), w1)} – ${f(b, m2)}`;
+    });
+  const walk = (x) => typeof x === "string" ? one(x) : Array.isArray(x) ? x.map(walk) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, walk(v)])) : x;
+  return walk;
+})();
+
 /* Demo inventory for the MVP prototype.
    Every listing, company and person here is fictional. Photos are Unsplash
    stock used as stand-ins until rights-cleared location photography exists. */
@@ -301,22 +319,22 @@ const OWNER_COST = { "LOC-0142": 4200, "LOC-0157": 2500, "LOC-0163": 5400, "LOC-
 
 const STAFF = ["Abdullah", "Noura", "Majed", "Lina"];
 
-const SEED_LEADS = [
+const SEED_LEADS = demoDates([
   { ref: "LCN-2610-4817", created: "2026-10-27T10:12", stage: "Quote sent", type: "Quote", name: "Reem K.", company: "Sadu Productions", email: "reem@sadu.example", phone: "", production: "Commercial", dates: "2026-11-12 → 2026-11-13", crew: 30, locations: ["LOC-0163"], notes: "Pharma spot, two shoot days, night on day 2.", owner: "Noura", next: "Chase quote — expires 6 Nov", due: "2026-11-04" },
   { ref: "LCN-2610-5170", created: "2026-10-30T15:40", stage: "Scout scheduled", type: "Scout", name: "Faisal A.", company: "Wadi Films", email: "faisal@wadi.example", phone: "", production: "Series", dates: "2026-11-20 → 2026-11-28", crew: 24, locations: ["LOC-0142", "LOC-0190"], notes: "Period series, 1987 setting. Need house + heritage exterior.", owner: "Abdullah", next: "Scout Thu 5 Nov, 10:00 — LOC-0142 then LOC-0190", due: "2026-11-05" },
   { ref: "LCN-2611-0233", created: "2026-11-01T09:05", stage: "Qualified", type: "Brief", name: "Sara M.", company: "Northlight Agency", email: "sara@northlight.example", phone: "", production: "Brand campaign", dates: "Early Dec, flexible", crew: 15, locations: [], notes: "Coffee brand. Looking for 3 cafés with different moods.", owner: "Majed", next: "Send shortlist (LOC-0203 + 2 sourcing)", due: "2026-11-03" },
   { ref: "LCN-2611-0391", created: "2026-11-02T18:22", stage: "New", type: "Availability", name: "Omar H.", company: "Independent", email: "", phone: "+966 5x xxx xxxx", production: "Music video", dates: "2026-11-15", crew: 10, locations: ["LOC-0178"], notes: "Night, 4 hours.", owner: null, next: "Assign and reply", due: "2026-11-03" },
   { ref: "LCN-2610-3022", created: "2026-10-18T11:00", stage: "Won", type: "Quote", name: "Khalid S.", company: "Studio Najd", email: "k@najd.example", phone: "", production: "Commercial", dates: "2026-10-24", crew: 40, locations: ["LOC-0171"], notes: "", owner: "Lina", next: "Handover report due", due: "2026-10-26" },
   { ref: "LCN-2610-2980", created: "2026-10-15T13:30", stage: "Lost", type: "Quote", name: "Huda B.", company: "Frame 9", email: "huda@frame9.example", phone: "", production: "Film", dates: "2026-10-30", crew: 50, locations: ["LOC-0220"], notes: "", owner: "Noura", next: "Lost — budget", due: null }
-];
+]);
 
-const SCHEDULE = [
+const SCHEDULE = demoDates([
   { day: "Tue 3 Nov", time: "14:00", what: "Scout", where: "LOC-0185 Show Kitchen, Hittin", who: "Majed + client (Northlight)" },
   { day: "Wed 4 Nov", time: "09:00", what: "Field capture", where: "LOC-0231 Al Narjis Villa", who: "Crew: Turki (360), Yousef (photo)" },
   { day: "Thu 5 Nov", time: "10:00", what: "Scout route", where: "LOC-0142 → LOC-0190", who: "Abdullah + Wadi Films" },
   { day: "Thu 5 Nov", time: "16:00", what: "Owner meeting", where: "LOC-0234 Car Workshop", who: "Lina (sourcing)" },
   { day: "Sat 7 Nov", time: "06:30", what: "Shoot day", where: "LOC-0196 Desert Road", who: "Location manager: Turki" }
-];
+]);
 
 /* Ops-only data. In the real system none of this reaches the public API. */
 const ARCHIVED_INVENTORY = [
@@ -324,7 +342,7 @@ const ARCHIVED_INVENTORY = [
 ];
 
 /* Listing drafts edited in the Ops listing wizard. Same shape the wizard saves. */
-const SEED_DRAFTS = [
+const SEED_DRAFTS = demoDates([
   {
     id: "LOC-0228", status: "In review", name: "School Classroom Block, Al Rawdah", area: "Al Rawdah", zone: "East", category: "School", privateAddress: false,
     blurb: "Private school wing closed for refurbishment until March. Six classrooms off one corridor, original chalkboards, and a small staff room. Available weekends and evenings.",
@@ -384,4 +402,4 @@ const SEED_DRAFTS = [
     rights: { agreement: false, agreementDate: "", agreementFile: "", authority: false, mediaRelease: false, verifiedOn: "", neverFilmedDeclared: false, has360: false },
     history: [{ at: "2026-11-02T15:30", who: "Lina", what: "Created draft after owner meeting request" }]
   }
-];
+]);

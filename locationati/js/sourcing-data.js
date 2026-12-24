@@ -127,5 +127,5 @@ const SRC_SEED = (() => {
     ev("EV-6", "LOC-5002", "2026-10-27", "ST-majed", "stage", "Interested → Negotiation"),
     ev("EV-7", "LOC-5004", "2026-10-29", "ST-lina", "pin", "Pin research task opened")
   ];
-  return { locations, sources, location_sources, contacts, location_contacts, location_photos, location_spaces, pin_tasks, location_events };
+  return demoDates({ locations, sources, location_sources, contacts, location_contacts, location_photos, location_spaces, pin_tasks, location_events });
 })();

@@ -15,9 +15,9 @@ const PURPOSE = { intro: "Introduction", follow_up: "Follow-up", photo_request: 
 const CHANNEL = { whatsapp: "WhatsApp", sms: "SMS", email: "Email", call: "Phone call" };
 const STATUS = { pending_approval: ["Waiting for approval", "amber"], approved: ["Ready to send", "teal"], sent: ["Sent", ""], replied: ["Replied", "green"], cancelled: ["Cancelled", "red"] };
 
-DB.define("outreach_templates", { seed: () => OUTREACH_SEED.outreach_templates });
-DB.define("outreach_messages", { seed: () => OUTREACH_SEED.outreach_messages });
-DB.define("company_documents", { key: "code", seed: () => OUTREACH_SEED.company_documents() });
+DB.define("outreach_templates", { seed: () => demoDates(OUTREACH_SEED.outreach_templates) });
+DB.define("outreach_messages", { seed: () => demoDates(OUTREACH_SEED.outreach_messages) });
+DB.define("company_documents", { key: "code", seed: () => demoDates(OUTREACH_SEED.company_documents()) });
 
 const isAdmin = () => DB.mode === "demo" || (window.LIVE && LIVE.isAdmin());
 const doc = (code) => (DB.get("company_documents", code) || {}).url || "";

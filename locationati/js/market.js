@@ -31,14 +31,14 @@ const liveSettings = () => {
 };
 const getSettings = () => { if (isLive()) return liveSettings(); const s = A.store.get(K.settings, null); const d = clone(MARKET_DEFAULT_SETTINGS); return s ? { ...d, ...s, markup: { ...d.markup, ...s.markup }, review: { ...d.review, ...s.review } } : d; };
 const saveSettings = (s) => isLive() ? LIVE.saveSettings(s) : A.store.set(K.settings, s);
-const SEED_REQS = [
+const SEED_REQS = demoDates([
   { ref: "MKT-2611-1042", item: "ITM-1001", vendor: "V-101", created: "2026-11-02T11:20", from: "2026-11-12", to: "2026-11-13", qty: 1, name: "Reem K.", company: "Sadu Productions", notes: "Pharma spot. Need a second body as backup if you have one.", status: "New" },
   { ref: "MKT-2611-1077", item: "ITM-1009", vendor: "V-101", created: "2026-11-01T09:02", from: "2026-11-20", to: "2026-11-20", qty: 1, name: "Faisal A.", company: "Wadi Films", notes: "Desert road aerials, sunrise.", status: "Accepted" },
   { ref: "MKT-2611-1101", item: "ITM-2001", vendor: "V-102", created: "2026-11-02T16:45", from: "2026-11-12", to: "2026-11-13", qty: 45, name: "Reem K.", company: "Sadu Productions", notes: "45 crew, lunch at 13:00 both days.", status: "New" },
   { ref: "MKT-2611-1120", item: "ITM-3002", vendor: "V-103", created: "2026-11-03T08:30", from: "2026-11-20", to: "2026-11-24", qty: 1, name: "Faisal A.", company: "Wadi Films", notes: "Lead role audition for a period series (1987).", status: "New" },
   { ref: "MKT-2611-1133", item: "ITM-3010", vendor: "V-103", created: "2026-11-03T10:10", from: "2026-11-15", to: "2026-11-15", qty: 25, name: "Omar H.", company: "Independent", notes: "Music video, café crowd, evening.", status: "New" },
   { ref: "MKT-2611-1150", item: "ITM-4001", vendor: "V-104", created: "2026-11-02T13:00", from: "2026-11-12", to: "2026-11-13", qty: 1, name: "Reem K.", company: "Sadu Productions", notes: "", status: "New" }
-];
+]);
 const getReqs = () => isLive() ? LIVE.get("reqs") : A.store.get(K.reqs, null) || clone(SEED_REQS);
 const saveReqs = (v) => isLive() ? LIVE.save("reqs", v) : A.store.set(K.reqs, v);
 const vendorOf = (id) => getVendors().find((v) => v.id === id);
