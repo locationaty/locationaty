@@ -341,14 +341,15 @@ if (want("105")) {
   const badInv = [];
   for (const [f, n] of invBtns) {
     await page.click(`.ops-filters button[data-f="${f}"]`); await page.waitForTimeout(80);
-    const st = await page.$$eval(".dtable tbody tr", (tr) => tr.map((r) => r.children[3].innerText.trim()));
-    if (st.length !== n || (f !== "All" && st.some((s) => s !== f))) badInv.push(`${f}: rows ${st.length} label ${n} statuses ${[...new Set(st)]}`);
+    const st = await page.$$eval(".dtable tbody tr[data-id]", (tr) => tr.map((r) => r.querySelector("[data-status] .tag").innerText.trim()));
+    const want = f === "Needs review" ? ["In review", "Changes pending", "Needs evidence"] : [f];
+    if (st.length !== n || (f !== "All" && st.some((s) => !want.includes(s)))) badInv.push(`${f}: rows ${st.length} label ${n} statuses ${[...new Set(st)]}`);
     if (f !== "All" && (await page.getAttribute(`.ops-filters button[data-f="${f}"]`, "aria-pressed")) !== "true") badInv.push(`${f}: aria-pressed not set`);
   }
   check(ID, `ops inventory: each status filter shows only that status and its count label equals the rows (${invBtns.length} filters)`, !badInv.length, short(badInv));
   check(ID, "ops inventory: header total equals the All count", num(await page.locator(".ops-top .muted").first().innerText()) === invTotal, `header "${await page.locator(".ops-top .muted").first().innerText()}" All ${invTotal}`);
   await page.click('.ops-filters button[data-f="Published"]');
-  const invPub = await page.$$eval(".dtable tbody tr", (tr) => tr.slice(0, 3).map((r) => ({ id: r.children[0].innerText.trim(), name: r.children[1].querySelector("b").innerText.trim() })));
+  const invPub = await page.$$eval(".dtable tbody tr", (tr) => tr.slice(0, 3).map((r) => ({ id: r.dataset.id, name: r.querySelector("b").innerText.trim() })));
   for (const r of invPub) {
     await go(page, `#/location/${r.id}`);
     check(ID, `ops inventory→live page ${r.id}: same name and ID`, (await page.locator("#view h1").innerText()).trim() === r.name && (await page.locator(".crumbs .mono").innerText()).trim() === r.id, `list "${r.name}" page "${await page.locator("#view h1").innerText()}"`);
@@ -639,7 +640,7 @@ if (want("106")) {
     for (const r of ["#/", "#/explore", "#/library", "#/market/casting", "#/item/ITM-1001", "#/brief", "#/ops/sourcing", "#/ops/inventory", "#/portal"]) {
       await go(page, r, 300);
       const res = await page.evaluate(() => {
-        const vis = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
+        const vis = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(el).visibility !== "hidden" && el.checkVisibility(); };
         const desc = (el) => el.outerHTML.replace(/\s+/g, " ").slice(0, 70);
         const named = (el) => (el.getAttribute("aria-label") || "").trim() || (el.getAttribute("aria-labelledby") && document.getElementById(el.getAttribute("aria-labelledby"))?.innerText.trim()) || el.innerText.trim() || el.getAttribute("title") || [...el.querySelectorAll("img[alt]")].map((i) => i.alt).join("").trim() || (el.querySelector("svg title")?.textContent || "").trim();
         const noName = [...document.querySelectorAll("button, a[href], [role=button]")].filter((el) => vis(el) && !named(el)).map(desc);

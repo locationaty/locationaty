@@ -329,11 +329,11 @@ const SEED_LEADS = demoDates([
 ]);
 
 const SCHEDULE = demoDates([
-  { day: "Tue 3 Nov", time: "14:00", what: "Scout", where: "LOC-0185 Show Kitchen, Hittin", who: "Majed + client (Northlight)" },
-  { day: "Wed 4 Nov", time: "09:00", what: "Field capture", where: "LOC-0231 Al Narjis Villa", who: "Crew: Turki (360), Yousef (photo)" },
-  { day: "Thu 5 Nov", time: "10:00", what: "Scout route", where: "LOC-0142 → LOC-0190", who: "Abdullah + Wadi Films" },
-  { day: "Thu 5 Nov", time: "16:00", what: "Owner meeting", where: "LOC-0234 Car Workshop", who: "Lina (sourcing)" },
-  { day: "Sat 7 Nov", time: "06:30", what: "Shoot day", where: "LOC-0196 Desert Road", who: "Location manager: Turki" }
+  { on: "2026-11-03", day: "Tue 3 Nov", time: "14:00", what: "Scout", where: "LOC-0185 Show Kitchen, Hittin", who: "Majed + client (Northlight)" },
+  { on: "2026-11-04", day: "Wed 4 Nov", time: "09:00", what: "Field capture", where: "LOC-0231 Al Narjis Villa", who: "Crew: Turki (360), Yousef (photo)" },
+  { on: "2026-11-05", day: "Thu 5 Nov", time: "10:00", what: "Scout route", where: "LOC-0142 → LOC-0190", who: "Abdullah + Wadi Films" },
+  { on: "2026-11-05", day: "Thu 5 Nov", time: "16:00", what: "Owner meeting", where: "LOC-0234 Car Workshop", who: "Lina (sourcing)" },
+  { on: "2026-11-07", day: "Sat 7 Nov", time: "06:30", what: "Shoot day", where: "LOC-0196 Desert Road", who: "Location manager: Turki" }
 ]);
 
 /* Ops-only data. In the real system none of this reaches the public API. */

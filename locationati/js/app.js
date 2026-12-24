@@ -238,7 +238,7 @@ const routes = [
   [/^\/sent$/, (p, q) => sent(q)],
   [/^\/how(?:\/(verify|protect))?$/, (m) => how(m[1] || "")],
   [/^\/ops(?:\/(\w+))?(?:\/([\w-]+))?$/, ops],
-  [/^\/crew\/field$/, (m, q) => { if (!(window.TALENT && TALENT.fieldGate())) crew(m, q); }]
+  [/^\/crew\/field$/, (m, q) => { if (!(window.TALENT && TALENT.fieldGate())) CAPTURE.screen(view, q); }]
 ];
 
 // Before swapping the page, let go of the focused field: its blur/change handlers can redraw,
@@ -1143,14 +1143,12 @@ function ops(m, q, listingId) {
   const inv = invRows();
   const unassigned = leads.filter((l) => !l.owner && l.stage !== "Lost").length;
   const due = leads.filter((l) => l.due && l.due <= TODAY && !["Won", "Lost"].includes(l.stage));
-  const nav = [["today", "Today", due.length], ["leads", "Leads", unassigned], ["inventory", "Inventory", inv.filter((r) => r.status !== "Published" && r.status !== "Archived").length], ["calendar", "Calendar", null], ["market", "Marketplace", window.MARKET ? MARKET.pendingCount() : null],
-    ...OPS_TABS.map((x) => [x.key, x.label, x.count ? x.count() : null])];
+  const nav = [["today", "Today", due.length], ["leads", "Leads", unassigned], ["requests", "Requests", OPS.waitingReqs()], ["inventory", "Listings", inv.filter((r) => ["In review", "Changes pending", "Needs evidence"].includes(r.status)).length], ["calendar", "Calendar", null], ["market", "Suppliers", window.MARKET ? MARKET.pendingCount() : null],
+    ...OPS_TABS.map((x) => [x.key, x.label, x.count ? x.count() : null]), ["settings", "Settings", null]];
   view.innerHTML = `<div class="ops">
     <nav class="ops-side" aria-label="Ops">
       <a class="brand-logo" href="#/ops"><img src="img/brand/logo-white.svg" alt="LOCATIONATY" width="93" height="20"><small>OPS</small></a>
-      ${nav.map(([k, lb, n]) => `<a href="#/ops/${k}" class="${tab === k ? "on" : ""}">${lb}${n ? `<span class="n">${n}</span>` : ""}</a>`).join("")}
-      <div class="sep"></div>
-      <a href="#/crew/field">Scout app</a>${window.INSPECT ? `<a href="#/crew/site">Location manager</a>` : ""}<a href="#/crew">Crew &amp; talent</a><a href="#/portal">Supplier portal</a><a href="#/">Public site</a>
+      ${OPS.sidebar(tab, nav)}
       <div class="me">${window.LIVE && LIVE.enabled ? `Signed in as ${esc((DB.me() || {}).name || (LIVE.user() || {}).email || "")} · ${LIVE.isAdmin() ? "Admin" : "Staff"}` : "Signed in as Abdullah · Admin (demo)"}</div>
     </nav>
     <div class="ops-main" id="opsMain"></div>
@@ -1164,11 +1162,9 @@ function ops(m, q, listingId) {
   const ext = OPS_TABS.find((x) => x.key === tab);
   if (listingId) opsWizard(main, listingId, q && q.get("step"));
   else if (ext) ext.render(main, q, m[2]);
-  else if (tab === "leads") opsLeads(main);
-  else if (tab === "inventory") opsInventory(main, inv);
-  else if (tab === "calendar") opsCalendar(main);
-  else if (tab === "market" && window.MARKET) MARKET.opsMarket(main);
-  else opsToday(main, leads, due, unassigned, inv);
+  else if (tab === "market" && window.MARKET) MARKET.opsMarket(main, m[2]);
+  else if (tab === "settings" && window.MARKET) MARKET.opsSettings(main);
+  else if (!OPS.render(tab, main, { inv, sub: m[2] })) OPS.today(main, { due, unassigned, inv });
 }
 
 function invRows() {
@@ -1180,96 +1176,10 @@ function invRows() {
 
 const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
 
-function opsToday(main, leads, due, unassigned, inv) {
-  const quotesPending = leads.filter((l) => l.approval === "pending").length + 1;
-  const scouts = SCHEDULE.filter((s) => /Scout/.test(s.what)).length;
-  const review = inv.filter((r) => r.status === "In review");
-  main.innerHTML = `
-    <div class="ops-top"><div><h1>Today</h1><div class="muted">Tuesday 3 November 2026</div></div><a class="btn btn-sm btn-ink" href="#/ops/leads">Open leads</a></div>
-    <div class="stats">
-      <a class="stat ${unassigned ? "warn" : ""}" href="#/ops/leads"><b>${unassigned}</b><span>Unassigned inquiries</span></a>
-      <a class="stat ${due.some((d) => d.due < TODAY) ? "warn" : ""}" href="#today-q"><b>${due.length}</b><span>Follow-ups due</span></a>
-      <a class="stat" href="#/ops/calendar"><b>${scouts}</b><span>Scouts this week</span></a>
-      <a class="stat" href="#approvals"><b>${quotesPending + review.length}</b><span>Waiting for approval</span></a>
-      <a class="stat" href="#/ops/inventory"><b>${inv.filter((r) => r.status === "Needs evidence" || r.status === "Draft").length}</b><span>Listings missing evidence</span></a>
-    </div>
-    <div class="ops-cols">
-      <div style="display:grid;gap:16px">
-        <section class="box" id="today-q"><div class="box-h"><h2>My follow-ups</h2><span class="muted small">Due today or overdue</span></div>
-          ${due.length ? due.sort((a, b) => (a.owner ? 1 : 0) - (b.owner ? 1 : 0) || a.due.localeCompare(b.due)).map((l) => {
-            const late = daysBetween(l.due, TODAY);
-            return `<div class="qrow"><span class="pri ${!l.owner || late > 0 ? "high" : "med"}"></span><div style="min-width:0"><div class="t">${esc(l.company)} <span class="mono muted">${l.ref}</span></div><div class="s">${esc(l.next)} · ${esc(l.type)} · ${esc(l.production)} · ${l.crew || "—"} crew</div></div><div style="display:flex;gap:6px;align-items:center">${!l.owner ? `<span class="tag red">Unassigned</span>` : late > 0 ? `<span class="tag red">${late}d overdue</span>` : `<span class="tag amber">Today</span>`}<span class="tag">${esc(l.owner || "—")}</span></div></div>`;
-          }).join("") : `<div class="qrow"><span></span><div class="s">Nothing due. Good.</div></div>`}
-        </section>
-        <section class="box" id="approvals"><div class="box-h"><h2>Waiting for approval</h2><span class="muted small">Only admins can approve</span></div>
-          <div class="qrow"><span class="pri high"></span><div><div class="t">Quote LCN-2610-4817 · Sadu Productions</div><div class="s">Discount takes gross margin to 14% (minimum 20%). Requested by Noura.</div></div><div style="display:flex;gap:6px"><button class="btn btn-sm" type="button" data-toast="Quote sent back to Noura with a note">Decline</button><button class="btn btn-sm btn-ink" type="button" data-toast="Approved — Noura can send the quote">Approve</button></div></div>
-          ${review.map((r) => `<div class="qrow"><span class="pri med"></span><div><div class="t">Publish ${esc(r.name)} <span class="mono muted">${r.id}</span></div><div class="s">Completeness ${r.completeness}% · owner agreement signed · media rights recorded</div></div><div style="display:flex;gap:6px"><a class="btn btn-sm" href="#/ops/listing/${r.id}?step=preview">Review</a><button class="btn btn-sm btn-ink" type="button" data-publish="${r.id}">Publish</button></div></div>`).join("")}
-          ${leads.filter((l) => l.approval === "pending").map((l) => `<div class="qrow"><span class="pri high"></span><div><div class="t">Quote ${l.ref} · ${esc(l.company)}</div><div class="s">Below margin floor — submitted from Leads.</div></div><div><button class="btn btn-sm btn-ink" type="button" data-approve="${l.ref}">Approve</button></div></div>`).join("")}
-        </section>
-      </div>
-      <div style="display:grid;gap:16px">
-        <section class="box"><div class="box-h"><h2>Next 7 days</h2><a class="small" href="#/ops/calendar">Calendar</a></div>
-          <table class="sched"><tbody>${SCHEDULE.map((s) => `<tr><td class="when">${s.day}<br>${s.time}</td><td><b style="font-weight:500">${s.what}</b> · ${esc(s.where)}<div class="muted small">${esc(s.who)}</div></td></tr>`).join("")}</tbody></table>
-        </section>
-        <section class="box"><div class="box-h"><h2>Holds & money</h2></div>
-          <div class="qrow"><span class="pri med"></span><div><div class="t">Hold expires Thu 5 Nov</div><div class="s">LOC-0163 · 12–13 Nov · Sadu Productions</div></div><span class="tag amber">2 days</span></div>
-          <div class="qrow"><span class="pri"></span><div><div class="t">Deposit to refund</div><div class="s">LOC-0171 · Studio Najd · handover report clean</div></div><span class="mono">SAR 8,000</span></div>
-          <div class="qrow"><span class="pri"></span><div><div class="t">Owner payout due</div><div class="s">LOC-0171 · Warehouse 4 · 24 Oct shoot</div></div><span class="mono">SAR 6,800</span></div>
-        </section>
-      </div>
-    </div>`;
-  main.onclick = (e) => {
-    const b = e.target.closest("[data-toast],[data-publish],[data-approve]");
-    if (!b) return;
-    if (b.dataset.publish) { if (!publishDraft(b.dataset.publish)) return; toast("Published — now live on the site"); }
-    if (b.dataset.approve) { const L = getLeads(); const x = L.find((l) => l.ref === b.dataset.approve); x.approval = "approved"; x.stage = "Quote sent"; saveLeads(L); toast("Quote approved and marked sent"); }
-    if (b.dataset.toast) toast(b.dataset.toast);
-    b.closest(".qrow").style.opacity = .4; b.closest("div").querySelectorAll("button, a").forEach((x) => { x.disabled = true; x.style.pointerEvents = "none"; });
-  };
-}
-
-function opsLeads(main) {
-  const leads = getLeads();
-  main.innerHTML = `
-    <div class="ops-top"><div><h1>Leads</h1><div class="muted">${leads.filter((l) => !["Won", "Lost"].includes(l.stage)).length} open · new inquiries from the website land in New</div></div>
-      <button class="btn btn-sm" type="button" id="csv">Copy as CSV</button></div>
-    <div class="kanban">${STAGES.map((s) => {
-      const col = leads.filter((l) => l.stage === s);
-      return `<section class="kcol" aria-label="${s}"><h3>${s}<span class="mono muted">${col.length}</span></h3>${col.map(leadCard).join("")}</section>`;
-    }).join("")}</div>`;
-  main.onchange = (e) => {
-    const sel = e.target.closest("select[data-ref]"); if (!sel) return;
-    const L = getLeads(); const x = L.find((l) => l.ref === sel.dataset.ref);
-    if (sel.dataset.f === "stage") { x.stage = sel.value; x.fresh = false; if (sel.value === "Lost") x.next = "Lost — add reason"; toast(`${x.ref} moved to ${sel.value}`); }
-    if (sel.dataset.f === "owner") { x.owner = sel.value || null; if (x.next === "Assign and reply") x.next = "First reply"; toast(`Assigned to ${sel.value}`); }
-    saveLeads(L); opsLeads(main);
-  };
-  main.onclick = (e) => {
-    const q = e.target.closest("[data-quote]"); if (q) quoteModal(q.dataset.quote, () => opsLeads(main));
-    if (e.target.id === "csv") {
-      const rows = [["ref", "created", "stage", "type", "company", "name", "production", "dates", "crew", "locations", "owner", "next"], ...getLeads().map((l) => [l.ref, l.created, l.stage, l.type, l.company, l.name, l.production, l.dates, l.crew, l.locations.join(" "), l.owner || "", l.next])];
-      const csv = rows.map((r) => r.map((c) => { let t = String(c ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }).join(",")).join("\n");
-      (navigator.clipboard ? navigator.clipboard.writeText(csv) : Promise.reject()).then(() => toast("Leads copied as CSV — paste into Excel or Google Sheets", 4000), () => toast("This browser blocked copying. Try again from a desktop browser.", 4000));
-    }
-  };
-}
-
-function leadCard(l) {
-  const late = l.due && l.due < TODAY && !["Won", "Lost"].includes(l.stage);
-  return `<article class="kcard ${l.fresh ? "fresh" : ""}">
-    <div style="display:flex;justify-content:space-between"><span class="ref">${l.ref}</span><span class="tag ${l.type === "Brief" ? "teal" : l.type === "Owner lead" ? "amber" : ""}">${esc(l.type)}</span></div>
-    <div class="co">${esc(l.company)}</div>
-    <div class="muted">${esc(l.name)} · ${esc(l.production)}${l.crew ? " · " + l.crew + " crew" : ""}</div>
-    <div class="muted">${esc(l.dates)}</div>
-    ${l.locations.length ? `<div class="mono" style="margin-top:4px">${l.locations.join(", ")}</div>` : ""}
-    ${l.notes ? `<div style="margin-top:6px">${esc(l.notes.slice(0, 110))}${l.notes.length > 110 ? "…" : ""}</div>` : ""}
-    <div class="nx"><b style="font-weight:500">Next:</b> ${esc(l.next)} ${late ? `<span class="tag red">overdue</span>` : ""}${l.approval === "pending" ? ` <span class="tag amber">awaiting approval</span>` : ""}</div>
-    <div class="row">
-      <select data-ref="${l.ref}" data-f="owner" aria-label="Owner"><option value="">Unassigned</option>${STAFF.map((s) => `<option ${l.owner === s ? "selected" : ""}>${s}</option>`).join("")}</select>
-      <select data-ref="${l.ref}" data-f="stage" aria-label="Stage">${STAGES.map((s) => `<option ${l.stage === s ? "selected" : ""}>${s}</option>`).join("")}</select>
-    </div>
-    ${l.locations.length && !["Won", "Lost"].includes(l.stage) ? `<button class="link small" style="margin-top:8px" type="button" data-quote="${l.ref}">Draft quote</button>` : ""}
-  </article>`;
+function copyLeads() {
+  const rows = [["ref", "created", "stage", "type", "company", "name", "production", "dates", "crew", "locations", "owner", "next"], ...getLeads().map((l) => [l.ref, l.created, l.stage, l.type, l.company, l.name, l.production, l.dates, l.crew, l.locations.join(" "), l.owner || "", l.next])];
+  const csv = rows.map((r) => r.map((c) => { let t = String(c ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }).join(",")).join("\n");
+  (navigator.clipboard ? navigator.clipboard.writeText(csv) : Promise.reject()).then(() => toast("Leads copied as CSV — paste into Excel or Google Sheets", 4000), () => toast("This browser blocked copying. Try again from a desktop browser.", 4000));
 }
 
 function quoteModal(ref, done) {
@@ -1324,129 +1234,6 @@ function quoteModal(ref, done) {
   });
 }
 
-function opsInventory(main, inv) {
-  let filter = "All";
-  const statuses = ["All", "Published", "In review", "Changes pending", "Needs evidence", "Draft", "Archived"];
-  const tagCls = { Published: "green", "In review": "teal", "Needs evidence": "amber", "Changes pending": "amber", Draft: "", Archived: "red" };
-  const render = () => {
-    const rows = inv.filter((r) => filter === "All" || r.status === filter);
-    main.innerHTML = `
-      <div class="ops-top"><div><h1>Inventory</h1><div class="muted">${inv.length} locations · listings publish only after rights, agreement and field verification are recorded</div></div><a class="btn btn-sm btn-ink" href="#/ops/listing/new">New listing</a></div>
-      <div class="ops-filters">${statuses.map((s) => `<button type="button" aria-pressed="${s === filter}" data-f="${s}">${s} <span class="mono muted">${s === "All" ? inv.length : inv.filter((r) => r.status === s).length}</span></button>`).join("")}</div>
-      <div class="box" style="overflow-x:auto"><table class="dtable"><thead><tr><th>ID</th><th>Location</th><th>Category</th><th>Status</th><th>Completeness</th><th>Last verified</th><th>Missing</th><th></th></tr></thead><tbody>
-        ${rows.map((r) => {
-          const age = r.verified ? daysBetween(r.verified, TODAY) : null;
-          return `<tr><td class="mono">${r.id}</td><td><b style="font-weight:500">${esc(r.name)}</b><div class="small muted">${esc(r.area)}</div></td><td>${esc(r.category)}</td><td><span class="tag ${tagCls[r.status]}">${r.status}</span></td>
-          <td><span class="bar"><i class="${r.completeness < 80 ? "lo" : ""}" style="width:${r.completeness}%"></i></span><span class="mono">${r.completeness}%</span></td>
-          <td>${r.verified ? fmtDate(r.verified) + (age > 180 ? ` <span class="tag red">expired</span>` : "") : `<span class="muted">—</span>`}</td>
-          <td class="small" style="white-space:normal;min-width:180px">${r.missing.length ? r.missing.slice(0, 3).map(esc).join(", ") + (r.missing.length > 3 ? ` +${r.missing.length - 3} more` : "") : `<span class="muted">—</span>`}</td>
-          <td>${[r.status === "Published" || r.live ? `<a class="small" href="#/location/${r.id}">View live</a>` : "", r.draft ? `<a class="small" href="#/ops/listing/${r.id}">${r.status === "In review" ? "Review" : "Edit"}</a>` : "", r.status === "Needs evidence" ? `<a class="small" href="#/crew/field">Field task</a>` : ""].filter(Boolean).join(" · ")}</td></tr>`;
-        }).join("")}
-      </tbody></table></div>`;
-  };
-  main.onclick = (e) => {
-    const f = e.target.closest("[data-f]"); if (f) { filter = f.dataset.f; render(); }
-    const tb = e.target.closest("[data-toast]"); if (tb) toast(tb.dataset.toast);
-  };
-  render();
-}
-
-function opsCalendar(main) {
-  const days = ["Sun 1", "Mon 2", "Tue 3", "Wed 4", "Thu 5", "Fri 6", "Sat 7"];
-  const ev = { "Tue 3": SCHEDULE.filter((s) => s.day.includes("3 Nov")), "Wed 4": SCHEDULE.filter((s) => s.day.includes("4 Nov")), "Thu 5": SCHEDULE.filter((s) => s.day.includes("5 Nov")), "Sat 7": SCHEDULE.filter((s) => s.day.includes("7 Nov")) };
-  const color = { Scout: "teal", "Scout route": "teal", "Field capture": "amber", "Owner meeting": "", "Shoot day": "green" };
-  main.innerHTML = `<div class="ops-top"><div><h1>Calendar</h1><div class="muted">Week of 1 November 2026 · scouts, shoots, captures and holds</div></div></div>
-    <div class="kanban" style="grid-auto-columns:minmax(160px,1fr)">${days.map((d) => `<section class="kcol" style="${d === "Tue 3" ? "background:#d9e6e5" : ""}"><h3>${d} Nov</h3>
-      ${(ev[d] || []).map((s) => `<div class="kcard"><span class="tag ${color[s.what]}">${s.what}</span><div class="mono" style="margin-top:6px">${s.time}</div><div style="font-weight:500;margin-top:2px">${esc(s.where)}</div><div class="muted small">${esc(s.who)}</div></div>`).join("")}
-      ${d === "Thu 5" ? `<div class="kcard" style="border-style:dashed"><span class="tag amber">Hold expires</span><div style="margin-top:6px">LOC-0163 for 12–13 Nov</div></div>` : ""}
-      ${d === "Fri 6" ? `<div class="muted small" style="padding:6px">No bookings</div>` : ""}
-    </section>`).join("")}</div>`;
-}
-
-/* ================= CREW ================= */
-function crew() {
-  setTitle("Crew — field capture");
-  const ROOMS = [["Majlis", 5], ["Living room", 5], ["Kitchen", 4], ["Master bedroom", 4], ["Pool deck", 4], ["Exterior & parking", 4]];
-  const st = store.get("loc_crew", { rooms: {}, checks: {}, online: true });
-  const photos = window.__crewPhotos || (window.__crewPhotos = {}); // in-memory previews
-  const queue = window.__crewQueue || (window.__crewQueue = []);
-  let tab = "rooms", open = 0;
-
-  const roomDone = (n, req) => { const r = st.rooms[n] || {}; return (r.shots || 0) >= req && r.l && r.w && r.h; };
-  const save = () => store.set("loc_crew", st);
-
-  const render = () => {
-    const done = ROOMS.filter(([n, req]) => roomDone(n, req)).length;
-    const pct = Math.round((done / ROOMS.length) * 100);
-    view.innerHTML = `<div class="crew-shell">
-      <div class="crew-top">
-        <div class="row"><span class="mono">TASK FT-0918</span><button class="net ${st.online ? "" : "off"}" type="button" id="net"><i></i>${st.online ? "Online" : "Offline — saving on phone"}</button></div>
-        <h1>Capture: Al Narjis Villa</h1>
-        <div class="sub">LOC-0231 · Wed 4 Nov, 09:00 · with Turki (360)</div>
-        <div class="progress" aria-label="${done} of ${ROOMS.length} rooms done"><i style="width:${pct}%"></i></div>
-        <div class="row" style="margin-top:6px;color:#aab5bd"><span>${done} of ${ROOMS.length} rooms</span><span>${queue.length ? queue.length + " waiting to upload" : "All uploaded"}</span></div>
-      </div>
-      <div class="crew-tabs" role="group">${[["rooms", "Rooms"], ["check", "Checklist"], ["issue", "Report issue"]].map(([k, lb]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${lb}</button>`).join("")}</div>
-      <div class="crew-body">${tab === "rooms" ? roomsHTML() : tab === "check" ? checkHTML() : issueHTML()}</div>
-      <div class="crew-foot"><button class="btn" type="button" data-toast="Saved on this phone">Save</button><button class="btn btn-ink" type="button" id="submitQA" ${pct < 100 ? 'title="Finish all rooms first"' : ""}>Submit for QA</button></div>
-    </div>`;
-  };
-
-  const roomsHTML = () => `<p class="small muted" style="margin:0 0 12px">Shoot each room from every corner at 1.5 m, doors open, lights on. Then measure L × W × ceiling.</p>` + ROOMS.map(([n, req], i) => {
-    const r = st.rooms[n] || {}; const ok = roomDone(n, req); const p = photos[n] || [];
-    return `<div class="room"><button class="room-h" type="button" data-room="${i}" aria-expanded="${open === i}"><span><b>${n}</b>${ok ? `<span class="tag green">Done</span>` : `<span class="tag">${r.shots || 0}/${req} photos</span>`}</span><span aria-hidden="true">${open === i ? "−" : "+"}</span></button>
-      <div class="room-b" ${open === i ? "" : "hidden"}>
-        <div class="shots">${Array.from({ length: req }, (_, k) => p[k] ? `<div><img src="${p[k]}" alt="${n} photo ${k + 1}"></div>` : (r.shots || 0) > k ? `<div>Photo ${k + 1}<br>saved</div>` : `<div>${["Corner A", "Corner B", "Corner C", "Corner D", "Detail"][k] || "Extra"}</div>`).join("")}</div>
-        <label class="cap-btn"><input type="file" accept="image/*" capture="environment" multiple data-cap="${n}"> Take photos</label>
-        <div class="meas">${["l", "w", "h"].map((k) => `<label>${{ l: "Length (m)", w: "Width (m)", h: "Ceiling (m)" }[k]}<input type="number" step="0.01" min="0" inputmode="decimal" value="${r[k] || ""}" data-m="${n}" data-k="${k}"></label>`).join("")}</div>
-      </div></div>`;
-  }).join("");
-
-  const CHECKS = ["Owner present and ID checked", "Filming consent form signed", "Media release signed", "Power board photographed (rating visible)", "Parking spaces counted", "Access route photographed (gate → main room)", "Existing damage recorded", "Keys returned to owner"];
-  const checkHTML = () => CHECKS.map((c, i) => `<label class="crew-check"><input type="checkbox" data-chk="${i}" ${st.checks[i] ? "checked" : ""}> ${c}</label>`).join("");
-  const issueHTML = () => `<form id="issueForm" class="form" style="gap:16px">
-    <div class="field"><label for="sev">Severity</label><select id="sev" required><option value="">Choose…</option><option>Low — cosmetic</option><option>Medium — needs repair</option><option>High — safety or major damage</option></select></div>
-    <div class="field"><label for="where">Where</label><select id="where">${ROOMS.map(([n]) => `<option>${n}</option>`).join("")}</select></div>
-    <div class="field"><label for="what">What happened</label><textarea id="what" required placeholder="e.g. Scratch on the dining table, ~10 cm, existed before check-in?"></textarea></div>
-    <label class="cap-btn" style="background:var(--charcoal)"><input type="file" accept="image/*" capture="environment"> Add photo</label>
-    <button class="btn btn-block" type="submit">Send report</button>
-    <p class="small muted">Reports are reviewed by a manager. Nothing is charged to anyone automatically.</p></form>`;
-
-  view.onclick = (e) => {
-    const tb = e.target.closest("[data-tab]"); if (tb) { tab = tb.dataset.tab; render(); return; }
-    const rm = e.target.closest("[data-room]"); if (rm) { open = open === +rm.dataset.room ? -1 : +rm.dataset.room; render(); return; }
-    if (e.target.closest("#net")) { st.online = !st.online; if (st.online && queue.length) { toast(`Uploaded ${queue.length} item${queue.length > 1 ? "s" : ""}`); queue.length = 0; } save(); render(); return; }
-    if (e.target.closest("#submitQA")) {
-      const done = ROOMS.filter(([n, req]) => roomDone(n, req)).length;
-      toast(done < ROOMS.length ? `${ROOMS.length - done} room${ROOMS.length - done > 1 ? "s" : ""} still missing photos or measurements` : st.online ? "Sent to QA — the listing draft updates automatically" : "Queued — sends when you're back online");
-      return;
-    }
-    const t2 = e.target.closest("[data-toast]"); if (t2) toast(t2.dataset.toast);
-  };
-  view.onchange = (e) => {
-    const cap = e.target.closest("[data-cap]");
-    if (cap && cap.files.length) {
-      const n = cap.dataset.cap; st.rooms[n] = st.rooms[n] || {};
-      photos[n] = photos[n] || [];
-      [...cap.files].forEach((f) => { photos[n].push(URL.createObjectURL(f)); if (!st.online) queue.push(f.name); });
-      st.rooms[n].shots = (st.rooms[n].shots || 0) + cap.files.length; save(); render();
-      toast(st.online ? `${cap.files.length} photo${cap.files.length > 1 ? "s" : ""} uploaded` : "Saved on phone — will upload when online");
-    }
-    const ms = e.target.closest("[data-m]");
-    if (ms) { const n = ms.dataset.m; st.rooms[n] = st.rooms[n] || {}; st.rooms[n][ms.dataset.k] = ms.value; save(); render(); }
-    const ck = e.target.closest("[data-chk]"); if (ck) { st.checks[ck.dataset.chk] = ck.checked; save(); }
-  };
-  view.onsubmit = (e) => {
-    if (e.target.id !== "issueForm") return;
-    e.preventDefault();
-    const sev = $("#sev").value; if (!sev || !$("#what").value.trim()) { toast("Add severity and a description"); return; }
-    toast(sev.startsWith("High") ? "Report sent — manager alerted now" : "Report sent to manager");
-    tab = "rooms"; render();
-  };
-  render();
-}
-
-
 /* ================= LISTING EDITOR (Ops) =================
    Drafts live apart from the public inventory. A draft goes live only when an
    admin approves it, and the live copy stays frozen until the next approval. */
@@ -1461,9 +1248,9 @@ const WIZ_STEPS = [
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const getDrafts = () => store.get("loc_drafts_v1", null) || clone(SEED_DRAFTS);
-const saveDrafts = (list) => { if (!store.set("loc_drafts_v1", list)) toast("This browser's demo storage is full — remove a photo"); };
+const saveDrafts = (list) => { const ok = store.set("loc_drafts_v1", list); if (!ok) toast("This browser's demo storage is full — remove a photo"); return ok; };
 const findDraft = (id) => getDrafts().find((d) => d.id === id);
-function putDraft(d) { const list = getDrafts(); const i = list.findIndex((x) => x.id === d.id); if (i >= 0) list[i] = d; else list.unshift(d); saveDrafts(list); }
+function putDraft(d) { const list = getDrafts(); const i = list.findIndex((x) => x.id === d.id); if (i >= 0) list[i] = d; else list.unshift(d); return saveDrafts(list); }
 const nowStamp = () => { const n = new Date(); return `${TODAY}T${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`; };
 const logHistory = (d, what) => { d.history = d.history || []; d.history.push({ at: nowStamp(), who: ME, what }); };
 
@@ -1656,7 +1443,7 @@ function opsWizard(main, id, stepKey) {
 
     rooms: () => `
       <h2>Rooms and measurements</h2><p class="help">Laser-measured on site. Producers plan kit and crew from these numbers, so leave a space out rather than guess.</p>
-      ${store.get("loc_crew", null) && d.id === "LOC-0231" ? `<div class="banner teal">Field capture FT-0918 has measurements for this villa. <button class="link" type="button" id="importCrew">Import them</button></div>` : ""}
+      ${CAPTURE.state(d.id) ? `<div class="banner teal">There is a field visit for this listing. <a href="#/ops/capture/${d.id}">See photos and measurements</a></div>` : ""}
       <div style="overflow-x:auto"><table class="qtable rooms-ed"><thead><tr><th>Space</th><th class="num">Length (m)</th><th class="num">Width (m)</th><th class="num">Ceiling (m)</th><th>Doors / access</th><th class="num">Area</th><th></th></tr></thead><tbody>
         ${d.rooms.map((r, i) => `<tr>
           <td><input data-rm="${i}" data-rk="name" value="${val(r.name)}" placeholder="e.g. Majlis" aria-label="Space name" style="width:100%;text-align:start;font-family:var(--sans)"></td>
@@ -1755,7 +1542,7 @@ function opsWizard(main, id, stepKey) {
   };
   const headHTML = () => {
     const st = displayStatus(d);
-    return `<div><div class="small muted"><a href="#/ops/inventory">Inventory</a> / <span class="mono">${d.id}</span></div>
+    return `<div><div class="small muted"><a href="#/ops/inventory">Listings</a> / <span class="mono">${d.id}</span></div>
       <h1>${esc(d.name || "Untitled listing")} <span class="tag ${tagCls[st] || ""}" style="vertical-align:middle">${st}</span></h1></div>
       <div class="wiz-meta"><span class="bar"><i class="${completeness(d) < 80 ? "lo" : ""}" style="width:${completeness(d)}%"></i></span><span class="mono">${completeness(d)}%</span><span class="small muted" id="savedNote">${lastSaved}</span></div>`;
   };
@@ -1854,18 +1641,6 @@ function opsWizard(main, id, stepKey) {
     if (b.dataset.rmph != null) { if (armed(b, "Click again to remove")) { d.photos.splice(+b.dataset.rmph, 1); touched(); render(); } return; }
     if (b.dataset.mv) { const [i, dir] = b.dataset.mv.split(":").map(Number); const j = i + dir; [d.photos[i], d.photos[j]] = [d.photos[j], d.photos[i]]; touched(); render(); return; }
     if (b.dataset.cover != null) { const [p] = d.photos.splice(+b.dataset.cover, 1); d.photos.unshift(p); touched(); render(); return; }
-    if (b.id === "importCrew") {
-      const crewRooms = store.get("loc_crew", { rooms: {} }).rooms; let n = 0;
-      for (const [name, r] of Object.entries(crewRooms)) {
-        if (!(+r.l && +r.w)) continue;
-        const ex = d.rooms.find((x) => x.name === name);
-        if (ex) Object.assign(ex, { l: r.l, w: r.w, h: r.h || ex.h }); else d.rooms.push({ name, l: r.l, w: r.w, h: r.h || "", doors: "" });
-        n++;
-      }
-      if (n) { d.measuredOn = d.measuredOn || TODAY; logHistory(d, `Imported ${n} measured space${n > 1 ? "s" : ""} from field capture FT-0918`); touched(); render(); toast(`Imported ${n} space${n > 1 ? "s" : ""}`); }
-      else toast("No measurements in the field capture yet — fill some in the Crew app first");
-      return;
-    }
     if (b.id === "submitRev") { clearTimeout(saveTimer); d.status = "In review"; logHistory(d, "Submitted for approval"); putDraft(d); toast("Submitted — it's in the admin's approval queue"); render(); return; }
     if (b.id === "approve") { clearTimeout(saveTimer); putDraft(d); if (publishDraft(d.id)) { d = findDraft(d.id); toast("Published — now live on the site"); render(); } return; }
     if (b.id === "sendBack") {
@@ -1901,10 +1676,11 @@ if (/staging|localhost|127\.0\.0\.1/.test(location.hostname)) {
   if (bar) bar.insertAdjacentHTML("afterbegin", `<span class="env-tag">${/staging/.test(location.hostname) ? "STAGING" : "LOCAL"}</span>`);
 }
 /* One Click operations modules (each in its own file). */
-const OPS_API = { $, $$, esc, toast, t, fmtSAR, fmtDate, view, setTitle, shrinkImage, armed, TODAY, IMG, routes, opsTabs: OPS_TABS,
+const OPS_API = { $, $$, esc, toast, t, fmtSAR, fmtDate, view, setTitle, shrinkImage, armed, TODAY, IMG, routes, opsTabs: OPS_TABS, getLeads, saveLeads, publishDraft, quoteModal, copyLeads, STAGES, daysBetween, findDraft, putDraft, completeness, logHistory,
   go: (h) => { if (location.hash === h) route(); else location.hash = h; },
   goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } };
 if (window.OPS) OPS.init(OPS_API);
+if (window.CAPTURE) CAPTURE.init(OPS_API);
 if (window.SOURCING) SOURCING.init(OPS_API);
 if (window.OUTREACH) OUTREACH.init(OPS_API);
 if (window.CALENDAR) CALENDAR.init(OPS_API);

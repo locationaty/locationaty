@@ -448,8 +448,8 @@ function liveNoVendor() {
   view(`<div class="auth"><div class="auth-card">
     <div class="auth-brand"><img src="img/brand/logo.svg" alt="LOCATIONATY" width="102" height="22"><small>SUPPLIERS</small></div>
     <h1>${admin ? "You're signed in as admin" : "One more step"}</h1>
-    <p class="muted">${admin ? "Admins don't have their own supplier profile. Open any supplier from Ops → Marketplace with “Open portal as”." : `You're signed in as ${esc(LIVE.user().email)} but haven't created a supplier profile yet.`}</p>
-    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">${admin ? `<a class="btn btn-ink" href="#/ops/market">Go to Ops → Marketplace</a>` : `<a class="btn btn-ink" href="#/portal/signup">Create supplier profile</a>`}<a class="btn" href="#/portal/logout">Sign out</a></div>
+    <p class="muted">${admin ? "Admins don't have their own supplier profile. Open any supplier from Ops → Suppliers with “Open portal as”." : `You're signed in as ${esc(LIVE.user().email)} but haven't created a supplier profile yet.`}</p>
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">${admin ? `<a class="btn btn-ink" href="#/ops/market">Go to Ops → Suppliers</a>` : `<a class="btn btn-ink" href="#/portal/signup">Create supplier profile</a>`}<a class="btn" href="#/portal/logout">Sign out</a></div>
   </div></div>`);
   if (window.CAMELFX) CAMELFX.mount(A.$(".auth"));
 }
@@ -1387,7 +1387,7 @@ function opsAdminGate(main, opt = {}) {
   const u = LIVE.user();
   const after = opt.after || (() => opsMarket(main));
   const notice = LIVE.takeNotice();
-  main.innerHTML = `<div class="ops-top"><div><h1>${esc(opt.title || "Marketplace")}</h1><div class="muted">${esc(opt.sub || "Live database · admin only")}</div></div></div>
+  main.innerHTML = `<div class="ops-top"><div><h1>${esc(opt.title || "Suppliers")}</h1><div class="muted">${esc(opt.sub || "Live database · admin only")}</div></div></div>
     ${notice ? `<div class="banner" role="alert" style="max-width:520px">${esc(notice)}</div>` : ""}
     <section class="box" style="max-width:520px;padding:22px">
       ${u ? `<h2 style="font-size:17px;font-weight:600">${esc(u.email)} isn't an admin yet</h2>
@@ -1416,41 +1416,107 @@ select id from auth.users where email = '${esc(u.email)}';</pre>
   }
 }
 
-function opsMarket(main) {
-  if (isLive() && !LIVE.isAdmin()) return opsAdminGate(main);
-  A.setTitle("Marketplace — Ops");
+/* ---------- Ops → Suppliers ---------- */
+const siteState = (v) => (v.sync?.last ? `Imported ${A.fmtDate(v.sync.last)}${v.sync.auto ? ", syncs nightly" : ""}` : v.website ? "Not imported yet" : "No website");
+/* "Open portal as" shows the admin a supplier's private pages, so each use is written to the audit log first. */
+DB.define("audit_log", { lazy: true, seed: [] });
+async function openAs(id) {
+  if (isLive()) {
+    if (!LIVE.isAdmin()) { A.toast("Only admins can open a supplier's portal"); return; }
+    const { error } = await LIVE.client.rpc("log_portal_open", { p_vendor: id });
+    if (error) { console.error(error); A.toast("Couldn't write this to the audit log, so the portal wasn't opened.", 5000); return; }
+  } else DB.insert("audit_log", { at: new Date().toISOString(), actor_name: "Abdullah", action: "portal_open", entity: "vendors", entity_id: id });
+  signIn(id); A.go("#/portal");
+}
+function opsMarket(main, sub) {
+  if (isLive() && !LIVE.isAdmin()) return opsAdminGate(main, { title: "Suppliers", after: () => opsMarket(main, sub) });
+  const picked = sub && vendorOf(sub); if (picked) return opsSupplier(main, picked);
+  A.setTitle("Suppliers — Ops");
   const s = getSettings(); const items = getItems(); const vendors = getVendors(); const reqs = getReqs();
   const pending = items.filter((i) => i.status === "review");
-  const ex = 1000;
+  const R = window.RELIABILITY;
   main.innerHTML = `
-    <div class="ops-top"><div><h1>Marketplace</h1><div class="muted">Suppliers, their listings and LOCATIONATY's service fee</div></div><div style="display:flex;gap:8px"><a class="btn btn-sm" href="#/market">Public marketplace ↗</a><a class="btn btn-sm btn-ink" href="#/portal">Supplier portal ↗</a>${isLive() ? `<button class="btn btn-sm" type="button" id="mkDemo" title="Copy the demo suppliers and listings into the database">Load demo data</button><button class="btn btn-sm" type="button" id="mkOut">Sign out</button>` : `<button class="btn btn-sm" type="button" id="mkReset" title="Remove everything added during a demo">Reset demo</button>`}</div></div>
-    <div class="stats">
-      <a class="stat" href="#suppliers"><b>${vendors.length}</b><span>Suppliers</span></a>
-      <a class="stat" href="#/market"><b>${items.filter(isPublic).length}</b><span>Live listings</span></a>
-      <a class="stat ${pending.length ? "warn" : ""}" href="#mk-review"><b>${pending.length}</b><span>Waiting for review</span></a>
-      <a class="stat" href="#mk-reqs"><b>${reqs.filter((r) => r.status === "New").length}</b><span>Requests waiting on supplier</span></a>
-      <a class="stat" href="#mk-fee"><b>${s.markupOn ? Math.round(CAT_KEYS.reduce((a, k) => a + +s.markup[k], 0) / CAT_KEYS.length) + "%" : "Off"}</b><span>Average service fee</span></a>
+    <div class="ops-top"><div><h1>Suppliers</h1><div class="muted">${vendors.length} suppliers. Fees and review rules are in <a href="#/ops/settings">Settings</a>.</div></div><div style="display:flex;gap:8px"><a class="btn btn-sm" href="#/market" target="_blank" rel="noopener">Public marketplace ↗</a>${isLive() ? `<button class="btn btn-sm" type="button" id="mkOut">Sign out</button>` : `<button class="btn btn-sm" type="button" id="mkReset" title="Remove everything added during a demo">Reset demo</button>`}</div></div>
+    <div class="stats sp-stats">
+      <a class="stat" href="#/ops/market"><b>${vendors.length}</b><span>Suppliers</span></a>
+      <a class="stat" href="#/market" target="_blank" rel="noopener"><b>${items.filter(isPublic).length}</b><span>Live listings</span></a>
+      <a class="stat ${pending.length ? "warn" : ""}" href="#/ops/market"><b>${pending.length}</b><span>Waiting for review</span></a>
+      <a class="stat" href="#/ops/requests?s=new"><b>${OPS.waitingReqs()}</b><span>Requests waiting on supplier</span></a>
     </div>
-    <div class="ops-cols">
-      <div style="display:grid;gap:16px">
+    <div style="display:grid;gap:16px">
         <section class="box" id="mk-review"><div class="box-h"><h2>Waiting for review</h2><span class="muted small">Approve to publish</span></div>
           ${pending.map((i) => { const v = vendorOf(i.vendor); const minor = isMinor(i.cat, i.subtype, i.f?.age); return `<div class="qrow mk-qrow"><span class="mk-thumb-sm">${thumb(i, { small: true })}</span><div style="min-width:0"><div class="t">${esc(i.title)} <span class="mono muted">${i.id}</span></div><div class="s">${esc(v?.company)} · ${esc(i.subtype)} · ${A.fmtSAR(i.price)} / ${esc(i.unit)}${minor ? ` · guardian consent ${i.f?.guardianOk ? "✓ signed" : "✗ missing"}` : ""}${(i.photos || []).length ? ` · ${i.photos.length} photos` : " · no photos"}</div></div><div style="display:flex;gap:6px"><button class="btn btn-sm" type="button" data-rev="${i.id}" data-to="rejected">Reject</button><button class="btn btn-sm btn-ink" type="button" data-rev="${i.id}" data-to="live">Approve</button></div></div>`; }).join("") || `<div class="qrow"><span></span><div class="s">Nothing waiting. New supplier listings land here when review is on for their category.</div></div>`}
         </section>
-        <section class="box" id="suppliers"><div class="box-h"><h2>Suppliers</h2><span class="muted small">Fee override replaces the category fee for that supplier</span></div>
-          <div style="overflow-x:auto"><table class="dtable"><thead><tr><th>Supplier</th><th>Category</th><th>Live</th><th>Requests</th><th>Fee override</th><th>Team limit</th><th>Status</th><th></th></tr></thead><tbody>
-          ${vendors.map((v) => `<tr><td><a href="#/supplier/${v.id}" style="font-weight:500">${esc(v.company)}</a><div class="muted small">${esc(v.contact)} · <span class="mono">${esc(v.username)}</span>${v.verified ? "" : ` · <span style="color:var(--amber)">not verified</span>`}</div></td>
-            <td>${MARKET_CATS[v.cat].label}<div class="muted small">Setup ${obPct(v)}%</div></td><td class="mono">${items.filter((i) => i.vendor === v.id && i.status === "live").length}</td><td class="mono">${reqs.filter((r) => r.vendor === v.id).length}</td>
-            <td><input type="number" min="0" max="100" step="1" data-vfee="${v.id}" value="${v.markup ?? ""}" placeholder="${s.markup[v.cat]}% default" style="width:120px;height:30px;border:1px solid var(--line-strong);border-radius:3px;padding:0 8px;font-family:var(--mono);font-size:13px"></td>
-            <td>${v.individual ? `<span class="muted small">—</span>` : `<input type="number" min="0" max="200" step="1" data-vteam="${v.id}" value="${teamLimit(v)}" aria-label="Team limit for ${esc(v.company)}" style="width:70px;height:30px;border:1px solid var(--line-strong);border-radius:3px;padding:0 8px;font-family:var(--mono);font-size:13px">`}</td>
-            <td><select data-vstat="${v.id}" style="height:30px">${["Active", "Paused"].map((o) => `<option ${(v.status || "Active") === o ? "selected" : ""}>${o}</option>`).join("")}</select></td>
-            <td style="text-align:end">${window.VERIFICATION ? `<a class="btn btn-sm" href="#/ops/verification?v=${v.id}">${v.verified ? "Documents" : "Review"}</a> ` : v.verified ? "" : `<button class="btn btn-sm" type="button" data-verify="${v.id}">Verify</button> `}<button class="btn btn-sm" type="button" data-as="${v.id}" title="Open the portal signed in as this supplier">Open portal as</button></td></tr>`).join("")}
+        <section class="box" id="suppliers"><div class="box-h"><h2>All suppliers</h2>${R ? `<a class="small" href="#/ops/reliability">How points work</a>` : ""}</div>
+          <div style="overflow-x:auto"><table class="dtable"><thead><tr><th>Supplier</th><th>Category</th><th>Live</th><th>Requests</th>${R ? "<th>Points</th><th>Standing</th>" : ""}<th>Fee override</th><th>Team limit</th><th>Status</th><th></th></tr></thead><tbody>
+          ${vendors.map((v) => { const p = R && R.points(v.id), st = R && R.standing(p); return `<tr><td><a href="#/ops/market/${v.id}" style="font-weight:500">${esc(v.company)}</a><div class="muted small">${esc(v.contact)}${v.verified ? "" : ` · <span style="color:var(--amber)">not verified</span>`}</div></td>
+            <td>${MARKET_CATS[v.cat].label}<div class="muted small">Setup ${obPct(v)}%</div></td><td class="mono">${items.filter((i) => i.vendor === v.id && i.status === "live").length}</td><td class="mono"><a href="#/ops/requests?v=${v.id}">${reqs.filter((r) => r.vendor === v.id).length}</a></td>
+            ${R ? `<td><a class="mono" href="#/ops/market/${v.id}">${p}/${R.START}</a></td><td><span class="tag ${st[1]}">${st[0]}</span></td>` : ""}
+            <td><input class="sp-in" type="number" min="0" max="100" step="1" data-vfee="${v.id}" value="${v.markup ?? ""}" placeholder="${s.markup[v.cat]}%" aria-label="Fee override: ${esc(v.company)}"></td>
+            <td>${v.individual ? `<span class="muted small">—</span>` : `<input class="sp-in" type="number" min="0" max="200" step="1" data-vteam="${v.id}" value="${teamLimit(v)}" aria-label="Team limit: ${esc(v.company)}">`}</td>
+            <td><select data-vstat="${v.id}" style="height:30px" aria-label="Status: ${esc(v.company)}">${["Active", "Paused"].map((o) => `<option ${(v.status || "Active") === o ? "selected" : ""}>${o}</option>`).join("")}</select></td>
+            <td style="text-align:end"><a class="btn btn-sm" href="#/ops/market/${v.id}">Open</a></td></tr>`; }).join("")}
           </tbody></table></div>
+          <p class="muted small" style="margin:0;padding:10px 14px">A fee override replaces the category fee for that supplier.</p>
         </section>
-        <section class="box" id="mk-reqs"><div class="box-h"><h2>Recent requests</h2><a class="small" href="#/ops/leads">In Leads</a></div>
-          ${reqs.slice(0, 8).map((r) => { const it = itemOf(r.item); const v = vendorOf(r.vendor); return `<div class="qrow"><span class="pri ${r.status === "New" ? "med" : ""}"></span><div style="min-width:0"><div class="t">${esc(it?.title || r.item)} <span class="mono muted">${r.ref}</span></div><div class="s">${esc(r.company)} → ${esc(v?.company)} · ${A.fmtDate(r.from)} · client price ${it ? A.fmtSAR((clientPrice(it) || 0) * (r.qty || 1)) : "—"} · supplier ${it ? A.fmtSAR((+it.price || 0) * (r.qty || 1)) : "—"}${r.status === "Accepted" && r.quote != null && r.quote !== "" ? ` · <b>supplier quoted ${A.fmtSAR(+r.quote)}</b>` : ""}${r.answerNote ? ` · “${esc(r.answerNote)}”` : ""}</div></div><span class="tag ${r.status === "Accepted" ? "green" : r.status === "Declined" ? "red" : "amber"}">${r.status === "New" ? "Waiting on supplier" : r.status === "Accepted" ? "Available" : "Not available"}</span></div>`; }).join("")}
-        </section>
-      </div>
-      <div style="display:grid;gap:16px">
+    </div>`;
+  main.onclick = (e) => {
+    const r = e.target.closest("[data-rev]");
+    if (r) { const all = getItems(); const it = all.find((x) => x.id === r.dataset.rev); it.status = r.dataset.to; if (r.dataset.to === "live") it.approved = true; saveItems(all); A.toast(r.dataset.to === "live" ? `${it.title} is live` : "Rejected — supplier will see “Not approved”"); opsMarket(main); return; }
+    if (e.target.id === "mkOut") { LIVE.signOut().then(() => A.go("#/ops")); return; }
+    if (e.target.id === "mkReset") { if (!A.armed(e.target, "Click again to reset")) return; Object.values(K).forEach((k) => { try { localStorage.removeItem(k); } catch {} }); A.saveLeads(A.getLeads().filter((l) => !/^MKT-/.test(l.ref))); A.toast("Marketplace demo reset"); opsMarket(main); }
+  };
+  main.onchange = (e) => {
+    const f = e.target.closest("[data-vfee]"), st = e.target.closest("[data-vstat]"), tl = e.target.closest("[data-vteam]");
+    if (!f && !st && !tl) return;
+    const vs = getVendors(); const v = vs.find((x) => x.id === (f ? f.dataset.vfee : st ? st.dataset.vstat : tl.dataset.vteam));
+    if (tl) { const n = Math.round(+tl.value); if (!Number.isFinite(n) || n < 0 || n > 200 || tl.value === "") { A.toast("Team limit is a number from 0 to 200"); tl.value = teamLimit(v); return; } v.team_limit = n; A.toast(`${v.company}: team limit set to ${n}`); }
+    else if (f) { v.markup = f.value === "" ? null : Math.max(0, Math.min(100, +f.value)); A.toast(v.markup === null ? `${v.company}: back to category fee` : `${v.company}: fee set to ${v.markup}%`); }
+    else { v.status = st.value; A.toast(`${v.company} ${st.value === "Paused" ? "paused — listings hidden" : "active"}`); }
+    saveVendors(vs);
+  };
+}
+
+/* One supplier: requests, reliability history and who opened their portal. */
+function opsSupplier(main, v, fresh) {
+  // The audit log is long, so only this supplier's rows are read, once per visit to the page.
+  if (isLive() && !fresh) DB.fetch("audit_log", "entity_id", [v.id], { fresh: true }).then(() => { if (main.isConnected && location.hash.startsWith("#/ops/market/" + v.id)) opsSupplier(main, vendorOf(v.id) || v, true); });
+  A.setTitle(`${v.company} — Ops`);
+  const items = getItems().filter((i) => i.vendor === v.id), reqs = getReqs().filter((r) => r.vendor === v.id), R = window.RELIABILITY;
+  const st = R && R.standing(R.points(v.id));
+  const opens = DB.all("audit_log", (a) => a.action === "portal_open" && a.entity_id === v.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const cat = MARKET_CATS[v.cat];
+  main.innerHTML = `<div class="small"><a href="#/ops/market">← Suppliers</a></div>
+    <div class="ops-top"><div><h1>${esc(v.company)}</h1><div class="muted">${esc(cat.supplier)} · ${esc(v.city || "Riyadh")} · ${esc(v.contact || "")} · ${v.verified ? "Verified" : "Not verified"}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${window.VERIFICATION ? `<a class="btn btn-sm" href="#/ops/verification?v=${v.id}">Documents</a>` : v.verified ? "" : `<button class="btn btn-sm" type="button" data-verify="${v.id}">Verify</button>`}<a class="btn btn-sm" href="#/supplier/${v.id}" target="_blank" rel="noopener">Public page ↗</a><button class="btn btn-sm btn-ink" type="button" data-as="${v.id}">Open portal as</button></div></div>
+    <div class="stats sp-stats">
+      <div class="stat"><b>${items.filter((i) => i.status === "live").length}</b><span>Live listings</span></div>
+      <a class="stat" href="#/ops/requests?v=${v.id}"><b>${reqs.length}</b><span>Requests</span></a>
+      ${R ? `<a class="stat ${st[1] === "green" ? "" : "warn"}" href="#sp-rel"><b>${R.points(v.id)}/${R.START}</b><span>Points · ${st[0]}</span></a>` : ""}
+      <div class="stat"><b>${v.individual ? "—" : `${v.team ? teamCount(v) : 0}/${teamLimit(v)}`}</b><span>Team places used</span></div>
+    </div>
+    <div class="ops-cols">
+      <section class="box"><div class="box-h"><h2>Latest requests</h2><a class="small" href="#/ops/requests?v=${v.id}">See all</a></div>
+        ${reqs.slice(0, 5).map((r) => { const it = itemOf(r.item); return `<div class="qrow"><span class="pri ${r.status === "New" ? "med" : ""}"></span><div style="min-width:0"><div class="t">${esc(it?.title || r.item)}</div><div class="s">${esc(r.company)} · ${A.fmtDate(r.from)} · <span class="mono">${r.ref}</span></div></div><span class="tag ${r.status === "Accepted" ? "green" : r.status === "Declined" ? "red" : "amber"}">${r.status === "New" ? "Waiting on supplier" : r.status === "Accepted" ? "Available" : "Not available"}</span></div>`; }).join("") || `<div class="td-none">No requests yet.</div>`}</section>
+      <section class="box"><div class="box-h"><h2>Portal opened by an admin</h2><span class="muted small">Every use is logged</span></div>
+        ${opens.slice(0, 8).map((a) => `<div class="qrow"><span class="pri"></span><div class="t">${esc(a.actor_name || (DB.all("staff").find((x) => x.id === a.actor_staff) || {}).name || "Admin")}</div><span class="small muted">${new Date(a.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" })}</span></div>`).join("") || `<div class="td-none">Never.</div>`}
+        <div class="box-h" style="border-top:1px solid var(--line);border-bottom:0"><span>Website import</span><span class="muted small">${esc(siteState(v))}</span></div></section>
+    </div>
+    ${R ? `<div id="sp-rel" class="rl-cols" style="margin-top:16px"></div>` : ""}`;
+  if (R) R.mount(A.$("#sp-rel"), v, () => opsSupplier(main, vendorOf(v.id)));
+  main.onclick = (e) => {
+    const j = e.target.closest('a[href="#sp-rel"]'); if (j) { e.preventDefault(); A.$("#sp-rel").scrollIntoView({ behavior: "smooth" }); return; }
+    const as = e.target.closest("[data-as]"); if (as) { openAs(as.dataset.as); return; }
+    const vf = e.target.closest("[data-verify]"); if (vf) { const vs = getVendors(); vs.find((x) => x.id === vf.dataset.verify).verified = true; saveVendors(vs); A.toast("Supplier verified"); opsSupplier(main, vendorOf(v.id)); }
+  };
+}
+
+/* ---------- Ops → Settings: pricing and review rules ---------- */
+function opsSettings(main) {
+  if (isLive() && !LIVE.isAdmin()) return opsAdminGate(main, { title: "Settings", after: () => opsSettings(main) });
+  A.setTitle("Settings — Ops");
+  const s = getSettings(), ex = 1000;
+  main.innerHTML = `<div class="ops-top"><div><h1>Settings</h1><div class="muted">Pricing and review rules for the marketplace</div></div></div><div style="max-width:640px">
         <section class="box" id="mk-fee"><div class="box-h"><h2>Service fee (markup)</h2><span class="muted small">Added on top of the supplier's rate</span></div>
           <form id="feeForm" style="padding:14px;display:grid;gap:14px">
             <label class="check" style="margin:0"><input type="checkbox" name="markupOn" ${s.markupOn ? "checked" : ""}> <span><b style="font-weight:500">Add a service fee to supplier prices</b><br><span class="muted small">Off = clients see the supplier's own rate.</span></span></label>
@@ -1465,11 +1531,7 @@ function opsMarket(main) {
             <div><button class="btn btn-sm btn-ink" type="submit">Save settings</button></div>
           </form>
         </section>
-        <section class="box"><div class="box-h"><h2>Website imports</h2></div>
-          ${vendors.map((v) => `<div class="qrow"><span class="pri" style="background:${v.sync?.auto ? "var(--green)" : "var(--line-strong)"}"></span><div style="min-width:0"><div class="t">${esc(v.company)}</div><div class="s">${v.sync?.last ? `Imported ${A.fmtDate(v.sync.last)} from ${esc(String(v.sync.url).replace(/^https?:\/\//, ""))}` : esc(v.website ? `Not imported yet · ${v.website.replace(/^https?:\/\//, "")}` : "No website")}</div></div><span class="tag ${v.sync?.auto ? "green" : ""}">${v.sync?.auto ? "Nightly sync" : "Manual"}</span></div>`).join("")}
-        </section>
-      </div>
-    </div>`;
+  </div>`;
   const ff = A.$("#feeForm");
   const updEx = () => CAT_KEYS.forEach((k) => {
     const on = ff.markupOn.checked; const pct = +ff[`fee_${k}`].value || 0; const r = +ff.round.value || 1;
@@ -1480,26 +1542,8 @@ function opsMarket(main) {
     e.preventDefault();
     const n = { markupOn: ff.markupOn.checked, round: +ff.round.value, showSupplierClientPrice: ff.showSupplierClientPrice.checked, markup: {}, review: {} };
     CAT_KEYS.forEach((k) => { n.markup[k] = Math.max(0, Math.min(100, +ff[`fee_${k}`].value || 0)); n.review[k] = ff[`rev_${k}`].checked; });
-    saveSettings(n); A.toast("Service fee saved — marketplace prices updated"); opsMarket(main);
+    saveSettings(n); A.toast("Service fee saved — marketplace prices updated"); opsSettings(main);
   });
-  main.onclick = (e) => {
-    const r = e.target.closest("[data-rev]");
-    if (r) { const all = getItems(); const it = all.find((x) => x.id === r.dataset.rev); it.status = r.dataset.to; if (r.dataset.to === "live") it.approved = true; saveItems(all); A.toast(r.dataset.to === "live" ? `${it.title} is live` : "Rejected — supplier will see “Not approved”"); opsMarket(main); return; }
-    if (e.target.id === "mkDemo") { if (!A.armed(e.target, "Click again to load")) return; e.target.disabled = true; e.target.textContent = "Loading…"; LIVE.loadDemo(SEED_VENDORS, SEED_ITEMS, SEED_REQS).then((r) => { A.toast(r.error ? `Couldn't load: ${r.error}` : "Demo suppliers and listings added"); opsMarket(main); }, (err) => { A.toast(`Couldn't load: ${LIVE.safeError(err)}`, 5000); opsMarket(main); }); return; }
-    if (e.target.id === "mkOut") { LIVE.signOut().then(() => A.go("#/ops")); return; }
-    if (e.target.id === "mkReset") { if (!A.armed(e.target, "Click again to reset")) return; Object.values(K).forEach((k) => { try { localStorage.removeItem(k); } catch {} }); A.saveLeads(A.getLeads().filter((l) => !/^MKT-/.test(l.ref))); A.toast("Marketplace demo reset"); opsMarket(main); return; }
-    const as = e.target.closest("[data-as]"); if (as) { signIn(as.dataset.as); A.go("#/portal"); return; }
-    const vf = e.target.closest("[data-verify]"); if (vf) { const vs = getVendors(); vs.find((x) => x.id === vf.dataset.verify).verified = true; saveVendors(vs); A.toast("Supplier verified"); opsMarket(main); }
-  };
-  main.onchange = (e) => {
-    const f = e.target.closest("[data-vfee]"), st = e.target.closest("[data-vstat]"), tl = e.target.closest("[data-vteam]");
-    if (!f && !st && !tl) return;
-    const vs = getVendors(); const v = vs.find((x) => x.id === (f ? f.dataset.vfee : st ? st.dataset.vstat : tl.dataset.vteam));
-    if (tl) { const n = Math.round(+tl.value); if (!Number.isFinite(n) || n < 0 || n > 200 || tl.value === "") { A.toast("Team limit is a number from 0 to 200"); tl.value = teamLimit(v); return; } v.team_limit = n; A.toast(`${v.company}: team limit set to ${n}`); }
-    else if (f) { v.markup = f.value === "" ? null : Math.max(0, Math.min(100, +f.value)); A.toast(v.markup === null ? `${v.company}: back to category fee` : `${v.company}: fee set to ${v.markup}%`); }
-    else { v.status = st.value; A.toast(`${v.company} ${st.value === "Paused" ? "paused — listings hidden" : "active"}`); }
-    saveVendors(vs);
-  };
 }
 
 /* ---------- Password reset (#/account/reset) ----------
@@ -1555,5 +1599,5 @@ function init(api) {
     [/^\/portal(?:\/(\w+))?(?:\/([\w-]+))?$/, portal]
   );
 }
-return { init, homeSection, opsMarket, opsAdminGate, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice, isPublic } };
+return { init, homeSection, opsMarket, opsSettings, opsAdminGate, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice, isPublic } };
 })();

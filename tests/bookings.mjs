@@ -29,7 +29,7 @@ await page.click('#reqForm [type="submit"]'); await page.waitForTimeout(200);
 ok(await reqCount() === 0 && await page.locator("#reqForm").count() === 1, "a past start date is refused");
 
 // Two quick presses make one request with one reference.
-const today = await page.evaluate(() => document.querySelector('#reqForm [name="from"]').getAttribute("min") || new Date().toISOString().slice(0, 10));
+const today = await page.evaluate(() => document.querySelector('#reqForm [name="from"]').getAttribute("min") || new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10)); // Riyadh day, as on the site
 await page.evaluate((d) => { document.querySelector('#reqForm [name="from"]').value = d; }, today);
 await page.evaluate(() => { const b = document.querySelector('#reqForm [type="submit"]'); b.click(); b.click(); });
 await page.waitForTimeout(400);

@@ -733,7 +733,7 @@ All jobs	كل الأعمال
 Job offers, reminders before each job and calendar checks. Tap “Got it” so One Click knows you've seen it.	عروض الأعمال، والتذكيرات قبل كل عمل، ومراجعات التقويم. اضغط «تم» لتعرف ون كليك أنك اطلعت عليها.
 Mark all as seen	تحديد الكل كمقروء
 Is your calendar up to date? Open Calendar and confirm, so clients only see days you can really work.	هل تقويمك محدّث؟ افتح التقويم وأكّد، حتى لا يرى العملاء إلا الأيام التي يمكنك العمل فيها فعلاً.
-Got it	تم
+Got it	فهمت
 Open	فتح
 No notifications yet.	لا توجد إشعارات بعد.
 Clients only see you as available on free days. Keep it current — a job you can't take after showing a day as free costs reliability points.	يراك العملاء متاحاً في الأيام الحرة فقط. حافظ على تحديثه — رفض عمل في يوم أظهرته متاحاً يكلفك نقاط موثوقية.
@@ -1260,3 +1260,312 @@ Too many scans in a short time. Wait a few minutes and try again.	عمليات �
 The scan stopped unexpectedly. Try again, or upload a CSV file.	توقف الفحص بشكل غير متوقع. حاول مجدداً أو ارفع ملف CSV.
 We couldn't reach the website scanner. Check your connection and try again.	تعذّر الوصول إلى فاحص المواقع. تحقق من اتصالك وحاول مجدداً.
 The website scanner isn't available on this copy of the site.	فاحص المواقع غير متاح في هذه النسخة من الموقع.
+Rates & delivery	الأسعار والتوصيل
+Total views	إجمالي المشاهدات
+Requests per day	الطلبات يومياً
+# in the last # days	# خلال آخر # يوماً
+requests	طلبات
+request	طلب
+e.g. Can deliver the day before	مثال: يمكننا التوصيل قبل يوم
+One table for all your prices, in SAR. Clients see it as your rate card, with the LOCATIONATY fee included.	جدول واحد لكل أسعارك بالريال. يراه العملاء كقائمة أسعارك شاملةً رسوم LOCATIONATY.
+Per week	في الأسبوع
+Delivery cost	تكلفة التوصيل
+Each price saves when you leave its box. Leave it empty to quote on request.	يُحفظ كل سعر عند مغادرة خانته. اتركها فارغة للتسعير عند الطلب.
+Shown on your public supplier page.	يظهر في صفحتك العامة كمورد.
+View public page ↗	عرض الصفحة العامة ↗
+View public page	عرض الصفحة العامة
+Public page ↗	الصفحة العامة ↗
+Public marketplace ↗	السوق العام ↗
+About your company	عن شركتك
+Contact person	الشخص المسؤول
+city	المدينة
+Showreel and past work	الشوريل والأعمال السابقة
+Use a full link that starts with https://	استخدم رابطاً كاملاً يبدأ بـ https://
+Past work	أعمال سابقة
+Add a project	أضف مشروعاً
+Give each project a name, and links that start with https://	أضف اسماً لكل مشروع، وروابط تبدأ بـ https://
+Portfolio photos	صور الأعمال
+(optional, up to #)	(اختياري، حتى #)
+New password	كلمة مرور جديدة
+Save profile	حفظ الملف
+What you offer, years in business, who you've worked with.	ماذا تقدم، وسنوات الخبرة، ومع من عملت.
+Project, e.g. Ramadan TVC	المشروع، مثال: إعلان رمضان
+Client or producer	العميل أو المنتج
+Link (optional)	الرابط (اختياري)
+We ask every # days.	نسألك كل # يوماً.
+All listings	كل العناصر
+Next # days. Holds include job offers you haven't answered.	الأيام الـ# القادمة. يشمل الحجز المبدئي عروض العمل التي لم ترد عليها.
+All listings, next # days	كل العناصر، الأيام الـ# القادمة
+Hold	حجز مبدئي
+Holds	حجوزات مبدئية
+Hold (tentative)	حجز مبدئي
+Tap a free day to mark it unavailable; tap it again for a hold, and once more to free it. Confirmed days come from your jobs; add prep and wrap days next to each one below.	اضغط على يوم متاح لجعله غير متاح، واضغط مرة أخرى لحجز مبدئي، ومرة ثالثة لإتاحته. الأيام المؤكدة تأتي من أعمالك، ويمكنك إضافة أيام التحضير والفك بجانب كل منها أدناه.
+Add prep day	أضف يوم تحضير
+Add wrap day	أضف يوم فك
+Held for a repeat client	محجوز لعميل متكرر
+Say if you're available and send your price	أخبرنا إن كنت متاحاً وأرسل سعرك
+Requests for your items only. Say if you're available and send your price	طلبات عناصرك فقط. أخبرنا إن كنت متاحاً وأرسل سعرك
+LOCATIONATY confirms with the client.	تؤكد LOCATIONATY مع العميل.
+New job	عمل جديد
+Declining a job on days the calendar showed as free	رفض عمل في أيام يظهر فيها التقويم متاحاً
+# point.	# نقطة.
+Not delivering a job after accepting it	عدم تنفيذ عمل بعد قبوله
+# points, or more if the shoot was stopped.	# نقاط، أو أكثر إذا توقف التصوير.
+Blocked days, holds and requests outside the calendar never cost points.	الأيام المحجوبة والحجوزات المبدئية والطلبات خارج التقويم لا تخصم نقاطاً أبداً.
+# points or fewer	# نقاط أو أقل
+the account is suspended until an admin reviews it.	يُعلَّق الحساب حتى يراجعه مسؤول.
+The supplier sees every change with its reason and evidence, and can ask for it to be reviewed. An admin can give the points back.	يرى المورد كل تغيير مع سببه ودليله، ويمكنه طلب مراجعته. ويمكن للمسؤول إعادة النقاط.
+If you disagree with a change	إذا لم توافق على تغيير
+Open the job it is about from the history below and message us there. Say what happened and add photos or messages if you have them.	افتح العمل المعني من السجل أدناه وراسلنا هناك. اشرح ما حدث وأضف الصور أو الرسائل إن وجدت.
+An admin checks your message against the evidence.	يراجع مسؤول رسالتك مقابل الدليل.
+If the change was wrong, the points come back and the history shows why.	إذا كان التغيير خاطئاً تعود النقاط ويوضح السجل السبب.
+No changes. Keep it up.	لا تغييرات. استمر هكذا.
+Ask for a review	اطلب مراجعة
+Book it as a set	احجزها كمجموعة
+Tick what you need. We request everything for the same dates and send one answer.	حدد ما تحتاجه. نطلب كل شيء للتواريخ نفسها ونرسل لك رداً واحداً.
+Watch showreel ↗	شاهد الشوريل ↗
+Rate card	قائمة الأسعار
+Free on	متاح في
+Clients	العملاء
+Properties	العقارات
+Listings	القوائم
+Business	الأعمال
+Settings	الإعدادات
+Open apps	فتح التطبيقات
+Scout app	تطبيق الاستطلاع
+Admin (demo)	مسؤول (تجريبي)
+Money to settle	مبالغ للتسوية
+Nobody assigned	لم يُعيَّن أحد
+Quote below the #% margin	عرض سعر بهامش أقل من #%
+#% margin, asked by Noura	هامش #%، بطلب من نورة
+Next # days, not confirmed yet	الأيام الـ# القادمة، غير مؤكدة بعد
+Location hold	حجز مبدئي لموقع
+Money	المال
+Invoice overdue	فاتورة متأخرة
+Refund to send	مبلغ مسترد للإرسال
+Supplier to pay	مستحقات مورد
+Deposit to refund	تأمين للإعادة
+Owner payout due	دفعة مستحقة للمالك
+Next # days	الأيام الـ# القادمة
+My follow-ups	متابعاتي
+Due today or overdue	مستحقة اليوم أو متأخرة
+#d overdue	متأخر # يوم
+Nothing due. You're up to date.	لا شيء مستحق. كل شيء محدّث.
+Nothing waiting for you.	لا شيء بانتظارك.
+Nothing booked this week.	لا حجوزات هذا الأسبوع.
+No open holds.	لا حجوزات مبدئية مفتوحة.
+Nothing to collect or pay out.	لا شيء للتحصيل أو الدفع.
+Open leads	افتح العملاء المحتملين
++# more	+# أخرى
+# more	# أخرى
+Clients asking to book, up to the quote. A won lead becomes a project.	عملاء يطلبون الحجز حتى مرحلة عرض السعر. العميل الذي يوافق يصبح مشروعاً.
+Convert to project	تحويل إلى مشروع
+Open project	فتح المشروع
+Project created	تم إنشاء المشروع
+Show stages	عرض المراحل
+Show	عرض
+Search company, name or reference	ابحث بالشركة أو الاسم أو الرقم المرجعي
+Search leads	بحث في العملاء المحتملين
+Unassigned inquiries	استفسارات بلا مسؤول
+# booking requests from the marketplace, all suppliers	# طلبات حجز من السوق، كل الموردين
+In a project	ضمن مشروع
+All suppliers	كل الموردين
+Request	الطلب
+Dates	التواريخ
+Search client, listing or reference	ابحث بالعميل أو العنصر أو الرقم المرجعي
+Search requests	بحث في الطلبات
+No requests here.	لا طلبات هنا.
+Find another ↗	ابحث عن بديل ↗
+Confirmed work with a client. Each project holds the supplier jobs, and their dates show in the Calendar.	عمل مؤكد مع عميل. يضم كل مشروع أعمال الموردين، وتظهر تواريخها في التقويم.
+Waiting for client	بانتظار العميل
+Properties we have agreed with the owner, checked and published on the site.	عقارات اتفقنا عليها مع المالك وفحصناها ونشرناها في الموقع.
+Needs review	تحتاج مراجعة
+Actions	إجراءات
+Nothing	لا شيء
+Nothing here.	لا شيء هنا.
+Open field task	فتح مهمة الميدان
+Check field visit	فحص الزيارة الميدانية
+Field visit to check	زيارة ميدانية للفحص
+View live page	عرض الصفحة المنشورة
+Not yet	ليس بعد
+Expired	منتهٍ
+Due soon	مستحق قريباً
+Scouts, shoots, supplier jobs and holds. Jobs come from Projects.	المعاينات والتصوير وأعمال الموردين والحجوزات المبدئية. تأتي الأعمال من المشاريع.
+This month	هذا الشهر
+Nothing this month.	لا شيء هذا الشهر.
+# suppliers. Fees and review rules are in	# موردين. الرسوم وقواعد المراجعة في
+A fee override replaces the category fee for that supplier.	الرسوم الخاصة تحل محل رسوم الفئة لهذا المورد.
+Open portal as	افتح البوابة باسمه
+Team places used	مقاعد الفريق المستخدمة
+Latest requests	أحدث الطلبات
+Portal opened by an admin	فتح مسؤول البوابة
+Every use is logged	يُسجَّل كل استخدام
+Never.	أبداً.
+Website import	استيراد الموقع الإلكتروني
+Reliability history	سجل الموثوقية
+Requests waiting on supplier	طلبات بانتظار المورد
+Pricing and review rules for the marketplace	قواعد الأسعار والمراجعة في السوق
+Finding new properties to list. Clients who want to book are in Leads.	البحث عن عقارات جديدة لإدراجها. العملاء الراغبون في الحجز في صفحة العملاء المحتملين.
+Messages to property owners found in Sourcing. Messages to clients are not sent from here.	رسائل إلى ملاك العقارات من صفحة التوفير. رسائل العملاء لا تُرسل من هنا.
+Capture	التقاط
+Before the first photo	قبل أول صورة
+These photos are published. Keep private things out of every frame.	تُنشر هذه الصور. أبقِ الأشياء الخاصة خارج كل لقطة.
+No people, and no faces in mirrors or screens	لا أشخاص، ولا وجوه في المرايا أو الشاشات
+No documents, medicine, letters or family photos	لا وثائق أو أدوية أو رسائل أو صور عائلية
+No car plates or house numbers	لا لوحات سيارات أو أرقام منازل
+Ask the owner to move them. If you can't avoid something, skip the shot and report it.	اطلب من المالك إبعادها. إذا تعذّر تجنب شيء، فتخطَّ اللقطة وأبلغ عنه.
+I've checked, start	تحققت، ابدأ
+Submit for check	إرسال للفحص
+Tap to practise working offline	اضغط للتدرب على العمل دون اتصال
+Offline, saving on phone	دون اتصال، يُحفظ على الهاتف
+# waiting to upload	# بانتظار الرفع
+Trial version	نسخة تجريبية
+photos stay in this browser and don't reach the team yet.	تبقى الصور في هذا المتصفح ولا تصل إلى الفريق بعد.
+Accepted. The listing is updated.	تم القبول وتحديث القائمة.
+Saved on this phone. It sends when you have signal.	محفوظ على هذا الهاتف. يُرسل عند توفر الشبكة.
+Sent. Someone in Ops is checking the photos.	تم الإرسال. يفحص فريق العمليات الصور.
+Change something	تعديل شيء
+# photos to retake.	# صور لإعادة التصوير.
+# photo to retake.	صورة # لإعادة التصوير.
+Sent back to you.	أُعيدت إليك.
+The reason is on each photo.	السبب مكتوب على كل صورة.
+Stand where the plan shows, phone sideways at # m, doors open and lights on. Keep people, papers and car plates out of frame.	قف حيث يوضح المخطط، والهاتف أفقي على ارتفاع # م، والأبواب مفتوحة والأنوار مضاءة. أبقِ الأشخاص والأوراق ولوحات السيارات خارج اللقطة.
+Take photo	التقط صورة
+Add another photo	أضف صورة أخرى
+Example of a good photo	مثال على صورة جيدة
+# photo	صورة #
+Optional. Needs a # camera such as Insta# or Ricoh Theta. Export the photo as JPG and add it here. A phone panorama doesn't work.	اختياري. تحتاج كاميرا # مثل Insta# أو Ricoh Theta. صدّر الصورة بصيغة JPG وأضفها هنا. بانوراما الهاتف لا تصلح.
+Add # photo	أضف صورة #
+Can't capture this room?	لا يمكن تصوير هذه الغرفة؟
+Choose a reason	اختر سبباً
+Locked or no access	مغلقة أو لا يمكن الدخول
+Owner said no	رفض المالك
+In use today	مستخدمة اليوم
+Not in this property	غير موجودة في هذا العقار
+Skip	تخطٍّ
+Skipped	تم التخطي
+Capture this room after all	صوّر هذه الغرفة
+Retake	أعد التصوير
+Exterior and parking	الخارج والمواقف
+Main space	المساحة الرئيسية
+Second space	المساحة الثانية
+Restrooms and holding	دورات المياه ومنطقة الانتظار
+Room name	اسم الغرفة
+Add room	أضف غرفة
+Another room, e.g. Garden	غرفة أخرى، مثال: الحديقة
+Too small	صغيرة جداً
+Too dark	معتمة جداً
+Too bright	ساطعة جداً
+Looks blurry	تبدو ضبابية
+Too dark, Looks blurry	معتمة جداً، تبدو ضبابية
+Blurry	ضبابية
+Location saved	تم حفظ الموقع
+No location	بلا موقع
+Waiting	بانتظار الرفع
+Owner and papers	المالك والأوراق
+Owner present and ID checked	المالك حاضر وتم التحقق من هويته
+Filming consent form signed	تم توقيع نموذج الموافقة على التصوير
+Media release signed	تم توقيع إذن النشر
+Power board photographed, rating visible	تم تصوير لوحة الكهرباء والقدرة ظاهرة
+Supply	التغذية
+Sound	الصوت
+Stood still and listened for one minute in the main room	وقفت بهدوء واستمعت دقيقة في الغرفة الرئيسية
+Air conditioning and fridges can be switched off	يمكن إيقاف التكييف والثلاجات
+What you hear	ماذا تسمع
+Route photographed from the gate to the main room	تم تصوير المسار من البوابة إلى الغرفة الرئيسية
+Parking spaces counted	تم عد المواقف
+Doors, steps, lift	الأبواب والدرج والمصعد
+Before you leave	قبل المغادرة
+Existing damage recorded	تم تسجيل الأضرار الموجودة
+Keys returned to owner	أُعيدت المفاتيح إلى المالك
+e.g. #-phase, # A, # circuits	مثال: # فاز، # أمبير، # دوائر
+e.g. Quiet; mosque # m, road behind the garden	مثال: هادئ، مسجد على بعد # م، طريق خلف الحديقة
+e.g. Ground floor, no steps, # m gate	مثال: دور أرضي، بلا درج، بوابة # م
+Severity	الدرجة
+Low	منخفضة
+Medium	متوسطة
+High	عالية
+cosmetic	شكلي
+needs repair	يحتاج إصلاحاً
+safety or major damage	سلامة أو ضرر كبير
+What happened	ماذا حدث
+Save report	حفظ البلاغ
+Ops sees the report with this visit. Nothing is charged to anyone automatically.	يرى فريق العمليات البلاغ مع هذه الزيارة. لا يُحمَّل أحد أي مبلغ تلقائياً.
+e.g. Scratch on the dining table, # cm, there before we came in	مثال: خدش في طاولة الطعام، # سم، موجود قبل دخولنا
+Reported on this visit	بلاغات هذه الزيارة
+Field visit	زيارة ميدانية
+Open listing	فتح القائمة
+Ready to check	جاهزة للفحص
+Crew still working	الطاقم ما زال يعمل
+Sent back to the crew	أُعيدت إلى الطاقم
+Power, sound and access	الكهرباء والصوت والوصول
+AC can be switched off	يمكن إيقاف التكييف
+Reported issues	المشكلات المبلّغ عنها
+Person or private item visible	يظهر شخص أو شيء خاص
+Wrong angle	زاوية خاطئة
+Lights off or doors closed	الأنوار مطفأة أو الأبواب مغلقة
+Note to the crew (optional)	ملاحظة للطاقم (اختياري)
+Send # photo back to retake	أعد صورة # لإعادة التصوير
+Send # photos back to retake	أعد # صور لإعادة التصوير
+Accept and update the listing	قبول وتحديث القائمة
+Adds the photos, room sizes, power, sound and access to the draft, and sets Last verified to the day of the visit.	يضيف الصور ومقاسات الغرف والكهرباء والصوت والوصول إلى المسودة، ويضبط آخر تحقق على يوم الزيارة.
+Not filled in	لم يُملأ
+Checking the photo…	جارٍ فحص الصورة…
+Checking the photos…	جارٍ فحص الصور…
+Saved on this phone	محفوظ على هذا الهاتف
+Saved on this phone. Uploads when you're online.	محفوظ على هذا الهاتف. يُرفع عند الاتصال.
+Sent to be checked	أُرسلت للفحص
+Not ready	غير جاهز
+That isn't a full # photo. It should be twice as wide as it is tall.	هذه ليست صورة # كاملة. يجب أن يكون عرضها ضعف ارتفاعها.
+# photo needs a second look before you leave the room	صورة # تحتاج نظرة ثانية قبل مغادرة الغرفة
+# photos need a second look before you leave the room	# صور تحتاج نظرة ثانية قبل مغادرة الغرفة
+There is a field visit for this listing.	توجد زيارة ميدانية لهذه القائمة.
+See photos and measurements	عرض الصور والمقاسات
+Team limit	حد الفريق
+Waiting on you	بانتظارك
+Waiting on you (#)	بانتظارك (#)
+Answered	تم الرد
+Answered (#)	تم الرد (#)
+Available	متاح
+Your price (SAR)	سعرك (ريال)
+Note for LOCATIONATY	ملاحظة لفريق LOCATIONATY
+Enter a price of 0 or more.	أدخل سعرًا يساوي 0 أو أكثر.
+For the whole request. LOCATIONATY adds its fee and quotes the client.	للطلب كاملًا. تضيف LOCATIONATY رسومها وترسل السعر للعميل.
+The account owner or a manager adds the price.	يضيف صاحب الحساب أو المدير السعر.
+Nothing waiting on you.	لا شيء بانتظارك.
+Nothing answered yet.	لم يتم الرد على شيء بعد.
+Sent — LOCATIONATY will confirm with the client	تم الإرسال — ستؤكد LOCATIONATY مع العميل
+Marked not available — we'll offer the client an alternative	تم التحديد كغير متاح — سنقترح بديلًا على العميل
+How it works for you	كيف تعمل المنصة معك
+How LOCATIONATY works for you	كيف تعمل LOCATIONATY معك
+Your part of a booking	دورك في الحجز
+Using your studio	استخدام الاستوديو الخاص بك
+Documents we need	المستندات المطلوبة
+Your rate reaches your bank within 7 days of the job.	يصل أجرك إلى حسابك البنكي خلال 7 أيام من العمل.
+Join your team	انضم إلى فريقك
+Invited email	البريد الذي دُعيت به
+Choose a password	اختر كلمة مرور
+Create my login	أنشئ حسابي
+Invited by your company?	دعتك شركتك؟
+Invite	دعوة
+You	أنت
+Invited	مدعو
+Joined	انضم
+Overtime rate (SAR per hour)	أجر الساعات الإضافية (ريال للساعة)
+Invite the people who handle your listings and requests.	ادعُ الأشخاص الذين يديرون قوائمك وطلباتك.
+January #	يناير #
+February #	فبراير #
+March #	مارس #
+April #	أبريل #
+May #	مايو #
+June #	يونيو #
+July #	يوليو #
+August #	أغسطس #
+September #	سبتمبر #
+October #	أكتوبر #
+November #	نوفمبر #
+December #	ديسمبر #
+All leads	كل العملاء المحتملين
+due #	تستحق في #
+View	عرض
+Last confirmed #. We ask every # days.	آخر تأكيد #. نسألك كل # يوماً.

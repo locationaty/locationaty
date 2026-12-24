@@ -64,7 +64,7 @@ function month(t, first) {
   const name = d0.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   return `<div class="cal-m"><div class="cal-mh">${name}</div><div class="cal-g">${["Sa", "Su", "Mo", "Tu", "We", "Th", "Fr"].map((w) => `<span class="cal-w">${w}</span>`).join("")}${cells.join("")}</div></div>`;
 }
-const legend = () => `<div class="cal-legend"><span><i class="cal-d free"></i>Free</span>${Object.entries(KIND).map(([k, [lb]]) => `<span><i class="cal-d ${k}"></i>${lb}</span>`).join("")}</div>`;
+const legend = () => `<div class="cal-legend"><span><i class="cal-d free"></i>Available</span>${Object.entries(KIND).map(([k, [lb]]) => `<span><i class="cal-d ${k}"></i>${lb}</span>`).join("")}</div>`;
 const fmt = (s) => A.fmtDate(s);
 const range = (e) => e.starts_on === e.ends_on ? fmt(e.starts_on) : `${fmt(e.starts_on)} – ${fmt(e.ends_on)}`;
 

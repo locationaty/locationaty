@@ -72,6 +72,8 @@ Run `supabase/section04.sql` in **SQL Editor** after step 5, then `supabase/perf
 ## 5c. Supplier teams and request answers (supabase/supplier_portal.sql)
 Run `supabase/supplier_portal.sql` in **SQL Editor** after `section04.sql` (before or after `legal.sql`), then `supabase/section01.sql` and `supabase/performance.sql` once more. It is safe to run again. **Run it before the matching site update goes live:** the new supplier screens save to these columns.
 
+Then run `supabase/storefront.sql` (after `reliability.sql`, `finance_audit.sql` and `supplier_portal.sql`). It lets suppliers save delivery and overtime prices, shows their showreel, past work and photos on their public page, and writes to the audit log each time an admin opens a supplier's portal. **Run it before publishing the site version that uses it**: without it those prices are refused and "Open portal as" stays closed. If you run `reliability.sql` again later, run `storefront.sql` straight after it. It is safe to run again.
+
 - **Team & roles is real now.** A supplier's owner invites people by email as **Manager** (listings, rates and requests) or **Staff** (requests only, no prices). The invited person creates a login at **Supplier portal → Join your team** with the same email; once the email is confirmed they're in. Team members never see payouts, documents, jobs, the team list or other suppliers. Only the owner can invite or remove people, and removing someone takes their access away at once.
 - **Team size limit:** 5 people per supplier (the owner doesn't count). Suppliers can't raise it; an admin changes it in **Ops → Marketplace → Suppliers → Team limit** (0 to 200).
 - **Request answers:** suppliers (and their team) see only their own requests and answer **Available** with their price and a note, or **Not available**. Only the owner or a Manager can send a price. Who answered and when is recorded. Ops sees every request with the supplier's answer.
@@ -108,12 +110,12 @@ Run `supabase/legal.sql` after every other setup file above (steps 1 to 5 and an
 | Live in Supabase | Still demo (browser only) |
 |---|---|
 | Supplier accounts and logins | Location listings, Explore, Shortlist |
-| Supplier listings and photos | Ops Today / Leads / Inventory / Calendar |
+| Supplier listings and photos | Ops leads and listing drafts, and the sample visits in Today and Calendar |
 | Location sourcing, owner outreach and published locations (after step 3) | |
 | Projects, quotes, supplier jobs, calendars, reminders, extras, job messages and reliability points (after step 4) | |
 | Check-ins, field board, condition reports, damage, agreements, invoices, payments and supplier payouts (after step 5) | |
 | Supplier documents and verification reviews, job history, reassignment and job files (after step 5b) | |
-| Booking requests to suppliers | Crew app |
+| Booking requests to suppliers | Field capture (photos and measurements stay in the browser) |
 | Service fee and review settings, approvals | "Scan website" (sample results; the real scraper runs on your Mac) |
 
 Security is enforced in the database, not just in the page:

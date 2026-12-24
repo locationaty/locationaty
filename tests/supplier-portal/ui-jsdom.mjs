@@ -109,8 +109,9 @@ const tl = w.document.querySelector('[data-vteam="V-101"]');
 ok(!!tl && tl.value === "5", "Ops → Marketplace shows each supplier's team limit");
 if (tl) { setVal(tl, "8"); await sleep(100); }
 ok(api.vendorOf("V-101").team_limit === 8, "Ops raises the team limit to 8");
+await go("#/ops/requests");
 const recent = text();
-ok(/supplier quoted/.test(recent) || /Available/.test(recent), "Ops sees the supplier's answer on recent requests");
+ok(/supplier quoted/.test(recent) || /Available/.test(recent), "Ops sees the supplier's answer in Requests");
 await asSupplier("V-101");
 await go("#/portal/team");
 ok(/5 of 8/.test(text()) && !!w.document.querySelector("#invForm"), "after Ops raises it, the owner can invite again (5 of 8)");

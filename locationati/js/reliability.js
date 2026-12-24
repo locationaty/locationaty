@@ -58,6 +58,8 @@ function record(e) {
   return true;
 }
 
+/* The rules, in the same words for suppliers and for Ops. */
+const rules = () => `<ul class="rl-rules"><li>Declining a job on days the calendar showed as free: ${DEFAULT_POINTS.inaccurate_availability} point.</li><li>Not delivering a job after accepting it: ${DEFAULT_POINTS.failed_after_confirming} points, or more if the shoot was stopped.</li><li>Blocked days, holds and requests outside the calendar never cost points.</li><li>${SUSPEND_AT} points or fewer: the account is suspended until an admin reviews it.</li><li>The supplier sees every change with its reason and evidence, and can ask for it to be reviewed. An admin can give the points back.</li></ul>`;
 /* ---------- Ops → Reliability ---------- */
 function eventRow(e) {
   const l = e.line_id && DB.get("project_lines", e.line_id);
@@ -68,8 +70,6 @@ function opsPage(main, q) {
   const vs = MARKET.api.getVendors().map((v) => ({ v, p: points(v.id) })).sort((a, b) => a.p - b.p || a.v.company.localeCompare(b.v.company));
   const pick = q.get("v") || (q.get("line") && PROJECTS.lineVendor(DB.get("project_lines", q.get("line")) || {})) || "";
   const v = pick && MARKET.api.vendorOf(pick);
-  const jobs = v ? DB.all("project_lines", (l) => PROJECTS.lineVendor(l) === v.id && ["declined", "accepted", "completed", "cancelled"].includes(l.status)) : [];
-  const preReason = q.get("reason") || "inaccurate_availability";
   main.innerHTML = `<div class="ops-top"><div><h1>Reliability</h1><div class="muted">Everyone starts at ${START} points · suspended at ${SUSPEND_AT} or fewer · every change has a reason and evidence</div></div></div>
     <div style="display:grid;gap:16px">
       <div class="box" style="overflow-x:auto"><table class="dtable"><thead><tr><th>Supplier</th><th>Points</th><th>Standing</th><th>Calendar confirmed</th><th></th></tr></thead><tbody>
@@ -77,7 +77,19 @@ function opsPage(main, q) {
           return `<tr class="${pick === x.id ? "on" : ""}"><td><a href="#/ops/reliability?v=${x.id}" style="font-weight:500">${esc(x.company)}</a><div class="muted small">${esc(MARKET_CATS[x.cat] ? MARKET_CATS[x.cat].label : x.cat)}</div></td><td>${meter(p)} <span class="mono">${p}</span></td><td><span class="tag ${st[1]}">${st[0]}</span></td><td class="small">${lc ? A.fmtDate(lc.slice(0, 10)) : "Never"}${window.CALENDAR && CALENDAR.confirmDue(x.id) ? ` <span class="tag amber">Due</span>` : ""}</td><td><a class="small" href="#/ops/reliability?v=${x.id}">History</a></td></tr>`; }).join("")}
       </tbody></table></div>
       <div class="rl-cols">
-        ${v ? `<section class="box"><div class="box-h"><h2>${esc(v.company)}</h2><span class="tag ${standing(points(v.id))[1]}">${points(v.id)} points · ${standing(points(v.id))[0]}</span></div>
+        ${v ? "" : `<section class="box" style="padding:16px"><p class="muted" style="margin:0">Pick a supplier to see their history or record a change.</p></section>`}
+      </div>
+      <section class="box" style="padding:14px 16px"><h2 style="font-size:14px;font-weight:600;margin-bottom:8px">How points work</h2>${rules()}</section>
+    </div>`;
+  if (v) mount(main.querySelector(".rl-cols"), v, () => opsPage(main, params()), q);
+}
+
+/* One supplier's history and the forms to change it. Also shown on their page in Ops → Suppliers. */
+const params = () => new URLSearchParams(location.hash.split("?")[1] || "");
+function mount(main, v, redraw, q = params()) {
+  const jobs = DB.all("project_lines", (l) => PROJECTS.lineVendor(l) === v.id && ["declined", "accepted", "completed", "cancelled"].includes(l.status));
+  const preReason = q.get("reason") || "inaccurate_availability";
+  main.innerHTML = `<section class="box"><div class="box-h"><h2>Reliability history</h2><span class="tag ${standing(points(v.id))[1]}">${points(v.id)} points · ${standing(points(v.id))[0]}</span></div>
           <div style="padding:4px 14px 8px">${events(v.id).map(eventRow).join("") || `<p class="muted">No changes — ${START} points.</p>`}</div></section>
         <form class="box src-form" id="rlDeduct"><div class="box-h"><h2>Record a deduction</h2><span class="muted small">Only with evidence</span></div>
           <div class="prj-grid" style="padding:12px 14px 0">
@@ -91,10 +103,7 @@ function opsPage(main, q) {
             <label>Type <select name="reason"><option value="reinstated">Reinstate after review</option><option value="correction">Correct a mistake</option></select></label>
             <label>Points <select name="points">${[1, 2, 3, 4].map((n) => `<option value="${n}">+${n}</option>`).join("")}</select></label>
             <label class="wide">Reason <textarea name="evidence" rows="2" maxlength="1000" required></textarea></label>
-          </div><div style="padding:10px 14px 14px"><button class="btn btn-sm" type="submit">Add points back</button></div></form>` : ""}` : `<section class="box" style="padding:16px"><p class="muted" style="margin:0">Pick a supplier to see their history or record a change.</p></section>`}
-      </div>
-    </div>`;
-  const redraw = () => opsPage(main, new URLSearchParams(location.hash.split("?")[1] || ""));
+          </div><div style="padding:10px 14px 14px"><button class="btn btn-sm" type="submit">Add points back</button></div></form>` : ""}`;
   const d = main.querySelector("#rlDeduct");
   if (d) {
     d.reason.addEventListener("change", () => { d.points.value = String(DEFAULT_POINTS[d.reason.value]); });
@@ -134,9 +143,11 @@ function portalPage(main, v) {
     ${p <= SUSPEND_AT ? `<div class="banner" style="margin-bottom:16px">Your account is suspended: your listings are hidden and One Click can't offer you jobs. Contact One Click to ask for a review.</div>` : ""}
     <div class="pt-card rl-score"><b class="mono">${p}</b><span>of ${START} points</span>${meter(p)}<span class="tag ${st[1]}">${st[0]}</span></div>
     <section class="pt-card" style="margin-top:16px"><div class="pt-card-h"><div><h2>How points work</h2></div></div>
-      <ul class="rl-rules"><li>Declining a job on days your calendar showed as free can cost a point. Keep your calendar current and you're never penalised.</li><li>Not delivering a job you accepted can cost more.</li><li>Blocked days, tentative holds and requests outside your calendar never cost points.</li><li>At ${SUSPEND_AT} points or fewer your account is suspended until One Click reviews it.</li></ul></section>
+      ${rules()}</section>
+    <section class="pt-card" style="margin-top:16px"><div class="pt-card-h"><div><h2>If you disagree with a change</h2></div></div>
+      <ol class="rl-rules"><li>Open the job it is about from the history below and message us there. Say what happened and add photos or messages if you have them.</li><li>An admin checks your message against the evidence.</li><li>If the change was wrong, the points come back and the history shows why.</li></ol></section>
     <section class="pt-card" style="margin-top:16px"><div class="pt-card-h"><div><h2>History</h2><span>${events(v.id).length} changes</span></div></div>
-      ${events(v.id).map((e) => `<div class="rl-ev"><span class="mono ${e.points < 0 ? "rl-neg" : "rl-pos"}">${e.points > 0 ? "+" : ""}${e.points}</span><div><b>${esc(REASON[e.reason])}</b> · <span class="muted small">${A.fmtDate(String(e.created_at).slice(0, 10))}</span><div class="small">${esc(e.evidence)}</div></div></div>`).join("") || `<div class="pt-empty">No changes. Keep it up.</div>`}</section>`;
+      ${events(v.id).map((e) => `<div class="rl-ev"><span class="mono ${e.points < 0 ? "rl-neg" : "rl-pos"}">${e.points > 0 ? "+" : ""}${e.points}</span><div><b>${esc(REASON[e.reason])}</b> · <span class="muted small">${A.fmtDate(String(e.created_at).slice(0, 10))}</span><div class="small">${esc(e.evidence)}</div>${e.line_id && e.points < 0 ? `<a class="small" href="#/portal/jobs/${e.line_id}">Ask for a review</a>` : ""}</div></div>`).join("") || `<div class="pt-empty">No changes. Keep it up.</div>`}</section>`;
 }
 
 function init(api) {
@@ -150,5 +161,5 @@ function init(api) {
   const at = MARKET.hooks.portalTabs.findIndex((t) => t.key === "calendar");
   MARKET.hooks.portalTabs.splice(at + 1, 0, { key: "reliability", label: "Reliability", icon, count: (v) => (suspended(v.id) ? "!" : null), render: portalPage });
 }
-return { init, points, suspended, START, SUSPEND_AT };
+return { init, points, suspended, standing, mount, START, SUSPEND_AT };
 })();

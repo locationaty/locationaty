@@ -1,5 +1,5 @@
 -- Supplier storefront: past work on the public supplier page, and delivery cost shown with the fee.
--- Run after reliability.sql (it replaces the same two views). Safe to run again.
+-- Run after reliability.sql and finance_audit.sql (it replaces the same two views). Safe to run again.
 
 -- The delivery cost is shown to clients with the service fee, like the weekly rate and the deposit.
 create or replace function public.market_price(p_item text, p_field text default 'price') returns numeric
@@ -34,3 +34,15 @@ select id, cat, company, status, verified, created_at,
 from public.vendors
 where status = 'Active' and not public.is_suspended(id);
 grant select on public.market_items, public.public_vendors to anon, authenticated;
+
+-- "Open portal as": an admin looking at a supplier's private pages is written to the audit log.
+-- The site opens the portal only after this succeeds.
+create or replace function public.log_portal_open(p_vendor text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
+  if not exists (select 1 from public.vendors where id = p_vendor) then raise exception 'No such supplier'; end if;
+  perform public.audit('portal_open', 'vendors', p_vendor, '{}'::jsonb);
+end $$;
+revoke execute on function public.log_portal_open(text) from public, anon;
+grant execute on function public.log_portal_open(text) to authenticated;

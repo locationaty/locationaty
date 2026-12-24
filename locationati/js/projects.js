@@ -17,7 +17,7 @@ const txt = (v) => (String(v ?? "").trim() || null);
 DB.define("projects", { seed: () => PROJECTS_SEED.projects });
 DB.define("project_lines", { own: "supplier_jobs", seed: () => PROJECTS_SEED.project_lines });
 
-const P_STATUS = { draft: ["Draft", ""], quoted: ["Quote sent", "amber"], confirmed: ["Confirmed", "teal"], completed: ["Completed", "green"], cancelled: ["Cancelled", "red"] };
+const P_STATUS = { draft: ["Draft", ""], quoted: ["Waiting for client", "amber"], confirmed: ["Confirmed", "teal"], completed: ["Completed", "green"], cancelled: ["Cancelled", "red"] };
 const L_STATUS = { draft: ["Not offered", ""], offered: ["Waiting for supplier", "amber"], accepted: ["Accepted", "green"], declined: ["Declined", "red"], cancelled: ["Cancelled", ""], completed: ["Completed", "teal"] };
 const tag = (map, k) => `<span class="tag ${map[k][1]}">${map[k][0]}</span>`;
 
@@ -137,7 +137,7 @@ function opsList(main, q) {
   const shown = ps.filter((p) => (f === "open" ? !["completed", "cancelled"].includes(p.status) : f === "all" ? true : p.status === f));
   const lines = DB.all("project_lines");
   const waiting = lines.filter((l) => l.status === "offered").length, declined = lines.filter((l) => l.status === "declined" && projectOf(l.project_id)?.status === "confirmed").length;
-  main.innerHTML = `<div class="ops-top"><div><h1>Projects</h1><div class="muted">One brief per project · One Click sets every client price · suppliers get the job after the client confirms</div></div><button class="btn btn-sm btn-ink" type="button" id="prjNew">New project</button></div>
+  main.innerHTML = `<div class="ops-top"><div><h1>Projects</h1><div class="muted">One brief per project · One Click sets every client price · suppliers get the job after the client confirms</div>${A.opsGuide("projects")}</div><button class="btn btn-sm btn-ink" type="button" id="prjNew">New project</button></div>
     <div class="stats">
       <a class="stat" href="#/ops/projects?s=quoted"><b>${ps.filter((p) => p.status === "quoted").length}</b><span>Quotes waiting on the client</span></a>
       <a class="stat" href="#/ops/projects?s=confirmed"><b>${ps.filter((p) => p.status === "confirmed").length}</b><span>Confirmed projects</span></a>
@@ -155,7 +155,8 @@ function opsList(main, q) {
   main.querySelector("#prjNew").addEventListener("click", () => newProject());
 }
 
-function newProject() {
+/* pre: values to start from (a lead or a request), and done(projectId) once it is created. */
+function newProject(pre = {}) {
   const reqs = MARKET.api.getReqs().filter((r) => r.status !== "Declined");
   const used = new Set(DB.all("projects").map((p) => p.request_ref).filter(Boolean));
   const { md, close } = SOURCING.modal(`<header><h2>New project</h2><button class="btn btn-sm" type="button" data-close>Close</button></header>
@@ -170,6 +171,7 @@ function newProject() {
     </form>`);
   const f = md.querySelector("#npF");
   f.request_ref.addEventListener("change", () => { const r = reqs.find((x) => x.ref === f.request_ref.value); if (!r) return; f.client_name.value = r.name; f.client_company.value = r.company === "Independent" ? "" : r.company; f.client_contact.value = r.contact || ""; if (!f.notes.value) f.notes.value = r.notes || ""; });
+  ["title", "client_name", "client_company", "client_contact", "request_ref", "notes"].forEach((k) => { if (pre[k]) f[k].value = pre[k]; });
   f.addEventListener("submit", (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f).entries());
@@ -178,6 +180,7 @@ function newProject() {
     if (bad.some(([, b]) => b)) return;
     const id = DB.mode === "demo" ? "PRJ-" + (Math.max(100, ...DB.all("projects").map((p) => +p.id.split("-")[1] || 0)) + 1) : undefined;
     const p = DB.insert("projects", { ...(id ? { id } : {}), title: d.title.trim(), client_name: d.client_name.trim(), client_company: txt(d.client_company), client_contact: txt(d.client_contact), request_ref: d.request_ref || null, status: "draft", owner: (DB.me() || {}).id || null, notes: txt(d.notes), created_at: nowISO(), updated_at: nowISO() });
+    if (pre.done) pre.done(DB.mode === "demo" ? p.id : null);
     close(); A.toast("Project created — add its services");
     // Live ids come from the database; wait for it before opening the record.
     if (DB.mode === "live") setTimeout(() => A.go("#/ops/projects"), 600); else A.go("#/ops/projects/" + p.id);
