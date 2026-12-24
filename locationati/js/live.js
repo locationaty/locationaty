@@ -30,18 +30,25 @@ let toast = () => {};
 let hooks = {};              // from app.js: onAuth (after sign-in/out), onSignedOut, onRecovery, onReload
 const st = { user: null, admin: false, vendors: [], items: [], reqs: [], settings: null, flags: null, snap: { vendors: {}, items: {}, reqs: {} }, ro: { vendors: new Set(), items: new Set() },
   ver: { vendors: {}, items: {} },   // each row's updated_at as last read or written: the version an update must still match
-  recovery: false, notice: "", signingOut: false };
+  recovery: false, notice: "", signingOut: false,
+  member: null };   // the signed-in person's place on a supplier's team (supplier_portal.sql), if they aren't an owner
 const VERSIONED = new Set(["vendors", "items"]);   // tables with updated_at (requests has none)
 const CONFLICT = "Someone else changed this record. We reloaded the latest version.";
 
 /* ---------- Row <-> app object ---------- */
 const day = (s) => String(s || "").slice(0, 10);
-const vFrom = (r) => ({ ...(r.data || {}), id: r.id, user_id: r.user_id ?? null, cat: r.cat, company: r.company, status: r.status || "Active", verified: !!r.verified, markup: r.markup ?? null, created: day(r.created_at) });
-const vTo = (v) => { const { id, user_id, cat, company, status, verified, markup, created, password, ...data } = v; return { id, user_id: user_id ?? null, cat, company, status: status || "Active", verified: !!verified, markup: markup === "" || markup == null ? null : +markup, data }; };
+const vFrom = (r) => ({ ...(r.data || {}), id: r.id, user_id: r.user_id ?? null, cat: r.cat, company: r.company, status: r.status || "Active", verified: !!r.verified, markup: r.markup ?? null, created: day(r.created_at), ...(r.team_limit != null ? { team_limit: r.team_limit } : {}) });
+// team_limit is its own column (supplier_portal.sql). It's sent only when the row was read with it, so this
+// keeps working on a database where that file hasn't been run yet; only an admin's change to it is kept.
+const vTo = (v) => { const { id, user_id, cat, company, status, verified, markup, created, password, team_limit, member, role, ...data } = v; return { id, user_id: user_id ?? null, cat, company, status: status || "Active", verified: !!verified, markup: markup === "" || markup == null ? null : +markup, ...(Number.isInteger(team_limit) ? { team_limit } : {}), data }; };
 const iFrom = (r) => ({ ...(r.data || {}), id: r.id, vendor: r.vendor_id, cat: r.cat, status: r.status, price: r.price == null ? "" : +r.price, views: r.views || 0, created: day(r.created_at) });
 const iTo = (i) => { const { id, vendor, cat, status, price, views, created, ...data } = i; return { id, vendor_id: vendor, cat, status, price: price === "" || price == null ? null : +price, data }; };
-const rFrom = (r) => ({ ...(r.data || {}), ref: r.ref, item: r.item_id, vendor: r.vendor_id, status: r.status, created: String(r.created_at || "").slice(0, 16) });
-const rTo = (q) => { const { ref, item, vendor, status, created, fresh, ...data } = q; return { ref, item_id: item, vendor_id: vendor, status, data }; };
+// The supplier's answer (available, price, note) has its own columns (supplier_portal.sql); the database
+// keeps who answered and when, and only the owner or a manager can set the price.
+const rFrom = (r) => ({ ...(r.data || {}), ref: r.ref, item: r.item_id, vendor: r.vendor_id, status: r.status, created: String(r.created_at || "").slice(0, 16),
+  ...("available" in r ? { available: r.available, quote: r.supplier_quote == null ? null : +r.supplier_quote, answerNote: r.supplier_note ?? null, answeredAt: r.answered_at ? String(r.answered_at).slice(0, 16) : null } : {}) });
+const rTo = (q) => { const { ref, item, vendor, status, created, fresh, available, quote, answerNote, answeredAt, ...data } = q; return { ref, item_id: item, vendor_id: vendor, status, data,
+  ...(available !== undefined ? { available } : {}), ...(quote !== undefined ? { supplier_quote: quote === "" ? null : quote } : {}), ...(answerNote !== undefined ? { supplier_note: answerNote } : {}) }; };
 const MAP = { vendors: { table: "vendors", key: "id", to: vTo }, items: { table: "items", key: "id", to: iTo }, reqs: { table: "requests", key: "ref", to: rTo } };
 
 function fail(what, err) {
@@ -94,8 +101,15 @@ async function load() {
   st.vendors = [...vendors.values()];
   st.items = [...items.values()].sort((a, b) => String(b.created).localeCompare(String(a.created)));
   st.reqs = reqs;
+  // Someone a supplier invited to their team: their access comes from vendor_members, not from owning a supplier.
+  st.member = null;
+  if (st.user && !st.admin && !st.vendors.some((v) => v.user_id === st.user.id)) {
+    const { data, error } = await sb.rpc("join_supplier_team");
+    if (error) console.warn("team membership", error.code || "");
+    else if (data && data.vendor_id) st.member = data;
+  }
   // A supplier who confirmed their email: create the profile they filled in at sign-up.
-  if (st.user && !st.vendors.some((v) => v.user_id === st.user.id)) {
+  if (st.user && !st.member && !st.vendors.some((v) => v.user_id === st.user.id)) {
     let pending = null; try { pending = JSON.parse(localStorage.getItem(PENDING) || "null"); } catch {}
     if (pending && pending.email?.toLowerCase() === st.user.email?.toLowerCase()) {
       const { error } = await sb.from("vendors").insert(vTo({ ...pending, user_id: st.user.id }));
@@ -195,7 +209,14 @@ const me = () => {
   let as = null; try { as = localStorage.getItem(AS); } catch {}
   if (st.admin && as) { const v = st.vendors.find((x) => x.id === as); if (v) return clone(v); }
   const v = st.vendors.find((x) => x.user_id === st.user.id);
-  return v ? clone(v) : null;
+  if (v) return clone(v);
+  if (st.member) {
+    // A team member works inside their supplier's portal with what their role allows. The database decides
+    // what they can read and change; this only shapes the screens.
+    const m = st.member, pub = st.vendors.find((x) => x.id === m.vendor_id) || {};
+    return { ...clone(pub), id: m.vendor_id, company: m.company, cat: m.cat, status: m.status, verified: !!m.verified, member: true, role: m.role, name: m.name, email: st.user.email };
+  }
+  return null;
 };
 async function afterAuth() { if (hooks.onAuth) await hooks.onAuth(); }
 async function signIn(email, password) {
@@ -234,6 +255,16 @@ async function adminSignUp(email, password) {
   await afterAuth();
   return { ok: true };
 }
+/* An invited team member makes their login. They join the team when they sign in with the confirmed email. */
+async function signUpMember(email, password) {
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if (error) return { error: /registered|exists/i.test(error.message || "") ? "That email already has a login. Sign in instead." : safeError(error) };
+  if (!data.session) return { confirm: true };
+  st.user = data.session.user;
+  try { await load(); } catch (e) { return { error: safeError(e) }; }
+  await afterAuth();
+  return { ok: true, member: !!st.member };
+}
 async function signOut() {
   st.signingOut = true;
   try { await sb.auth.signOut(); } catch (e) { console.warn(e); }
@@ -245,7 +276,7 @@ async function signOut() {
 }
 /* Forget everything that belonged to the signed-in account (used on sign-out and when the session ends). */
 function clearPrivate() {
-  st.user = null; st.admin = false; st.recovery = false; st.settings = null; st.reqs = [];
+  st.user = null; st.admin = false; st.recovery = false; st.settings = null; st.reqs = []; st.member = null;
   st.vendors = st.vendors.filter((v) => st.ro.vendors.has(v.id));
   st.items = st.items.filter((i) => st.ro.items.has(i.id));
   st.snap = { vendors: {}, items: {}, reqs: {} }; st.ver = { vendors: {}, items: {} };
@@ -322,6 +353,6 @@ return {
   inRecovery: () => st.recovery,
   takeNotice: () => { const n = st.notice; st.notice = ""; return n; },
   safeError,
-  me, signIn, signUp, adminSignUp, signOut, resetPassword, updatePassword, useRecoveryTokens, actAs, bumpViews, loadDemo, submitRequest
+  me, signIn, signUp, signUpMember, adminSignUp, signOut, resetPassword, updatePassword, useRecoveryTokens, actAs, bumpViews, loadDemo, submitRequest
 };
 })();

@@ -29,7 +29,7 @@ FILES=(schema.sql talent_crew.sql hardening.sql demo_accounts.sql staff.sql sour
        outreach.sql calendar.sql projects.sql notifications.sql addons.sql messages.sql reliability.sql
        location_bookings.sql bookings.sql
        performance.sql checkins.sql field.sql inspections.sql agreements.sql invoices.sql payouts.sql performance.sql
-       section04.sql finance_audit.sql job_runs.sql legal.sql section01.sql)
+       section04.sql finance_audit.sql job_runs.sql legal.sql supplier_portal.sql section01.sql)
 # SQL_FILES="a.sql b.sql" overrides the list (e.g. to try exactly the steps SETUP_LIVE.md lists).
 if [[ -n "${SQL_FILES:-}" ]]; then read -r -a FILES <<<"$SQL_FILES"; fi
 
