@@ -1905,6 +1905,7 @@ if (/staging|localhost|127\.0\.0\.1/.test(location.hostname)) {
 const OPS_API = { $, $$, esc, toast, t, fmtSAR, fmtDate, view, setTitle, shrinkImage, armed, TODAY, IMG, routes, opsTabs: OPS_TABS,
   go: (h) => { if (location.hash === h) route(); else location.hash = h; },
   goQuiet: (h) => { window.__keepScroll = true; if (location.hash === h) route(); else location.hash = h; } };
+if (window.OPS) OPS.init(OPS_API);
 if (window.SOURCING) SOURCING.init(OPS_API);
 if (window.OUTREACH) OUTREACH.init(OPS_API);
 if (window.CALENDAR) CALENDAR.init(OPS_API);

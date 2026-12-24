@@ -132,7 +132,7 @@ function listPage(main, q) {
   const staff = DB.all("staff");
 
   main.innerHTML = `
-    <div class="ops-top"><div><h1>Location sourcing</h1><div class="muted">${all.length} locations · ${open.length} in progress · ${all.filter((l) => l.stage === "published").length} published · Riyadh first</div></div>
+    <div class="ops-top"><div><h1>Location sourcing</h1><div class="muted">${all.length} locations · ${open.length} in progress · ${all.filter((l) => l.stage === "published").length} published · Riyadh first</div>${A.opsGuide("sourcing")}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-sm" href="#/ops/sourcing/sources">Sources</a><button class="btn btn-sm" type="button" id="srcImport">Import venues.csv</button><button class="btn btn-sm btn-ink" type="button" id="srcAdd">Add location</button></div></div>
     <div class="stats">${Object.entries(flags).map(([k, [label, fn]]) => { const n = (k === "dup" || k === "due" ? all : open).filter(fn).length; return `<a class="stat ${n && (k === "due" || k === "dup") ? "warn" : ""} ${f.flag === k ? "on" : ""}" href="${link({ flag: f.flag === k ? "" : k })}"><b>${n}</b><span>${label}</span></a>`; }).join("")}</div>
     <div class="ops-filters">${[["", "All"], ...SRC_STAGES].map(([k, lb]) => `<a role="button" aria-pressed="${f.stage === k}" href="${link({ stage: k })}">${esc(lb)} <span class="mono muted">${k ? all.filter((l) => l.stage === k).length : all.length}</span></a>`).join("")}</div>
@@ -523,7 +523,7 @@ function sourcesPage(main) {
 }
 
 function render(main, q, sub) {
-  if (!DB.isStaff()) { main.innerHTML = `<div class="empty"><h2>Staff only</h2><p class="muted">Sign in with a One Click staff account (Ops → Marketplace → Admin sign in).</p></div>`; return; }
+  if (!DB.isStaff()) { main.innerHTML = DB.staffGate("Sourcing: finding new properties to list"); return; }
   if (sub === "sources") return sourcesPage(main);
   if (sub) return recordPage(main, sub);
   return listPage(main, q);

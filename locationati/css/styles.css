@@ -1688,3 +1688,13 @@ tr[data-room].on { background: #e3f3ef; }
 @media (max-width: 640px) { .pt-req-a { flex-wrap: wrap; } }
 .sg-steps li span, .sg-list li span { display: block; color: var(--muted, #64748b); font-size: 13px; }
 .sg-list li:not(:has(b)) span { color: inherit; font-size: inherit; }
+
+/* Ops: what this page is for and where it sits in the flow (js/ops-ui.js) */
+.og { margin-top: 8px; display: grid; gap: 8px; }
+.og p { margin: 0; font-size: 14px; max-width: 68ch; }
+.og-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.og-flow .og-n { color: var(--muted); margin-inline-end: 4px; }
+.og-flow a { text-decoration: none; padding: 3px 9px; border: 1px solid var(--line); border-radius: 3px; background: #fff; }
+.og-flow a.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.og-flow i { width: 7px; height: 7px; border-top: 1.5px solid var(--muted); border-inline-end: 1.5px solid var(--muted); transform: rotate(45deg); }
+[dir="rtl"] .og-flow i { transform: rotate(-45deg); }

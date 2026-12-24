@@ -143,7 +143,7 @@ function onSubmit(e, l, redraw) {
 
 /* ---------- Ops → Outreach ---------- */
 function page(main, q, sub) {
-  if (!DB.isStaff()) { main.innerHTML = `<div class="empty"><h2>Staff only</h2></div>`; return; }
+  if (!DB.isStaff()) { main.innerHTML = DB.staffGate("Outreach: messages to property owners"); return; }
   if (sub === "templates") return templatesPage(main, q);
   A.setTitle("Outreach");
   const msgs = DB.all("outreach_messages");
@@ -157,7 +157,7 @@ function page(main, q, sub) {
   const row = (m, actions) => `<div class="qrow"><span class="pri ${m.status === "pending_approval" ? "med" : ""}"></span><div style="min-width:0"><div class="t"><a href="#/ops/sourcing/${m.location_id}" style="text-decoration:none">${esc(loc(m.location_id).name)}</a> <span class="mono muted">${m.location_id}</span></div>
     <div class="s">${CHANNEL[m.channel]} → ${esc(who(m))}${m.send_on ? " · send " + A.fmtDate(m.send_on) : ""}${m.created_by ? " · by " + esc(staffName(m.created_by)) : ""}</div><div class="oc-body small" dir="auto">${esc(m.body)}</div></div><div class="oc-act">${actions}</div></div>`;
   main.innerHTML = `
-    <div class="ops-top"><div><h1>Outreach</h1><div class="muted">Owner messages go out one by one from here, only after approval</div></div><a class="btn btn-sm" href="#/ops/outreach/templates">Templates &amp; company profile</a></div>
+    <div class="ops-top"><div><h1>Outreach</h1><div class="muted">Owner messages go out one by one from here, only after approval</div>${A.opsGuide("outreach")}</div><a class="btn btn-sm" href="#/ops/outreach/templates">Templates &amp; company profile</a></div>
     <div class="stats"><a class="stat ${pending.length ? "warn" : ""}" href="#oc-pending"><b>${pending.length}</b><span>Waiting for approval</span></a><a class="stat" href="#oc-ready"><b>${ready.length}</b><span>Ready to send</span></a>
       <a class="stat ${due.length ? "warn" : ""}" href="#oc-due"><b>${due.length}</b><span>Follow-ups due</span></a><a class="stat" href="#oc-replies"><b>${replies.length}</b><span>New replies</span></a><a class="stat" href="#oc-neg"><b>${neg.length}</b><span>In negotiation</span></a></div>
     <div class="ops-cols">

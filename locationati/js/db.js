@@ -105,6 +105,23 @@ async function fetchRows(name, col, values, opts = {}) {
   }
 }
 
+// Staff or admin? true / false, or null when the database couldn't answer. An admin always counts as staff.
+let staffUnknown = false;
+async function askStaff() {
+  const ask = (fn) => sb().rpc(fn).then(({ data, error }) => (error ? null : !!data), () => null);
+  const staff = await ask("is_staff");
+  if (staff) return true;
+  const admin = await ask("is_admin");
+  return admin ? true : staff === null || admin === null ? null : false;
+}
+// What a staff-only tab shows instead of its content, saying why and what to do.
+function staffGate(what) {
+  const [h, p, btn] = !signedIn ? ["Sign in to continue", "Sign in with your LOCATIONATY staff or admin account.", `<a class="btn btn-sm btn-ink" href="#/ops/market">Go to admin sign in</a>`]
+    : staffUnknown ? ["Couldn't check your access", "You're signed in, but the database didn't confirm your role. Check your connection and try again.", `<button class="btn btn-sm btn-ink" type="button" onclick="location.reload()">Try again</button>`]
+    : ["Your account isn't on the staff list", "You're signed in, but this account isn't an admin or a staff member. Ask an admin to add it.", ""];
+  return `<div class="empty"><p class="muted small">${what}</p><h2>${h}</h2><p class="muted">${p}</p>${btn}</div>`;
+}
+
 async function ready(opts = {}) {
   toast = opts.toast || toast;
   if (!live()) {
@@ -121,10 +138,12 @@ async function ready(opts = {}) {
   // straight away and checked at the same time; only if it changed are the tables read again.
   const memo = user ? "oc_staff_" + user.id : null;
   let guess = false; try { guess = !!memo && localStorage.getItem(memo) === "1"; } catch {}
-  const check = user ? sb().rpc("is_staff").then(({ data }) => !!data, () => false) : Promise.resolve(false);
+  const check = user ? askStaff() : Promise.resolve(false);
   const loadAll = (staff) => { isStaffNow = staff; loaded.clear(); fetched.clear(); for (const n of defs.keys()) if (defs.get(n).lazy) mem.set(n, []); return Promise.all([...defs.keys()].filter((n) => !defs.get(n).lazy).map((n) => loadLive(n, staff, !!user))); };
-  const [staff] = await Promise.all([check, loadAll(guess)]);
-  try { if (memo) localStorage.setItem(memo, staff ? "1" : "0"); } catch {}
+  const [answer] = await Promise.all([check, loadAll(guess)]);
+  staffUnknown = answer === null;
+  const staff = staffUnknown ? guess : answer;   // no answer isn't a "no": keep what this browser knew
+  try { if (memo && !staffUnknown) localStorage.setItem(memo, staff ? "1" : "0"); } catch {}
   if (staff !== guess) await loadAll(staff);
   staffMe = staff ? ((mem.get("staff") || []).find((s) => s.user_id === user.id) || { id: null, name: user.email }) : null;
 }
@@ -252,6 +271,7 @@ return {
   get mode() { return mode; },
   failed: () => [...failed],
   me: () => staffMe && clone(staffMe),
-  isStaff: () => mode === "demo" || !!staffMe
+  isStaff: () => mode === "demo" || !!staffMe,
+  staffGate
 };
 })();
