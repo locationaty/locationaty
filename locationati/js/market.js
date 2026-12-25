@@ -464,6 +464,20 @@ function liveNoVendor() {
   if (window.CAMELFX) CAMELFX.mount(A.$(".auth"));
 }
 
+/* Under a "confirm your email" message: a button that sends the link again. */
+function offerResend(box, email, to) {
+  const b = document.createElement("button"), note = document.createElement("div");
+  b.type = "button"; b.className = "btn btn-sm"; b.textContent = "Send the link again"; b.style.cssText = "display:block;margin-top:10px";
+  note.setAttribute("role", "status"); note.style.marginTop = "8px";
+  box.append(b, note);
+  b.addEventListener("click", async () => {
+    b.disabled = true; note.textContent = "Sending…";
+    let r; try { r = await LIVE.resendConfirm(email, to); } catch { r = { error: "Something went wrong. Please try again." }; }
+    note.textContent = r.error || `If ${email} still needs confirming, a new link is on its way. Check your spam folder too.`;
+    setTimeout(() => { b.disabled = false; }, r.error ? 5000 : 60000);   // Supabase allows one email a minute per address
+  });
+}
+
 function login(q) {
   A.setTitle("Supplier sign in");
   const vendors = getVendors();
@@ -495,8 +509,10 @@ function login(q) {
     </aside>`}
   </div>`);
   if (window.CAMELFX) CAMELFX.mount(A.$(".auth"));
-  const notice = live ? LIVE.takeNotice() : "";
-  if (notice) { const le = A.$("#loginErr"); le.hidden = false; le.textContent = notice; }
+  const link = live ? q.get("link") : "";   // back from a confirmation email (app.js)
+  const notice = link === "used" ? "That confirmation link has expired or was already used. Try signing in: if your email still needs confirming, you can get a new link here."
+    : link === "ok" ? "Your email is confirmed. Sign in to continue." : live ? LIVE.takeNotice() : "";
+  if (notice) { const le = A.$("#loginErr"); le.hidden = false; le.classList.toggle("green", link === "ok"); le.textContent = notice; }
   const form = A.$("#loginForm");
   const ff = A.$("#forgotForm");
   A.$("#forgotLink").addEventListener("click", (e) => { e.preventDefault(); ff.hidden = false; if (ff.e) { ff.e.value = ff.e.value || form.u.value.trim(); ff.e.focus(); } });
@@ -520,7 +536,7 @@ function login(q) {
       const next = /^#\/[\w/-]*$/.test(q.get("next") || "") ? q.get("next") : "#/portal";   // only a page of this app
       LIVE.signIn(u, p).then((r) => {
         btn.disabled = false; btn.textContent = "Sign in";
-        if (r.error) { const le = A.$("#loginErr"); if (!le) return; le.hidden = false; le.textContent = r.error === "confirm" ? "Please confirm your email first — check your inbox." : r.error === "unavailable" ? "We couldn't load your account just now. Please try again." : "That email and password don't match."; return; }
+        if (r.error) { const le = A.$("#loginErr"); if (!le) return; le.hidden = false; le.classList.remove("green"); le.textContent = r.error === "confirm" ? "Please confirm your email first — check your inbox." : r.error === "unavailable" ? "We couldn't load your account just now. Please try again." : "That email and password don't match."; if (r.error === "confirm") offerResend(le, u, "portal"); return; }
         A.toast("Signed in"); A.go(next);
       }, () => { btn.disabled = false; btn.textContent = "Sign in"; const le = A.$("#loginErr"); if (le) { le.hidden = false; le.textContent = "We couldn't sign you in just now. Please try again."; } });
       return;
@@ -576,7 +592,7 @@ function signup(q) {
         const msg = A.$("#suMsg");
         if (!msg) return;
         if (r.error) { msg.hidden = false; msg.className = "banner"; msg.textContent = r.error === "exists" ? "That email already has an account — sign in instead." : r.error; return; }
-        if (r.confirm) { msg.hidden = false; msg.className = "banner green"; msg.textContent = `Almost done — we sent a link to ${v.email}. Click it, then sign in. Your profile is created on first sign-in.`; return; }
+        if (r.confirm) { msg.hidden = false; msg.className = "banner green"; msg.textContent = `Almost done — we sent a link to ${v.email}. Click it on this device to confirm your email and open your portal.`; offerResend(msg, v.email, "portal"); return; }
         A.toast("Account created"); A.go("#/portal/setup?step=how");
       }, () => { btn.disabled = false; btn.textContent = "Create account"; const msg = A.$("#suMsg"); if (msg) { msg.hidden = false; msg.className = "banner"; msg.textContent = "Something went wrong. Please try again."; } });
       return;
@@ -1290,7 +1306,7 @@ function joinPage(q) {
     btn.disabled = false;
     const msg = A.$("#joinMsg"); msg.hidden = false;
     if (r.error) { msg.className = "banner"; msg.textContent = r.error; return; }
-    if (r.confirm) { msg.className = "banner green"; msg.textContent = "Check your inbox to confirm the email, then sign in."; return; }
+    if (r.confirm) { msg.className = "banner green"; msg.textContent = `We sent a link to ${em}. Click it to confirm your email and join your team.`; offerResend(msg, em, "portal"); return; }
     if (!r.member) { msg.className = "banner"; msg.textContent = "We couldn't find an invitation for this email. Ask your company's account owner to invite you."; return; }
     A.go("#/portal");
   });
@@ -1422,7 +1438,7 @@ select id from auth.users where email = '${esc(u.email)}';</pre>
     </section>`;
   const f = A.$("#admForm");
   const ERR = { invalid: "That email and password don't match.", confirm: "Please confirm your email first — check your inbox.", unavailable: "We couldn't load your account just now. Please try again." };
-  const done = (r) => { if (!A.$("#admErr")) return; if (r.error) { const e = A.$("#admErr"); e.hidden = false; e.textContent = ERR[r.error] || r.error; return; } if (r.confirm) { const e = A.$("#admErr"); e.hidden = false; e.textContent = "Check your inbox to confirm the email, then sign in."; return; } after(); };
+  const done = (r) => { if (!A.$("#admErr")) return; if (r.error) { const e = A.$("#admErr"); e.hidden = false; e.textContent = ERR[r.error] || r.error; if (r.error === "confirm") offerResend(e, f.e.value.trim(), "ops"); return; } if (r.confirm) { const e = A.$("#admErr"); e.hidden = false; e.textContent = "Check your inbox to confirm the email, then sign in."; offerResend(e, f.e.value.trim(), "ops"); return; } after(); };
   if (f) {
     f.addEventListener("submit", (e) => { e.preventDefault(); if (!f.e.value.trim() || !f.p.value) { done({ error: "Enter your email and password." }); return; } LIVE.signIn(f.e.value.trim(), f.p.value).then(done); });
     A.$("#admNew").addEventListener("click", () => { if (!f.e.value.trim() || f.p.value.length < 6) { A.toast("Enter an email and a password of 6+ characters"); return; } LIVE.adminSignUp(f.e.value.trim(), f.p.value).then(done); });
@@ -1615,5 +1631,5 @@ function init(api) {
     [/^\/portal(?:\/(\w+))?(?:\/([\w-]+))?$/, portal]
   );
 }
-return { init, homeSection, opsMarket, opsSettings, opsAdminGate, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice, isPublic, splitHTML, showsSplit } };
+return { init, homeSection, opsMarket, opsSettings, opsAdminGate, pendingCount, hooks, UI, thumb, api: { getVendors, saveVendors, getItems, saveItems, getReqs, signIn, nextId, me, vendorOf, itemOf, clientPrice, isPublic, splitHTML, showsSplit, offerResend } };
 })();

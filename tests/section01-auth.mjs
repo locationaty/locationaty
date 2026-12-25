@@ -37,7 +37,8 @@ const launchOpts = { executablePath: exe || undefined, args: exe ? ["--no-sandbo
 /* window.__FAKE (set per test before any page script) decides how it behaves:
    users {email: {password, id, admin, staff}}, tables {name: rows[]}, fail {table: true} (reads fail),
    updateZero {table: true} (updates match nothing), errors {"table.op": {message, code}}, rpc {name: value | {error}},
-   insertDup {table: count} (that many inserts fail with a duplicate key), resetError, signUpError.
+   insertDup {table: count} (that many inserts fail with a duplicate key), resetError, signUpError,
+   confirmEmail (sign-up needs a confirmation link), resendError.
    window.__FAKE_LOG records every call. window.__fakeAuth.expire()/recovery() fire auth events. */
 const FAKE_SUPABASE = String.raw`(() => {
   const C = window.__FAKE || (window.__FAKE = {});
@@ -59,19 +60,27 @@ const FAKE_SUPABASE = String.raw`(() => {
     async signInWithPassword({ email, password }) {
       log.push(["auth.signIn", email]);
       const u = C.users[email];
-      if (!u || u.password !== password) return { data: { session: null }, error: { message: u && u.unconfirmed ? "Email not confirmed" : "Invalid login credentials", status: 400 } };
+      if (!u || u.password !== password) return { data: { session: null }, error: { message: "Invalid login credentials", status: 400 } };
+      if (u.unconfirmed) return { data: { session: null }, error: { message: "Email not confirmed", code: "email_not_confirmed", status: 400 } };
       session = { user: { id: u.id, email }, access_token: "fake" }; keep(); emit("SIGNED_IN");
       return { data: { session }, error: null };
     },
-    async signUp({ email, password }) {
-      log.push(["auth.signUp", email]);
+    async signUp({ email, password, options }) {
+      log.push(["auth.signUp", email, options && options.emailRedirectTo]);
       if (C.signUpError) return { data: {}, error: C.signUpError };
+      if (C.confirmEmail) {
+        if (C.users[email] && !C.users[email].unconfirmed) return { data: { user: { id: "u-stand-in", email, identities: [] }, session: null }, error: null };
+        const nid = "u-" + Math.random().toString(36).slice(2, 9);
+        C.users[email] = { password, id: nid, unconfirmed: true };
+        return { data: { user: { id: nid, email, identities: [{ provider: "email" }] }, session: null }, error: null };
+      }
       if (C.users[email]) return { data: {}, error: { message: "User already registered", status: 422 } };
       const id = "u-" + Math.random().toString(36).slice(2, 9);
       C.users[email] = { password, id };
       session = { user: { id, email }, access_token: "fake" }; keep(); emit("SIGNED_IN");
       return { data: { session, user: session.user }, error: null };
     },
+    async resend({ type, email, options }) { log.push(["auth.resend", type, email, options && options.emailRedirectTo]); return { data: {}, error: C.resendError || null }; },
     async signOut() { log.push(["auth.signOut"]); session = null; keep(); emit("SIGNED_OUT"); return { error: null }; },
     async resetPasswordForEmail(email, opts) { log.push(["auth.reset", email, opts && opts.redirectTo]); return C.resetError ? { data: null, error: { message: "For security purposes, you can only request this after 60 seconds.", status: 429 } } : { data: {}, error: null }; },
     async updateUser(attrs) { log.push(["auth.updateUser", Object.keys(attrs).join(",")]); if (!session) return { data: {}, error: { message: "Auth session missing!", status: 401 } }; if (C.updateUserError) return { data: {}, error: C.updateUserError }; return { data: { user: session.user }, error: null }; },
@@ -552,6 +561,48 @@ if (want("104")) {
     await page.click("#suForm [type=submit]"); await page.waitForTimeout(600);
     const m = await page.evaluate(() => document.querySelector("#suMsg").innerText);
     check(ID, "live: an email that already has an account gets 'sign in instead'", /already has an account/.test(m), m);
+  });
+  await scenario("104 live confirm email", { live: { ...liveConfig(), confirmEmail: true } }, async (page) => {
+    const back = await (async () => { await go(page, "#/portal/signup", 300); return page.evaluate(() => location.origin + location.pathname + "?confirmed=portal"); })();
+    await fillSignup(page, { company: "Mail Co", contact: "Lina T", phone: "+966 55 111 2222", email: "mail@fake.test", username: "mailco", password: "abcdef1", terms: true });
+    await page.click("#suForm [type=submit]"); await page.waitForTimeout(500);
+    const m = await page.evaluate(() => document.querySelector("#suMsg").innerText);
+    const call = (await fakeLog(page)).find((x) => x[0] === "auth.signUp");
+    check(ID, "live: with email confirmation on, sign-up says a link was sent and offers to send it again", /we sent a link to mail@fake\.test/.test(m) && /Send the link again/.test(m), m);
+    check(ID, "live: the confirmation link comes back to this site", call && call[2] === back, JSON.stringify(call));
+    await page.click("#suMsg button"); await page.waitForTimeout(300);
+    const re = (await fakeLog(page)).find((x) => x[0] === "auth.resend");
+    check(ID, "live: 'Send the link again' asks for a new sign-up link and waits a minute", re && re[1] === "signup" && re[2] === "mail@fake.test" && re[3] === back && await page.evaluate(() => document.querySelector("#suMsg button").disabled), JSON.stringify(re));
+    await go(page, "#/portal/login", 300);
+    await page.fill("#lu", "mail@fake.test"); await page.fill("#lp", "abcdef1"); await page.click("#loginForm [type=submit]"); await page.waitForTimeout(400);
+    const l = await page.evaluate(() => document.querySelector("#loginErr").innerText);
+    check(ID, "live: an unconfirmed email can't sign in and is offered a new link", /confirm your email/.test(l) && /Send the link again/.test(l) && !(await page.$(".pt-side")), l);
+    await page.evaluate(() => { window.__FAKE.resendError = { message: "For security purposes, you can only request this after 42 seconds.", status: 429, code: "over_email_send_rate_limit" }; });
+    await page.click("#loginErr button"); await page.waitForTimeout(300);
+    check(ID, "live: asking again too soon says to wait", /wait a minute/i.test(await page.evaluate(() => document.querySelector("#loginErr").innerText)), "no wait message");
+    await go(page, "#/portal/signup", 300);
+    await fillSignup(page, { company: "Dup Co", contact: "Lina T", phone: "+966 55 111 2222", email: "sup@fake.test", username: "dupco", password: "abcdef1", terms: true });
+    await page.click("#suForm [type=submit]"); await page.waitForTimeout(500);
+    const d = await page.evaluate(() => document.querySelector("#suMsg").innerText);
+    check(ID, "live: with confirmation on, an email that already has an account is told to sign in, not to wait for a link", /already has an account/.test(d), d);
+  });
+  for (const [what, err] of [["address not allowed", { message: 'Email address "x@y.test" cannot be used as it is not authorized', status: 400, code: "email_address_not_authorized" }], ["SMTP failure", { message: "Error sending confirmation email", status: 500, code: "unexpected_failure" }]])
+    await scenario(`104 live mail ${what}`, { live: { ...liveConfig(), signUpError: err } }, async (page) => {
+      await go(page, "#/portal/signup", 300);
+      await fillSignup(page, { company: "Mail Co", contact: "Lina T", phone: "+966 55 111 2222", email: "x@y.test", username: "mailco", password: "abcdef1", terms: true });
+      await page.click("#suForm [type=submit]"); await page.waitForTimeout(500);
+      const m = await page.evaluate(() => document.querySelector("#suMsg").innerText);
+      check(ID, `live: ${what} shows that the email couldn't be sent`, /couldn't send the confirmation email/.test(m), m);
+    });
+  await scenario("104 live back from the link", { live: liveConfig(), session: SUP }, async (page) => {
+    await page.goto(BASE + "/?confirmed=portal"); await page.waitForTimeout(900);
+    const u = await page.evaluate(() => ({ url: location.search + location.hash, t: [document.getElementById("toast").textContent], studio: !!document.querySelector(".pt-side") }));
+    check(ID, "live: a confirmed link opens the portal signed in", u.url === "#/portal" && u.studio && u.t.some((x) => /Email confirmed/.test(x)), JSON.stringify(u));
+  });
+  await scenario("104 live expired link", { live: liveConfig() }, async (page) => {
+    await page.goto(BASE + "/?confirmed=portal&error=access_denied&error_code=otp_expired#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"); await page.waitForTimeout(900);
+    const e = await page.evaluate(() => ({ url: location.search + location.hash, m: (document.querySelector("#loginErr") || {}).innerText || "" }));
+    check(ID, "live: an expired confirmation link opens sign-in with an explanation, not the password page", e.url === "#/portal/login?link=used" && /expired or was already used/.test(e.m), JSON.stringify(e));
   });
   await scenario("104 live duplicate key", { live: { ...liveConfig(), insertDup: { vendors: 1 } } }, async (page) => {
     await go(page, "#/portal/signup", 300);

@@ -9,13 +9,37 @@ The site works in two modes:
 2. Open **SQL Editor → New query**, paste all of `supabase/schema.sql` and click **Run**.
    Then run `supabase/talent_crew.sql` and `supabase/hardening.sql` the same way. `hardening.sql` adds the request and size limits (one visitor can't flood booking requests) and must not be skipped.
    `supabase/demo_accounts.sql` is optional: it creates the demo supplier logins listed on `/#/access`. It does not create an admin login (see step 2).
-3. **Authentication → Sign In / Providers → Email**: for quick demos, turn **Confirm email** off. If you leave it on, suppliers must click the email link before their first sign-in. That works too.
+3. **Authentication → Sign In / Providers → Email**: keep **Confirm email** on, so people must click the emailed link before their first sign-in. The emails need step 1b.
 4. **Project Settings → API**: copy the **Project URL** and the **anon public** key.
 5. Put them in `locationati/js/config.js`:
    ```js
    window.LOC_SUPABASE = { url: "https://xxxx.supabase.co", anonKey: "eyJ..." };
    ```
    The anon key is meant to be public. **Never** use the `service_role` key here.
+
+## 1b. Sign-up and password emails (SMTP)
+Until an SMTP service is set, Supabase sends only 2 emails an hour, and only to members of the Supabase team. Everyone else gets "We couldn't send the confirmation email". Staging and the live site share this setting.
+
+1. **Choose the sender.** Recommended: [Resend](https://resend.com) (free plan: 3,000 emails a month, 100 a day). It needs a domain you own: add it under **Domains**, add the DNS records Resend shows, wait for **Verified**, leave click tracking off, then create an API key with sending access only.
+   No domain yet? A Gmail account with 2-step verification and an [app password](https://myaccount.google.com/apppasswords) works for testing, from that Gmail address.
+2. In Supabase, **Authentication → Emails → SMTP Settings**, switch on custom SMTP:
+
+   | | Resend | Gmail |
+   |---|---|---|
+   | Sender email | `no-reply@your-domain` | the Gmail address |
+   | Sender name | `LOCATIONATY` | `LOCATIONATY` |
+   | Host | `smtp.resend.com` | `smtp.gmail.com` |
+   | Port | `465` | `465` |
+   | Username | `resend` | the Gmail address |
+   | Password | the API key | the app password |
+
+   Type the password only into Supabase. Never put it in this repo, `config.js` or a chat.
+3. **Authentication → URL Configuration**: Site URL `https://locationaty.vercel.app`; add the redirect URLs `https://locationaty.vercel.app/**` and `https://locationaty-staging.vercel.app/**`. Without them, links don't come back to the right site.
+4. **Authentication → Rate Limits**: custom SMTP starts at 30 emails an hour. Raise it if more people sign up than that.
+5. Optional: under **Authentication → Emails**, paste `supabase/email-templates/confirm-signup.html` into **Confirm sign up** and `reset-password.html` into **Reset password**.
+6. Test on staging with an address that isn't in the Supabase team: sign up, click the link, and check that the portal opens. Then try **Forgot password?**.
+
+Signing in uses email and password; no email is sent at each login. Accounts that are already confirmed are not affected.
 
 ## 2. Make yourself admin
 1. Open the site → **Ops → Marketplace** → enter your email and a password → **Create admin login**.

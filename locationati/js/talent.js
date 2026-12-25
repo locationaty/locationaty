@@ -270,7 +270,7 @@ function join(m, q) {
         btn.disabled = false; btn.textContent = "Create my profile";
         const msg = A.$("#jMsg");
         if (r.error) { msg.hidden = false; msg.textContent = /registered|exists/i.test(r.error) ? "That email already has an account. Sign in instead." : r.error; return; }
-        if (r.confirm) { msg.hidden = false; msg.className = "banner green"; msg.textContent = `Almost done: we sent a link to ${v.email}. Click it, then sign in to finish your profile.`; return; }
+        if (r.confirm) { msg.hidden = false; msg.className = "banner green"; msg.textContent = `Almost done: we sent a link to ${v.email}. Click it on this device to confirm your email and finish your profile.`; M.offerResend(msg, v.email, "portal"); return; }
         done();
       });
       return;
@@ -301,7 +301,7 @@ function fieldGate() {
     LIVE.signIn(f.email.value.trim(), f.password.value).then((r) => {
       b.disabled = false; b.textContent = "Sign in";
       const msg = A.$("#fgMsg");
-      if (r.error) { msg.hidden = false; msg.textContent = "That email and password don't match."; return; }
+      if (r.error) { msg.hidden = false; msg.textContent = r.error === "confirm" ? "Please confirm your email first — check your inbox." : r.error === "unavailable" ? "We couldn't load your account just now. Please try again." : "That email and password don't match."; if (r.error === "confirm") M.offerResend(msg, f.email.value.trim(), "portal"); return; }
       if (!LIVE.isAdmin()) { msg.hidden = false; msg.textContent = "This account isn't on the LOCATIONATY field team."; return; }
       A.go("#/crew/field");
     });

@@ -269,6 +269,16 @@ function authReturn(raw) {
   route();
   return true;
 }
+/* Back from a sign-up confirmation email ("?confirmed=portal#access_token=…", or "#error=…" when the link
+   expired or was already used). supabase-js has read the tokens by now, so this only picks the page. */
+function confirmReturn() {
+  const to = new URLSearchParams(location.search).get("confirmed");
+  if (!to) return;
+  const bad = /(?:^|[#&?/])error(?:_code|_description)?=/.test(location.hash) || /[?&]error(?:_code|_description)?=/.test(location.search);
+  const page = LIVE.user() ? (to === "ops" ? "#/ops/market" : "#/portal") : `#/portal/login?link=${bad ? "used" : "ok"}`;
+  history.replaceState(null, "", location.pathname + page);
+  if (!bad && LIVE.user()) toast("Email confirmed. You're signed in", 4000);
+}
 /* Live mode: every Ops page is for One Click staff and admins. The database enforces this too;
    this keeps the screens (and their counts) away from everyone else. Demo mode stays open. */
 const opsLocked = () => !!(window.LIVE && LIVE.enabled && !LIVE.isAdmin() && !(window.DB && DB.mode === "live" && DB.me()));
@@ -1727,7 +1737,7 @@ function startLive() {
   }), loadDB()]).then(() => {
     liveDown = false;
     // A reset link supabase-js read before the app was listening: open the new-password page.
-    if (LIVE.inRecovery() && !/^#\/account\/reset/.test(location.hash)) location.hash = "#/account/reset"; else route();
+    if (LIVE.inRecovery() && !/^#\/account\/reset/.test(location.hash)) location.hash = "#/account/reset"; else { confirmReturn(); route(); }
   }, (e) => { console.error(e); liveDown = true; route(); });
 }
 if (window.LIVE && LIVE.enabled) {

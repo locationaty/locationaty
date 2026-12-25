@@ -234,13 +234,39 @@ async function signIn(email, password) {
   await afterAuth();
   return { ok: true };
 }
+/* ---------- Confirmation emails ----------
+   Supabase sends them (through the SMTP service set in its dashboard, see SETUP_LIVE.md). The link comes
+   back to this site with ?confirmed=portal or ?confirmed=ops, which app.js reads to open the right page. */
+const backTo = (to) => ({ emailRedirectTo: `${location.origin}${location.pathname}?confirmed=${to}` });
+const MAIL_FAILED = "We couldn't send the confirmation email just now. Please try again in a few minutes.";
+function signUpError(error) {
+  const msg = error.message || "", code = error.code || "";
+  if (/registered|exists/i.test(msg)) return "exists";
+  if (/^over_|email_address_not_authorized/.test(code) || /rate limit|not authorized|sending .*email/i.test(msg)) { console.warn("confirmation email", error.status || "", code); return MAIL_FAILED; }
+  return safeError(error);
+}
+/* Create the login. With "Confirm email" on, Supabase answers a sign-up for an address that already has a
+   confirmed login with a stand-in user that has no identities, and sends no email. */
+async function createLogin(email, password, to) {
+  const { data, error } = await sb.auth.signUp({ email, password, options: backTo(to) });
+  if (error) return { error: signUpError(error) };
+  if (!data.session && data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return { error: "exists" };
+  return data.session ? { session: data.session } : { confirm: true };
+}
+/* Send the confirmation link again. A success never says whether the email has an account. */
+async function resendConfirm(email, to = "portal") {
+  const { error } = await sb.auth.resend({ type: "signup", email, options: backTo(to) });
+  if (!error) return { ok: true };
+  console.warn("resend confirmation", error.status || "", error.code || "");
+  return { error: error.status === 429 ? "Please wait a minute before asking for another link." : MAIL_FAILED };
+}
 /* vendor: the profile filled in at sign-up (no user_id yet). */
 async function signUp(email, password, vendor) {
   if (!st.user) {
-    const { data, error } = await sb.auth.signUp({ email, password });
-    if (error) return { error: /registered|exists/i.test(error.message || "") ? "exists" : safeError(error) };
-    if (!data.session) { localStorage.setItem(PENDING, JSON.stringify({ ...vendor, email })); return { confirm: true }; }
-    st.user = data.session.user;
+    const r = await createLogin(email, password, "portal");
+    if (r.error) return r;
+    if (r.confirm) { localStorage.setItem(PENDING, JSON.stringify({ ...vendor, email })); return r; }
+    st.user = r.session.user;
   }
   const { error } = await sb.from("vendors").insert(vTo({ ...vendor, user_id: st.user.id }));
   if (error) {
@@ -254,19 +280,19 @@ async function signUp(email, password, vendor) {
   return { ok: true };
 }
 async function adminSignUp(email, password) {
-  const { data, error } = await sb.auth.signUp({ email, password });
-  if (error) return { error: /registered|exists/i.test(error.message || "") ? "That email already has an account. Sign in instead." : safeError(error) };
-  if (!data.session) return { confirm: true };
+  const r = await createLogin(email, password, "ops");
+  if (r.error) return { error: r.error === "exists" ? "That email already has an account. Sign in instead." : r.error };
+  if (r.confirm) return r;
   await load();
   await afterAuth();
   return { ok: true };
 }
 /* An invited team member makes their login. They join the team when they sign in with the confirmed email. */
 async function signUpMember(email, password) {
-  const { data, error } = await sb.auth.signUp({ email, password });
-  if (error) return { error: /registered|exists/i.test(error.message || "") ? "That email already has a login. Sign in instead." : safeError(error) };
-  if (!data.session) return { confirm: true };
-  st.user = data.session.user;
+  const r = await createLogin(email, password, "portal");
+  if (r.error) return { error: r.error === "exists" ? "That email already has a login. Sign in instead." : r.error };
+  if (r.confirm) return r;
+  st.user = r.session.user;
   try { await load(); } catch (e) { return { error: safeError(e) }; }
   await afterAuth();
   return { ok: true, member: !!st.member };
@@ -360,6 +386,6 @@ return {
   inRecovery: () => st.recovery,
   takeNotice: () => { const n = st.notice; st.notice = ""; return n; },
   safeError,
-  me, uploadPhotos, signIn, signUp, signUpMember, adminSignUp, signOut, resetPassword, updatePassword, useRecoveryTokens, actAs, bumpViews, loadDemo, submitRequest
+  me, uploadPhotos, signIn, signUp, signUpMember, adminSignUp, resendConfirm, signOut, resetPassword, updatePassword, useRecoveryTokens, actAs, bumpViews, loadDemo, submitRequest
 };
 })();
