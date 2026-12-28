@@ -441,6 +441,8 @@ function portal(m, q) {
     <main class="pt-main" id="pMain"></main>
   </div>`);
   const main = A.$("#pMain");
+  // First visit after confirming their email: read the website they gave at sign-up.
+  if (!sec && !v.member && v.website && localStorage.getItem("loc_autoscan")) { localStorage.removeItem("loc_autoscan"); A.go("#/portal/import?scan=1"); return; }
   if (sec === "items") pItems(main, v, q);
   else if (sec === "item") pEditor(main, v, m[2]);
   else if (sec === "import") pImport(main, v);
@@ -566,7 +568,7 @@ function signup(q) {
     if (!checks.username && vendors.some((v) => (v.username || "").toLowerCase() === (d.username || "").toLowerCase())) A.$(".err", form.username.closest(".field")).textContent = "That username is taken.";
     if (first) { first.focus(); return; }
     if (!form.terms.checked) { A.toast("Please accept the supplier terms"); form.terms.focus(); return; }
-    const v = { id: nextId("V", vendors, 100), cat: d.cat, company: d.company.trim(), contact: d.contact.trim(), username: d.username.trim(), password: d.password, phone: d.phone.trim(), email: d.email.trim(), website: (d.website || "").trim(), city: "Riyadh", about: "", verified: false, markup: null, status: "Active", created: A.TODAY };
+    const v = { id: nextId("V", vendors, 100), cat: d.cat, company: d.company.trim(), contact: d.contact.trim(), username: d.username.trim(), password: d.password, phone: d.phone.trim(), email: d.email.trim(), website: siteUrl(d.website), city: "Riyadh", about: "", verified: false, markup: null, status: "Active", created: A.TODAY };
     if (live) {
       const { password, ...profile } = v;
       const btn = A.$("[type=submit]", form); btn.disabled = true; btn.textContent = "Creating…";
@@ -577,12 +579,12 @@ function signup(q) {
         if (!msg) return;
         if (r.error) { msg.hidden = false; msg.className = "banner"; msg.textContent = r.error === "exists" ? "That email already has an account — sign in instead." : r.error; return; }
         if (r.confirm) { msg.hidden = false; msg.className = "banner green"; msg.textContent = `Almost done — we sent a link to ${v.email}. Click it, then sign in. Your profile is created on first sign-in.`; return; }
-        A.toast("Account created"); A.go("#/portal/setup?step=how");
+        A.toast(v.website ? "Account created. Reading your website…" : "Account created"); A.go(v.website ? "#/portal/import?scan=1" : "#/portal/setup?step=how");
       }, () => { btn.disabled = false; btn.textContent = "Create account"; const msg = A.$("#suMsg"); if (msg) { msg.hidden = false; msg.className = "banner"; msg.textContent = "Something went wrong. Please try again."; } });
       return;
     }
     vendors.push(v); saveVendors(vendors); signIn(v.id);
-    A.toast("Account created"); A.go("#/portal/setup?step=how");
+    A.toast(v.website ? "Account created. Reading your website…" : "Account created"); A.go(v.website ? "#/portal/import?scan=1" : "#/portal/setup?step=how");
   });
 }
 
@@ -914,9 +916,11 @@ function pEditor(main, v, id) {
 }
 
 /* ---------- Portal: import from website ---------- */
+/* "mycompany.com" → "https://mycompany.com" */
+const siteUrl = (s) => { const x = String(s || "").trim(); return x && !/^https?:\/\//i.test(x) ? `https://${x}` : x; };
 const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const SUB_GUESS = {
-  cameras: [[/lens|prime|zoom|cooke|zeiss|angenieux|\d+\s?mm/i, "Lens / lens set"], [/light|led|panel|sky|tube|fresnel|aputure|astera|hmi/i, "Lighting"], [/gimbal|ronin|tripod|dolly|slider|easyrig|grip|crane|jib/i, "Grip & support"], [/mic|sound|audio|recorder|boom|lav/i, "Audio"], [/monitor|teradek|wireless video|smallhd/i, "Monitoring"], [/drone|inspire|mavic|fpv/i, "Drone"], [/battery|v-?mount|power/i, "Power & batteries"], [/package|kit/i, "Full camera package"]],
+  cameras: [[/package|bundle|\bkit\b|باق[ةه]|باقات/i, "Full camera package"], [/lens|prime|zoom|cooke|zeiss|angenieux|\d+\s?mm/i, "Lens / lens set"], [/light|led|panel|sky|tube|fresnel|aputure|astera|hmi/i, "Lighting"], [/gimbal|ronin|tripod|dolly|slider|easyrig|grip|crane|jib/i, "Grip & support"], [/mic|sound|audio|recorder|boom|lav/i, "Audio"], [/monitor|teradek|wireless video|smallhd/i, "Monitoring"], [/drone|inspire|mavic|fpv/i, "Drone"], [/battery|v-?mount|power/i, "Power & batteries"]],
   production: [[/cater|lunch|breakfast|meal|food/i, "Catering truck"], [/coffee|craft|snack/i, "Craft service / coffee"], [/tent|shade|canopy/i, "Tents & shade"], [/table|chair/i, "Tables & chairs"], [/generator|kva/i, "Generator"], [/toilet|restroom/i, "Portable toilets"], [/cool|ac\b|air/i, "Air cooling"], [/walkie|radio/i, "Walkie-talkies"], [/secur|guard/i, "Security"], [/clean|waste/i, "Cleaning & waste"], [/set|construct|carpent/i, "Set construction"]],
   casting: [],
   vehicles: [[/vanity|star/i, "Vanity caravan"], [/makeup|wardrobe|mua/i, "Makeup / wardrobe caravan"], [/toilet/i, "Toilet trailer"], [/bus|coaster/i, "Bus"], [/van|hiace|sprinter|minibus/i, "Crew van / minibus"], [/track|camera car|arm/i, "Camera / tracking car"], [/truck|ton/i, "Grip & lighting truck"], [/4x4|4×4|cruiser|patrol|hilux|desert/i, "4×4 / desert vehicle"], [/bike|motor/i, "Motorbike"], [/classic|vintage|19\d\d|picture/i, "Picture car (on camera)"]]
@@ -964,7 +968,7 @@ function pImport(main, v) {
     <div class="ops-top"><div><h1>Import from your website</h1><div class="muted">We read the ${cat.nounPl} on your site and list them here. You check everything before it goes live.</div></div></div>
     <div class="ops-cols" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
       <section class="box"><div class="box-h"><h2>1 · Your website</h2>${v.sync?.last ? `<span class="muted small">Last import ${A.fmtDate(v.sync.last)}</span>` : ""}</div>
-        <form id="scanForm" style="padding:16px;display:grid;gap:12px">
+        <form id="scanForm" novalidate style="padding:16px;display:grid;gap:12px">
           <div class="field"><label for="siteUrl">Website or catalogue page</label><div style="display:flex;gap:8px"><input id="siteUrl" name="url" type="url" value="${esc(v.website || "")}" placeholder="https://yourcompany.com/rentals" required style="flex:1"><button class="btn btn-ink" type="submit" style="height:46px">Scan website</button></div><span class="hint">Works best with the page that lists all your ${cat.nounPl} with prices.</span><span class="err">Enter your website address.</span></div>
           <div class="scan-log" id="scanLog" hidden></div>
         </form>
@@ -998,8 +1002,10 @@ function pImport(main, v) {
       } });
       status.remove();
       line(res.stopped ? "Stopped" : "Done", res.items.length ? "✓" : "!", ` · <span>${res.items.length === 1 ? "1 item found" : `${res.items.length} items found`}</span>${res.source ? ` · <span>${esc(res.source)}</span>` : ""}`);
-      if (res.items.length) review(SiteScan.toRows(res.items, cat.units), url);
-      else line("Nothing with a name and price was found. If your catalogue loads with JavaScript or sits behind a login, upload a CSV file instead.", "!");
+      const rows = SiteScan.toRows(res.items, cat.units), places = rows.filter((r) => r.kind === "location");
+      if (places.length) line("Filming locations found. They can't go in this catalogue yet, so they were left out:", "!", ` <span>${esc(places.slice(0, 10).map((r) => r.title).join(", "))}${places.length > 10 ? "…" : ""}</span>`);
+      if (rows.length > places.length) review(rows.filter((r) => r.kind !== "location"), url);
+      else if (!places.length) line("Nothing with a name and price was found. If your catalogue loads with JavaScript or sits behind a login, upload a CSV file instead.", "!");
     } catch (err) {
       status.remove();
       if (err.code === "no_server" && !isLive()) {
@@ -1102,7 +1108,7 @@ function pProfile(main, v) {
       <div class="field"><label for="px">New password <span class="opt">(optional)</span></label><input id="px" name="password" type="password" autocomplete="new-password" minlength="6"><span class="err">At least 6 characters.</span></div></div>
       <div><button class="btn btn-sm btn-teal" type="submit">Save profile</button></div>
     </form>`;
-  const form = A.$("#profForm");
+  const form = A.$("#profForm"), v0site = v.website || "";
   const sf = window.STOREFRONT ? STOREFRONT.wireEditor(form, v) : null;
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1115,9 +1121,11 @@ function pProfile(main, v) {
     const btn = A.$("[type=submit]", form); btn.disabled = true;
     if (extra.portfolio) extra.portfolio = await STOREFRONT.storePhotos(v.id, extra.portfolio);
     const vs = getVendors(); const x = vs.find((y) => y.id === v.id);
-    Object.assign(x, { company: d.company.trim(), about: d.about.trim(), contact: d.contact.trim(), city: d.city.trim(), phone: d.phone.trim(), email: d.email.trim(), website: d.website.trim(), ...extra });
+    Object.assign(x, { company: d.company.trim(), about: d.about.trim(), contact: d.contact.trim(), city: d.city.trim(), phone: d.phone.trim(), email: d.email.trim(), website: siteUrl(d.website), ...extra });
     if (d.password) x.password = d.password;
-    saveVendors(vs); A.toast("Profile saved"); portal([null, "profile"], new URLSearchParams());
+    saveVendors(vs);
+    if (x.website && x.website !== siteUrl(v0site)) { A.toast("Profile saved. Reading your website…"); A.go("#/portal/import?scan=1"); return; }
+    A.toast("Profile saved"); portal([null, "profile"], new URLSearchParams());
   });
 }
 
@@ -1383,7 +1391,7 @@ function pSetup(main, v, q) {
       const ok = { about: !!d.about.trim(), phone: !!d.phone.trim(), email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email) };
       Object.entries(ok).forEach(([f, good]) => form.elements[f].closest(".field").classList.toggle("invalid", !good));
       if (Object.values(ok).includes(false)) return;
-      updateVendor(v.id, (x) => Object.assign(x, { about: d.about.trim(), contact: d.contact.trim(), city: d.city.trim(), phone: d.phone.trim(), email: d.email.trim(), website: d.website.trim() }));
+      updateVendor(v.id, (x) => Object.assign(x, { about: d.about.trim(), contact: d.contact.trim(), city: d.city.trim(), phone: d.phone.trim(), email: d.email.trim(), website: siteUrl(d.website) }));
     }
     if (k === "payout") {
       const iban = (d.iban || "").replace(/\s+/g, "").toUpperCase();

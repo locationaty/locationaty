@@ -7,6 +7,9 @@
      3. Any other website   product pages found from the sitemap and the page the supplier gave,
                             read from the product data sites publish for Google (JSON-LD "Product"),
                             then Open Graph product tags, then the page's heading, price and photo.
+                            Pages that list several things at once (packages, price cards, price
+                            tables) give one item per card or row.
+   Every item has a kind: "product", "package" or "location".
 
    The work is done in short steps. Each call returns what it found plus a `cursor`; the page
    calls again with that cursor until `done`. That keeps every call well inside the server's time
@@ -148,10 +151,20 @@ const cleanUrl = (u) => { const x = new URL(u); x.hash = ""; [...x.searchParams.
 const IMG_SKIP = /logo|icon|sprite|placeholder|blank|spinner|loader|avatar|payment|badge|flag|\.svg(\?|$)/i;
 const imgs = (list, base) => [...new Set(list.flat().map((x) => typeof x === "string" ? x : x?.url || x?.contentUrl || x?.src).filter(Boolean).map((x) => absUrl(x, base)).filter((x) => x && !IMG_SKIP.test(x)))].slice(0, 8);
 
+const PACKAGE_RE = /\b(package|bundle|combo)s?\b|باق[ةه]|باقات|بكج/i;
+const PLACE_RE = /\b(villa|warehouse|rooftop|majlis|palace|farmhouse|chalet|istiraha|filming location|studio (space|hire|rental))\b|فيلا|مستودع|قصر|استراحة|شاليه|موقع تصوير/i;
+const PLACE_PATH = /\/(locations?|venues?|spaces|properties|مواقع)(\/|$)/i;
+/* What was found: a package, a place to film in, or an ordinary product. */
+export function kindOf(title, url, category) {
+  let path = ""; try { path = decodeURIComponent(new URL(url).pathname); } catch { /* no link */ }
+  if (PACKAGE_RE.test(title)) return "package";
+  return PLACE_RE.test(`${title} ${category || ""}`) || PLACE_PATH.test(path) ? "location" : "product";
+}
+
 function item({ title, price, currency, unit, description, images, url, category }) {
   title = plain(title, 160).replace(/\n/g, " ");
   if (!title) return null;
-  return { title, price: num(price), currency: currency || null, unit: unit || null, description: plain(description, 1200), images: images || [], url: url || null, category: category ? plain(category, 80) : null };
+  return { title, kind: kindOf(title, url, category), price: num(price), currency: currency || null, unit: unit || null, description: plain(description, 1200), images: images || [], url: url || null, category: category ? plain(category, 80) : null };
 }
 
 /* ---------- 1. Shopify ---------- */
@@ -186,7 +199,7 @@ function jsonLd(html) {
     try { out.push(JSON.parse(m[1].trim().replace(/^<!--|-->$/g, ""))); } catch { /* broken JSON-LD: skip */ }
   }
   const flat = [];
-  const walk = (x) => { if (!x || typeof x !== "object") return; if (Array.isArray(x)) return x.forEach(walk); flat.push(x); if (x["@graph"]) walk(x["@graph"]); if (x.itemListElement) walk(x.itemListElement); if (x.item && typeof x.item === "object") walk(x.item); if (x.hasVariant) walk(x.hasVariant); };
+  const walk = (x) => { if (!x || typeof x !== "object") return; if (Array.isArray(x)) return x.forEach(walk); flat.push(x); if (x["@graph"]) walk(x["@graph"]); if (x.itemListElement) walk(x.itemListElement); if (x.item && typeof x.item === "object") walk(x.item); if (x.hasVariant) walk(x.hasVariant); if (x.hasOfferCatalog) walk(x.hasOfferCatalog); };
   walk(out);
   return flat;
 }
@@ -211,13 +224,66 @@ function metas(html) {
   return m;
 }
 const firstMatch = (html, re) => { const m = html.match(re); return m ? m[1] : ""; };
+
+/* ---------- pages that list several things ---------- */
+const GENERIC = /^(price|prices|pricing|total|from|includes?|what'?s included|our (packages|services|products|prices|rentals|equipment)|packages|services|products|related products|you may also like|contact( us)?|book now|السعر|الأسعار|باقاتنا|خدماتنا|منتجاتنا|تواصل معنا)$/i;
+const imgIn = (html) => [...html.matchAll(/<img\s[^>]*?(?:data-src|data-lazy-src|src)\s*=\s*["']([^"']+)["']/gi)].map((x) => x[1]);
+/* Cards: a heading, then a price before the next heading. Two or more on a page make a list.
+   A page whose first price comes before its first card is one product's own page, not a list. */
+function cardItems(main, url) {
+  const heads = [...main.matchAll(/<h([2-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].map((m) => ({ at: m.index, end: m.index + m[0].length, html: m[2], text: plain(m[2], 160).replace(/\n/g, " ") }))
+    .filter((h) => h.text && !(priceIn(h.text) && h.text.replace(PRICE_RE, "").replace(UNIT_RE, "").replace(/[^\p{L}]/gu, "").length < 6));   // a heading that is only a price belongs to the card above it
+  if (heads.length < 2 || priceIn(plain(main.slice(0, heads[0].at), 20000))) return [];
+  const imageFirst = imgIn(main.slice(0, heads[0].at)).some((x) => !IMG_SKIP.test(x));
+  const out = [];
+  heads.forEach((h, i) => {
+    const seg = main.slice(h.end, heads[i + 1]?.at ?? main.length), text = plain(seg, 1500), pr = priceIn(text);
+    if (!pr || GENERIC.test(h.text)) return;
+    const before = main.slice(i ? heads[i - 1].end : 0, h.at);
+    const pics = imageFirst ? imgIn(before).slice(-1) : imgIn(seg).slice(0, 4);
+    const href = (h.html + seg).match(/<a\s[^>]*href\s*=\s*["']([^"'#][^"']*)["']/i)?.[1] || (/<a\s[^>]*href\s*=\s*["']([^"'#][^"']*)["'][^>]*>(?:(?!<\/a>)[\s\S])*$/i.exec(before) || [])[1];
+    const link = href && absUrl(href, url);
+    const desc = text.split("\n").map((l) => l.trim()).filter((l) => l && !/^(book|order|add to|view|more|details|احجز|اطلب|المزيد)/i.test(l) && !(priceIn(l) && l.length < 40)).join("\n");
+    const it = item({ title: h.text, price: pr.price, currency: pr.currency, unit: unitIn(text), description: desc, images: imgs([pics], url), url: link && sameSite(link, url) && !SKIP_PATH.test(link) ? cleanUrl(link) : url });
+    if (it) out.push({ ...it, listed: true });
+  });
+  return out.length > 1 ? out : [];
+}
+/* Price tables: a name column and a price column. */
+function tableItems(main, url) {
+  const out = [];
+  for (const t of main.matchAll(/<table\b[\s\S]*?<\/table>/gi)) {
+    const rows = [...t[0].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((r) => [...r[1].matchAll(/<t([hd])\b[^>]*>([\s\S]*?)<\/t\1>/gi)].map((c) => plain(c[2], 300).replace(/\n/g, " ")));
+    const head = rows[0] || [];
+    const col = head.findIndex((c) => /price|rate|cost|per day|daily|سعر|السعر|اليومي/i.test(c));
+    const got = [];
+    rows.slice(col >= 0 ? 1 : 0).forEach((c) => {
+      const pc = col >= 0 ? col : c.findIndex((x) => priceIn(x)); if (pc < 1 || !c[pc]) return;
+      const pr = priceIn(c[pc]) || (/^[\d٠-٩][\d٠-٩,.٬]*$/.test(c[pc]) ? { price: num(c[pc]), currency: curOf(head[pc] || "") } : null);
+      const nameCol = c.findIndex((x, i) => i !== pc && /\p{L}{2}/u.test(x)); if (!pr || !pr.price || nameCol < 0) return;
+      const it = item({ title: c[nameCol], price: pr.price, currency: pr.currency, unit: unitIn(c[pc]) || unitIn(head[pc] || "") || (/daily|اليومي/i.test(head[pc] || "") ? "day" : null), description: c.filter((x, i) => x && i !== pc && i !== nameCol && /\p{L}/u.test(x)).join("\n"), images: [], url });
+      if (it) got.push({ ...it, listed: true });
+    });
+    if (got.length > 1) out.push(...got);
+  }
+  return out;
+}
+function listedItems(html, url) {
+  const main = (firstMatch(html, /<main[^>]*>([\s\S]*?)<\/main>/i) || firstMatch(html, /<body[^>]*>([\s\S]*)<\/body>/i) || html)
+    .replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|nav|footer|header|del|s)\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
+  return dedupe([...cardItems(main, url), ...tableItems(main, url)]);
+}
 export function readPage(html, url) {
   const found = []; const links = [];
   for (const x of jsonLd(html)) {
     if (isType(x, "product") || isType(x, "productgroup") || isType(x, "vehicle") || isType(x, "individualproduct")) { const it = fromLdProduct(x, url); if (it) found.push(it); }
+    else if (isType(x, "offer") && x.itemOffered?.name) { const it = fromLdProduct({ ...x.itemOffered, offers: x }, url); if (it && it.price != null) found.push(it); }
+    else if (isType(x, "service") && x.offers) { const it = fromLdProduct(x, url); if (it && it.price != null) found.push(it); }
     else if (isType(x, "listitem") && typeof x.url === "string") links.push(absUrl(x.url, url));
   }
   if (found.length) return { items: dedupe(found), links };
+  const listed = listedItems(html, url);
+  if (listed.length) return { items: listed, links };
   const m = metas(html);
   const ogProduct = /product/i.test(m["og:type"] || "") || m["product:price:amount"] || m["og:price:amount"];
   const h1 = plain(firstMatch(html, /<h1[^>]*>([\s\S]*?)<\/h1>/i), 160);
@@ -235,8 +301,10 @@ export function readPage(html, url) {
   });
   return { items: it ? [it] : [], links };
 }
-const PRODUCT_PATH = /\/(products?|items?|shop|store|rentals?|rent|equipment|catalog(ue)?|collections\/[^/]+\/products|p|listing|services?|منتج|منتجات)\/[^/?#]+/i;
+const PRODUCT_PATH = /\/(products?|items?|shop|store|rentals?|rent|equipment|catalog(ue)?|collections\/[^/]+\/products|p|listing|services?|packages?|offers|locations?|venues?|vehicles?|cameras?|منتج|منتجات|باقات|مواقع)\/[^/?#]+/i;
 const looksLikeProductUrl = (u) => { try { return PRODUCT_PATH.test(decodeURIComponent(new URL(u).pathname)); } catch { return false; } };
+const LIST_PATH = /\/(packages?|pricing|prices|price-list|rates|rentals?|equipment|products|services|locations|venues|catalog(ue)?|fleet|vehicles|الأسعار|باقات|الباقات|خدماتنا)\/?$/i;
+const looksLikeList = (u) => { try { return LIST_PATH.test(decodeURIComponent(new URL(u).pathname)); } catch { return false; } };
 const SKIP_PATH = /\/(cart|checkout|account|login|signin|register|my-account|wishlist|compare|wp-admin|wp-login|feed|tag|author|search|privacy|terms|policies|blogs?|news|contact|about|faq)(\/|$)|\.(jpe?g|png|gif|webp|svg|pdf|zip|mp4|mp3|css|js|xml|ico)(\?|$)|[?&](add-to-cart|sort|orderby|filter|page)=/i;
 function pageLinks(html, base) {
   const out = [];
@@ -264,7 +332,7 @@ async function sitemapUrls(origin, robots, deadline) {
     await sleep(DELAY_MS);
   }
   const prod = pages.filter(looksLikeProductUrl);
-  return (prod.length ? prod : pages).filter((u) => !SKIP_PATH.test(u)).map(cleanUrl);
+  return (prod.length ? [...pages.filter(looksLikeList), ...prod] : pages).filter((u) => !SKIP_PATH.test(u)).map(cleanUrl);
 }
 
 /* ---------- one step of a scan ---------- */
@@ -306,7 +374,7 @@ export async function scanStep(input, cursor, { budgetMs = STEP_MS } = {}) {
   }
   if (st.phase === "sitemap") {
     const fromMap = await sitemapUrls(origin, robots, Math.max(deadline - 2500, Date.now() + 6000));
-    st.queue = [...new Set([...st.queue.filter(looksLikeProductUrl), ...fromMap, ...st.queue])].filter((u) => !st.done.includes(u)).slice(0, MAX_QUEUE);
+    st.queue = [...new Set([...[...st.queue, ...fromMap].filter(looksLikeList), ...st.queue.filter(looksLikeProductUrl), ...fromMap, ...st.queue])].filter((u) => !st.done.includes(u)).slice(0, MAX_QUEUE);
     st.phase = "crawl";
     log.push(`Website read: ${st.queue.length} pages to check${fromMap.length ? ` (${fromMap.length} from the sitemap)` : ""}`);
   }

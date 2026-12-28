@@ -5,17 +5,29 @@
 window.SiteScan = (() => {
   const ENDPOINT = "api/scan-products";
 
+  /* The same thing is often shown on a list page and again on its own page: keep the fuller one. */
+  const key = (t) => String(t || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  function tidy(items) {
+    const own = items.filter((x) => !x.listed);
+    const urls = new Set(own.map((x) => x.url)), titles = new Set(own.map((x) => key(x.title))), seen = new Set();
+    return items.filter((x) => {
+      if (!x.listed) return true;
+      const k = key(x.title); if (urls.has(x.url) || titles.has(k) || seen.has(k)) return false;
+      seen.add(k); return true;
+    });
+  }
+
   /* Runs a scan. onStep({ items, pages, left, source, log }) after every step with everything found so far.
      Resolves { items, source, pages, stopped } or rejects with Error(.code: "no_server" | server code). */
   async function run(url, { onStep = () => {}, signal } = {}) {
     let cursor = null, pages = 0, source = null; const found = new Map();
     for (let step = 0; step < 40; step++) {
-      if (signal?.aborted) return { items: [...found.values()], source, pages, stopped: true };
+      if (signal?.aborted) return { items: tidy([...found.values()]), source, pages, stopped: true };
       let r, j;
       try {
         r = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, cursor }), signal });
       } catch (e) {
-        if (signal?.aborted) return { items: [...found.values()], source, pages, stopped: true };
+        if (signal?.aborted) return { items: tidy([...found.values()]), source, pages, stopped: true };
         throw Object.assign(new Error("We couldn't reach the website scanner. Check your connection and try again."), { code: step ? "network" : "no_server" });
       }
       try { j = await r.json(); } catch { j = null; }
@@ -25,17 +37,18 @@ window.SiteScan = (() => {
       }
       (j.items || []).forEach((x) => { const k = (x.url || "") + "|" + String(x.title).toLowerCase(); if (!found.has(k)) found.set(k, x); });
       pages = j.pages || pages; source = j.source || source;
-      onStep({ items: [...found.values()], pages, left: j.left, source, log: j.log || [] });
-      if (j.done) return { items: [...found.values()], source, pages, stopped: false };
+      onStep({ items: tidy([...found.values()]), pages, left: j.left, source, log: j.log || [] });
+      if (j.done) return { items: tidy([...found.values()]), source, pages, stopped: false };
       cursor = j.cursor;
     }
-    return { items: [...found.values()], source, pages, stopped: true };
+    return { items: tidy([...found.values()]), source, pages, stopped: true };
   }
 
   /* Scanner items → review rows used by the import table. */
   function toRows(items, units) {
     return items.map((x) => ({
       title: x.title,
+      kind: x.kind || "product",
       price: x.price != null ? Math.round(x.price) : "",
       currency: x.currency || "",
       unit: units.includes(x.unit) ? x.unit : units[0],

@@ -34,7 +34,7 @@ const scanAll = async (url, budgetMs) => {
 };
 
 /* ---------- sample sites ---------- */
-const SHOP = 9101, WOO = 9102, SITE = 9103, CLOSED = 9104;
+const SHOP = 9101, WOO = 9102, SITE = 9103, CLOSED = 9104, LISTS = 9105;
 const shop = await serve(SHOP, {
   "/robots.txt": "User-agent: *\nDisallow: /checkout\n",
   "/meta.json": { name: "Najd Camera Rentals", currency: "SAR" },
@@ -70,7 +70,29 @@ const site = await serve(SITE, {
 });
 const closed = await serve(CLOSED, { "/robots.txt": "User-agent: *\nDisallow: /\n", "/": page("x", "", "<h1>x</h1>") });
 
+/* A site that lists its packages, prices and locations on shared pages, with one product also on its own page. */
+const L = `http://127.0.0.1:${LISTS}`;
+const lists = await serve(LISTS, {
+  "/": page("Najd Rentals", "", `<h1>Najd Rentals</h1><a href="/packages">Packages</a><a href="/price-list">Prices</a><a href="/locations">Locations</a><a href="/rentals/fx6">FX6</a>`),
+  "/packages": page("Packages", "", `<h1>Our packages</h1><div><img src="/img/a.jpg"><h3>Starter shoot package</h3><ul><li>Sony FX6</li><li>3 prime lenses</li></ul><p>SAR 1,500 / day</p><a href="/contact">Book now</a></div><div><img src="/img/b.jpg"><h3>Commercial package with lights</h3><p>Alexa Mini and lighting</p><p><del>SAR 7,000</del> SAR 6,500 / day</p></div><div><img src="/img/c.jpg"><h3>باقة الأفلام القصيرة</h3><h4>٢٬٥٠٠ ر.س / يوم</h4></div><h3>Why choose us</h3><p>Since 2009.</p>`),
+  "/price-list": page("Prices", "", `<h1>Price list</h1><table><tr><th>Item</th><th>Notes</th><th>Daily rate (SAR)</th></tr><tr><td>Aputure 600d</td><td>With softbox</td><td>350</td></tr><tr><td>Sony FX6</td><td></td><td>900</td></tr></table>`),
+  "/locations": page("Locations", "", `<h1>Locations</h1><div><h3>Al Malqa villa</h3><p>SAR 5,000 / day</p></div><div><h3>Old town courtyard</h3><p>SAR 3,000 / day</p></div>`),
+  "/rentals/fx6": page("FX6", "", `<h1>Sony FX6</h1><p>SAR 900 / day</p><img src="/img/fx6.jpg"><h3>Tripod</h3><p>SAR 100 / day</p><h3>Monitor</h3><p>SAR 150 / day</p>`),
+  "/img/a.jpg": GIF, "/img/b.jpg": GIF, "/img/c.jpg": GIF, "/img/fx6.jpg": GIF
+});
+
 /* ---------- 1. scanner ---------- */
+{
+  const { items } = await scanAll(`${L}/`);
+  const by = (re) => items.find((x) => re.test(x.title));
+  const packs = items.filter((x) => x.kind === "package");
+  ok(packs.length === 3 && by(/Starter/)?.price === 1500 && by(/Starter/)?.unit === "day" && by(/Starter/)?.images[0] === `${L}/img/a.jpg` && by(/Starter/)?.description === "Sony FX6\n3 prime lenses", "packages on one page: each has its own price, photo and contents");
+  ok(by(/Commercial/)?.price === 6500 && by(/Commercial/)?.images[0] === `${L}/img/b.jpg` && by(/باقة/)?.price === 2500, "packages: crossed-out price ignored, Arabic package and price-only heading read");
+  ok(!by(/Why choose us|Our packages/), "headings that aren't for sale are left out");
+  ok(by(/Aputure 600d/)?.price === 350 && by(/Aputure 600d/)?.currency === "SAR" && by(/Aputure 600d/)?.unit === "day", "price table: name, price, currency and unit from the column heading");
+  ok(by(/Al Malqa villa/)?.kind === "location" && by(/Old town/)?.kind === "location", "places to film in are marked as locations");
+  ok(items.filter((x) => x.url === `${L}/rentals/fx6`).length === 1 && !by(/^Tripod$/), "a product's own page gives that product only, not the related ones");
+}
 {
   const { items, last } = await scanAll(`http://127.0.0.1:${SHOP}/collections/all`);
   const a = items.find((x) => x.title === "ARRI Alexa Mini LF");
@@ -161,6 +183,26 @@ ok(c && c.price === 1800 && c.photos.length === 2 && c.sourceUrl === `${S}/renta
 ok(saved.length === 3 && !saved.some((i) => /Coaster/.test(i.title)), "only the selected rows are imported");
 ok(saved.every((i) => i.status !== "live" || i.price), "nothing goes live without a price");
 
+// Signing up with a website (typed without https://) reads it straight away and lists it after the check.
+await pg.evaluate(() => localStorage.clear()); await go("#/"); await pg.reload({ waitUntil: "domcontentloaded" });
+await go("#/portal/signup");
+for (const [k, val] of Object.entries({ company: "Najd Rentals", contact: "Lina", phone: "+966550000000", email: "lina@najd.test", website: `${L}/`, username: "najdlists", password: "abcdef1" })) await pg.fill(`main form [name="${k}"]`, val);
+await pg.check('main form [name="terms"]'); await pg.click('main form [type="submit"]');
+await pg.waitForFunction(() => /(Done|Stopped) ·/.test(document.querySelector("#scanLog")?.innerText || ""), null, { timeout: 90000 });
+ok(/#\/portal\/import/.test(pg.url()), "signing up with a website starts the scan by itself");
+const names = await pg.locator("#review input[data-title]").evaluateAll((x) => x.map((i) => i.value));
+ok(names.filter((n) => n === "Sony FX6").length === 1 && names.length === 5, `an item on a list page and its own page shows once (${names.join(" | ")})`);
+ok(/Al Malqa villa/.test(await pg.locator("#scanLog").innerText()) && !names.some((n) => /villa/i.test(n)), "locations are named but kept out of the camera catalogue");
+ok(await pg.locator("#review tr[data-row]").filter({ has: pg.locator('[data-title][value^="Commercial package"]') }).locator("[data-sub]").inputValue() === "Full camera package", "a package goes under Full camera package, even when its name mentions lights");
+await pg.click("#doImport"); await pg.waitForTimeout(500);
+await go("#/market/cameras");
+ok(/Starter shoot package/.test(await pg.locator("main").first().innerText()), "imported packages show in the public marketplace");
+IGNORE.push(/status of 422/);   // the sample site has no https, so this scan is refused
+await go("#/portal/profile"); await pg.fill('#profForm [name="website"]', `127.0.0.1:${SHOP}`); await pg.click('#profForm [type="submit"]');
+await pg.waitForFunction(() => /#\/portal\/import/.test(location.hash) && document.querySelector("#siteUrl"), null, { timeout: 10000 });
+ok(await pg.inputValue("#siteUrl") === `https://127.0.0.1:${SHOP}`, "changing the website in the profile adds https:// and scans the new one");
+await pg.waitForTimeout(1500); IGNORE.pop();
+
 // Arabic: the scan messages and the review table are translated.
 await pg.evaluate(() => localStorage.setItem("loc_lang", '"ar"'));
 await go("#/portal/import"); await pg.reload({ waitUntil: "domcontentloaded" });
@@ -177,6 +219,6 @@ await go("#/portal/setup?step=listings");
 ok(await pg.locator('a[href="#/portal/import?scan=1"]').count() === 1, "onboarding step offers to import from the supplier's own website");
 
 await browser.close();
-[shop, woo, site, closed, app].forEach((s) => s.close());
+[shop, woo, site, closed, lists, app].forEach((s) => s.close());
 if (problems.length) { console.error(`\n✗ ${problems.length} problem(s):\n  ` + problems.join("\n  ")); process.exit(1); }
 console.log("\nWebsite import test passed.");

@@ -119,7 +119,7 @@ async function load() {
     let pending = null; try { pending = JSON.parse(localStorage.getItem(PENDING) || "null"); } catch {}
     if (pending && pending.email?.toLowerCase() === st.user.email?.toLowerCase()) {
       const { error } = await sb.from("vendors").insert(vTo({ ...pending, user_id: st.user.id }));
-      if (!error) { localStorage.removeItem(PENDING); return load(); }
+      if (!error) { localStorage.removeItem(PENDING); if (pending.website) localStorage.setItem("loc_autoscan", "1"); return load(); }
       fail("Couldn't create your supplier profile", error);
     }
   }
